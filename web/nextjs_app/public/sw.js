@@ -6,10 +6,13 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   const title = data.title || 'KidsLoc App';
+  const defaultIcon = new URL('kidsloc-logo.jpg', self.registration.scope).href;
   const options = {
     body: data.body || 'Você tem uma nova atualização.',
+    icon: data.icon || defaultIcon,
+    image: data.image || undefined,
     tag: data.tag || 'kidsloc-notification',
-    data: { url: data.url || './' },
+    data: { url: data.url || './', companyName: data.companyName || '' },
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
