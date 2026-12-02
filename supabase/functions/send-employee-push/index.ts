@@ -72,6 +72,24 @@ async function getPushConfig(admin: PushAdminClient) {
 
 let firebaseAccessTokenCache: { token: string; expiresAt: number } | null = null;
 
+const APP_URL = "https://vbf1.github.io/kidsloc-app/";
+const DEFAULT_LOGO_URL = APP_URL + "kidsloc-logo.jpg";
+
+async function getCompanyBranding(admin: PushAdminClient, companyId: string) {
+  const { data: company, error } = await admin.from("companies")
+    .select("name,contract_logo_url").eq("id", companyId).maybeSingle();
+  if (error) throw error;
+  const candidate = String(company?.contract_logo_url || "").trim();
+  let logoUrl = DEFAULT_LOGO_URL;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:") logoUrl = parsed.href;
+  } catch {
+    // Use the KidsLoc brand image when no public HTTPS company logo is configured.
+  }
+  return { name: String(company?.name || "Sua empresa"), logoUrl };
+}
+
 function base64UrlEncode(value: Uint8Array | string): string {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
   let binary = "";
@@ -147,6 +165,7 @@ async function sendFcmNotifications(
     return { sent: 0, total: deviceList?.length || 0, configured: false };
   }
   if (!deviceList?.length) return { sent: 0, total: 0, configured: true };
+  const branding = await getCompanyBranding(admin, companyId);
   const results = await Promise.all(deviceList.map(async (device) => {
     try {
       const response = await fetch(
@@ -160,11 +179,20 @@ async function sendFcmNotifications(
           body: JSON.stringify({
             message: {
               token: device.token,
-              notification: { title, body },
-              data: { url: "https://vbf1.github.io/kidsloc-app/", tag: "kidsloc-notification" },
+              notification: { title, body, image: branding.logoUrl },
+              data: {
+                url: APP_URL,
+                tag: "kidsloc-notification",
+                company_name: branding.name,
+                company_logo: branding.logoUrl,
+              },
               android: {
                 priority: "HIGH",
-                notification: { channel_id: "kidsloc_notifications", sound: "default" },
+                notification: {
+                  channel_id: "kidsloc_notifications",
+                  sound: "default",
+                  image: branding.logoUrl,
+                },
               },
             },
           }),
@@ -199,11 +227,15 @@ async function sendWebPushNotifications(
   if (error) throw error;
   if (!subscriptions?.length) return { sent: 0, total: 0 };
   const config = await getPushConfig(admin);
-  webpush.setVapidDetails("https://vbf1.github.io/kidsloc-app/", config.publicKey, config.privateKey);
+  const branding = await getCompanyBranding(admin, companyId);
+  webpush.setVapidDetails(APP_URL, config.publicKey, config.privateKey);
   const payload = JSON.stringify({
     title,
     body,
-    url: "https://vbf1.github.io/kidsloc-app/",
+    companyName: branding.name,
+    icon: branding.logoUrl,
+    image: branding.logoUrl,
+    url: APP_URL,
     tag: "kidsloc-notification",
   });
   const results = await Promise.all(subscriptions.map(async (subscription) => {
@@ -368,12 +400,13 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Somente proprietário e administradores podem testar notificações." }, 403);
       }
       const config = await getPushConfig(admin);
+      const branding = await getCompanyBranding(admin, companyId);
       const { data: subscriptions, error: subscriptionsError } = await admin.from("push_subscriptions")
         .select("id,endpoint,p256dh,auth").eq("company_id", companyId).eq("user_id", authData.user.id);
       if (subscriptionsError) throw subscriptionsError;
       const fcmResult = await sendFcmNotifications(
-        admin, companyId, "Teste de notificação",
-        "Tudo certo! Este aparelho receberá avisos importantes do KidsLoc App.",
+        admin, companyId, "Teste • " + branding.name,
+        "As notificações de " + branding.name + " estão configuradas neste aparelho.",
         authData.user.id,
       );
       if (!subscriptions?.length && !fcmResult.total) return reply({ sent: 0, error: "Este aparelho ainda não está inscrito." }, 404);
@@ -382,9 +415,12 @@ Deno.serve(async (req: Request) => {
       }
       webpush.setVapidDetails("https://vbf1.github.io/kidsloc-app/", config.publicKey, config.privateKey);
       const payload = JSON.stringify({
-        title: "Teste de notificação",
-        body: "Tudo certo! Este aparelho receberá avisos quando um novo funcionário for cadastrado.",
-        url: "https://vbf1.github.io/kidsloc-app/",
+        title: "Teste • " + branding.name,
+        body: "As notificações de " + branding.name + " estão configuradas neste aparelho.",
+        companyName: branding.name,
+        icon: branding.logoUrl,
+        image: branding.logoUrl,
+        url: APP_URL,
         tag: "kidsloc-push-test",
       });
       let sent = 0;
@@ -540,6 +576,10 @@ Deno.serve(async (req: Request) => {
             (Array.isArray(customerRelation) ? customerRelation[0]?.name : customerRelation?.name) || "Cliente",
           );
           const dayText = daysUntilEvent === 1 ? "amanhã" : "daqui a " + daysUntilEvent + " dias";
+          const branding = await getCompanyBranding(admin, rental.company_id);
+          const eventDateText = new Date(rental.start_date + "T12:00:00").toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo",
+          });
           // Send only to company administrators and staff explicitly assigned
           // to this rental, so private event details are never broadcast to all staff.
           const recipients = new Set([
@@ -548,10 +588,11 @@ Deno.serve(async (req: Request) => {
           ]);
           let sentForEvent = 0;
           for (const userId of recipients) {
-            const notificationBody = customerName + " tem uma locação " + dayText + ". Confira os detalhes no KidsLoc.";
+            const notificationTitle = "Evento próximo • " + branding.name;
+            const notificationBody = "Cliente: " + customerName + " • Locação " + dayText + " (" + eventDateText + "). Toque para ver horário e endereço.";
             const [fcmResult, webResult] = await Promise.all([
-              sendFcmNotifications(admin, rental.company_id, "Evento se aproximando", notificationBody, userId),
-              sendWebPushNotifications(admin, rental.company_id, "Evento se aproximando", notificationBody, userId),
+              sendFcmNotifications(admin, rental.company_id, notificationTitle, notificationBody, userId),
+              sendWebPushNotifications(admin, rental.company_id, notificationTitle, notificationBody, userId),
             ]);
             sentForEvent += fcmResult.sent + webResult.sent;
           }
@@ -591,16 +632,19 @@ Deno.serve(async (req: Request) => {
       .select("id,endpoint,p256dh,auth")
       .eq("company_id", record.company_id);
     if (subscriptionsError) throw subscriptionsError;
-    const { data: company } = await admin.from("companies").select("name").eq("id", record.company_id).maybeSingle();
-    const title = "Novo membro na equipe";
-    const bodyText = "Um novo funcionário foi adicionado à equipe de " + String(company?.name || "sua empresa") + ".";
+    const branding = await getCompanyBranding(admin, record.company_id);
+    const title = "Equipe • " + branding.name;
+    const bodyText = "Um novo colaborador foi adicionado à equipe de " + branding.name + ".";
     const fcmResult = await sendFcmNotifications(admin, record.company_id, title, bodyText);
     if (!subscriptions?.length && !fcmResult.total) return reply({ sent: 0, message: "Nenhum aparelho inscrito." });
     webpush.setVapidDetails("https://vbf1.github.io/kidsloc-app/", config.publicKey, config.privateKey);
     const notification = JSON.stringify({
       title,
       body: bodyText,
-      url: "https://vbf1.github.io/kidsloc-app/",
+      companyName: branding.name,
+      icon: branding.logoUrl,
+      image: branding.logoUrl,
+      url: APP_URL,
       tag: "kidsloc-new-team-member",
     });
 
