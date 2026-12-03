@@ -92,7 +92,8 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       if (data.numero) setNumber(data.numero.trim());
       if (data.complemento) setComplement(data.complemento.trim());
       if (data.municipio) setCity(data.municipio.trim());
-      if (data.uf) setState(data.uf.trim().toUpperCase());\n      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
+      if (data.uf) setState(data.uf.trim().toUpperCase());
+      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
       const status = data.situacao_cadastral ? ` Situação cadastral: ${data.situacao_cadastral}.` : '';
       setCnpjLookupMessage(`Dados da empresa carregados. Confira as informações antes de salvar.${status}`);
     } catch (lookupError) {
@@ -103,7 +104,8 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const address = [street.trim(), number.trim(), complement.trim()].filter(Boolean).join(', ');\n    const errors = validateCustomer({ ...values, address, city_state: [city.trim(), state.trim().toUpperCase()].filter(Boolean).join('/') });
+    const address = [street.trim(), number.trim(), complement.trim()].filter(Boolean).join(', ');
+    const errors = validateCustomer({ ...values, address, city_state: [city.trim(), state.trim().toUpperCase()].filter(Boolean).join('/') });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
     await onSubmit(normalizeCustomer({ ...values, address, city_state: [city.trim(), state.trim().toUpperCase()].filter(Boolean).join('/') }));
