@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from './ui/app-select';
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
@@ -27,12 +28,12 @@ const labelClass = 'block text-sm font-medium text-gray-700';
 function TimeField({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (value: string) => void }) {
   const [hour = '09', minute = '00'] = (value || '09:00').split(':');
   return <div className="mt-1 grid min-w-0 grid-cols-2 gap-2">
-    <select aria-label="Hora" value={hour} disabled={disabled} onChange={(event) => onChange(event.target.value + ':' + minute)} className={inputClass}>
+    <AppSelect aria-label="Hora" value={hour} disabled={disabled} onChange={(event) => onChange(event.target.value + ':' + minute)} className={inputClass}>
       {Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0')).map(option => <option key={option} value={option}>{option} h</option>)}
-    </select>
-    <select aria-label="Minutos" value={minute} disabled={disabled} onChange={(event) => onChange(hour + ':' + event.target.value)} className={inputClass}>
+    </AppSelect>
+    <AppSelect aria-label="Minutos" value={minute} disabled={disabled} onChange={(event) => onChange(hour + ':' + event.target.value)} className={inputClass}>
       {Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0')).map(option => <option key={option} value={option}>{option} min</option>)}
-    </select>
+    </AppSelect>
   </div>;
 }
 function moneyInput(value: number): string {
