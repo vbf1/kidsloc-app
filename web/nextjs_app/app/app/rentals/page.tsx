@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from '../../../components/ui/app-select';
 import { hasModuleData, setModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { useEffect, useMemo, useState } from 'react';
@@ -441,7 +442,7 @@ export default function RentalsPage() {
               <p className="mt-2 text-xs">Essa alteração será aplicada somente a esta locação antiga. As demais não serão modificadas.</p>
             </div>}
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-amber-950">Forma de pagamento<select value={rentalPaymentMethod} onChange={(event) => setRentalPaymentMethod(event.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-white p-3 text-sm"><option value="Pix">Pix</option><option value="Dinheiro">Dinheiro</option><option value="Cartão de crédito">Cartão de crédito</option><option value="Cartão de débito">Cartão de débito</option><option value="Transferência bancária">Transferência bancária</option><option value="Outro">Outro</option></select></label>
+              <label className="block text-sm font-medium text-amber-950">Forma de pagamento<AppSelect value={rentalPaymentMethod} onChange={(event) => setRentalPaymentMethod(event.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-white p-3 text-sm"><option value="Pix">Pix</option><option value="Dinheiro">Dinheiro</option><option value="Cartão de crédito">Cartão de crédito</option><option value="Cartão de débito">Cartão de débito</option><option value="Transferência bancária">Transferência bancária</option><option value="Outro">Outro</option></AppSelect></label>
               <label className="block text-sm font-medium text-amber-950">Data do pagamento<input type="date" required value={rentalPaymentDate} onChange={(event) => setRentalPaymentDate(event.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-white p-3 text-sm" /></label>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={() => setRentalPaymentStageConfirmation(null)} className="rounded-xl border px-4 py-3 text-sm">Cancelar</button>
               <button type="button" disabled={rentalPaymentSaving || !rentalPaymentMethod || !rentalPaymentDate} onClick={() => void registerRentalPaymentStage()} className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{rentalPaymentSaving?'Registrando...':rentalPaymentStageConfirmation?.applyDefault?'Aplicar sinal e registrar pagamento':'Confirmar recebimento'}</button></div>
