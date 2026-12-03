@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { contractClauses, contractDate, contractTime } from '../../lib/contract-template';
 import { formatCpfInput, formatPhoneInput, onlyCpfDigits } from '../../lib/formatting';
 
-type SignCustomer={name?:string;cpf?:string;rg?:string;phone?:string|null;email?:string|null;address?:string|null;neighborhood?:string|null;city_state?:string|null;zip?:string|null};
+type SignCustomer={name?:string;cpf?:string;cnpj?:string;rg?:string;phone?:string|null;email?:string|null;address?:string|null;neighborhood?:string|null;city_state?:string|null;zip?:string|null};
 type SignRental={start_date?:string;end_date?:string;start_time?:string;end_time?:string;delivery_method?:string;delivery_address?:string;total_amount?:number|string;delivery_fee?:number|string;discount?:number|string;deposit_amount?:number|string|null;notes?:string|null;responsible_names?:string[]};
 type SignItem={name?:string;quantity?:number;subtotal?:number|string};
 type SignSnapshot={template_version?:number;company?:{name?:string;legal_type?:string;legal_name?:string;document?:string;phone?:string;email?:string;address?:string;zip?:string};customer?:SignCustomer;rental?:SignRental;items?:SignItem[];terms?:string};
