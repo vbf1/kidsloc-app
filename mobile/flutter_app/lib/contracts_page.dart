@@ -6,6 +6,7 @@ import 'services/app_language.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'services/company_realtime.dart';
+import 'services/address_formatters.dart';
 import 'widgets/pagination_controls.dart';
 
 class ContractsPage extends StatefulWidget {
@@ -268,31 +269,64 @@ class _ContractsPageState extends State<ContractsPage> {
     final name = TextEditingController(text: _companyName);
     final legal = TextEditingController(text: _companySettings['legal_name']?.toString() ?? '');
     final document = TextEditingController(text: _companySettings['document']?.toString() ?? '');
-    final phone = TextEditingController(text: _companySettings['phone']?.toString() ?? '');
+    final phone = TextEditingController(text: formatBrazilPhone(_companySettings['phone']?.toString() ?? ''));
     final email = TextEditingController(text: _companySettings['email']?.toString() ?? '');
-    final address = TextEditingController(text: _companySettings['address']?.toString() ?? '');
+    final street = TextEditingController(text: _companySettings['street']?.toString() ?? _companySettings['address']?.toString() ?? '');
+    final number = TextEditingController(text: _companySettings['number']?.toString() ?? '');
+    final complement = TextEditingController(text: _companySettings['complement']?.toString() ?? '');
+    final neighborhood = TextEditingController(text: _companySettings['neighborhood']?.toString() ?? '');
+    final city = TextEditingController(text: _companySettings['city']?.toString() ?? '');
+    final state = TextEditingController(text: _companySettings['state']?.toString() ?? '');
     final zip = TextEditingController(text: _companySettings['zip']?.toString() ?? '');
     var legalType = _companySettings['legal_type']?.toString() ?? 'individual';
-    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-      title: const Text('Dados da empresa no contrato'),
-      content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: DropdownButtonFormField<String>(value: legalType, decoration: const InputDecoration(labelText: 'Tipo de locadora', border: OutlineInputBorder()), items: const [DropdownMenuItem(value: 'individual', child: Text('Pessoa física (sem CNPJ)')), DropdownMenuItem(value: 'company', child: Text('Pessoa jurídica (com CNPJ)'))], onChanged: (value) { if (value != null) legalType = value; })),
-        for (final entry in <(String, TextEditingController)>[('Nome comercial da empresa',name),('Nome completo do responsável / razão social',legal),('CPF do responsável / CNPJ',document),('Telefone',phone),('E-mail',email),('Endereço',address),('CEP',zip)])
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
-      ]))),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Salvar')),
-      ],
+    var cepLoading = false;
+    var cepMessage = '';
+    var lastCep = '';
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
+      builder: (context, refreshDialog) => AlertDialog(
+        title: const Text('Dados da empresa no contrato'),
+        content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: DropdownButtonFormField<String>(value: legalType, decoration: const InputDecoration(labelText: 'Tipo de locadora', border: OutlineInputBorder()), items: const [DropdownMenuItem(value: 'individual', child: Text('Pessoa física (sem CNPJ)')), DropdownMenuItem(value: 'company', child: Text('Pessoa jurídica (com CNPJ)'))], onChanged: (value) { if (value != null) refreshDialog(() => legalType = value); })),
+          for (final entry in <(String, TextEditingController)>[('Nome comercial da empresa',name),('Nome completo do responsável / razão social',legal),('CPF do responsável / CNPJ',document),('E-mail',email)])
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: phone, keyboardType: TextInputType.phone, inputFormatters: [BrazilPhoneInputFormatter()], decoration: const InputDecoration(labelText: 'Telefone', hintText: '(31) 99999-9999', border: OutlineInputBorder()))),
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: zip, keyboardType: TextInputType.number, inputFormatters: [CepInputFormatter()], decoration: InputDecoration(labelText: 'CEP', hintText: '00000-000', border: const OutlineInputBorder(), suffixIcon: cepLoading ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))) : null), onChanged: (value) async {
+            final digits = value.replaceAll(RegExp(r'\\D'), '');
+            if (digits.length != 8 || digits == lastCep) return;
+            lastCep = digits;
+            refreshDialog(() { cepLoading = true; cepMessage = ''; });
+            try {
+              final result = await lookupBrazilCep(digits);
+              if (result == null) { refreshDialog(() => cepMessage = 'CEP não encontrado. Preencha manualmente.'); }
+              else {
+                street.text = result['street']!.isNotEmpty ? result['street']! : street.text;
+                neighborhood.text = result['neighborhood']!.isNotEmpty ? result['neighborhood']! : neighborhood.text;
+                city.text = result['city']!.isNotEmpty ? result['city']! : city.text;
+                state.text = result['state']!.isNotEmpty ? result['state']! : state.text;
+                refreshDialog(() => cepMessage = 'Endereço localizado. Informe o número e confira os campos.');
+              }
+            } catch (_) { refreshDialog(() => cepMessage = 'Consulta indisponível. Preencha manualmente.'); }
+            finally { refreshDialog(() => cepLoading = false); }
+          })),
+          if (cepMessage.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 10), child: Align(alignment: Alignment.centerLeft, child: Text(cepMessage, style: Theme.of(context).textTheme.bodySmall))),
+          for (final entry in <(String, TextEditingController)>[('Rua / Avenida',street),('Número',number),('Complemento',complement),('Bairro',neighborhood),('Cidade',city),('Estado (UF)',state)])
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, textCapitalization: entry.$1 == 'Estado (UF)' ? TextCapitalization.characters : TextCapitalization.sentences, maxLength: entry.$1 == 'Estado (UF)' ? 2 : null, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder(), counterText: ''))),
+        ]))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Salvar')),
+        ],
+      ),
     ));
     if (saved == true && mounted) {
       try {
-        final settings = {'legal_type':legalType,'legal_name':legal.text.trim(),'document':document.text.trim(),'phone':phone.text.trim(),'email':email.text.trim(),'address':address.text.trim(),'zip':zip.text.trim()};
+        final fullAddress = [street.text.trim(), number.text.trim(), complement.text.trim()].where((part) => part.isNotEmpty).join(', ');
+        final settings = {'legal_type':legalType,'legal_name':legal.text.trim(),'document':document.text.trim(),'phone':phone.text.trim(),'email':email.text.trim(),'address':fullAddress,'street':street.text.trim(),'number':number.text.trim(),'complement':complement.text.trim(),'neighborhood':neighborhood.text.trim(),'city':city.text.trim(),'state':state.text.trim().toUpperCase(),'zip':zip.text.replaceAll(RegExp(r'\\D'), '')};
         await Supabase.instance.client.from('companies').update({'name':name.text.trim(),'contract_settings':settings}).eq('id',widget.companyId);
         setState(() {_companyName=name.text.trim();_companySettings=settings;_notice='Dados da empresa atualizados.';});
       } on PostgrestException catch (e) {setState(() => _error=e.message);}
     }
-    for (final controller in [name,legal,document,phone,email,address,zip]) {controller.dispose();}
+    for (final controller in [name,legal,document,phone,email,street,number,complement,neighborhood,city,state,zip]) {controller.dispose();}
   }
 
   Future<void> _editContract(Map<String, dynamic> contract) async {
