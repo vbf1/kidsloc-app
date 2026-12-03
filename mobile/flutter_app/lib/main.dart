@@ -1553,7 +1553,8 @@ class _RecordsPageState extends State<_RecordsPage> {
       if (isCustomer && entry.key == 'street') initial = row?['address']?.toString() ?? '';
       if (isCustomer && entry.key == 'city') initial = (row?['city_state']?.toString() ?? '').split('/').first;
       if (isCustomer && entry.key == 'state') { final parts = (row?['city_state']?.toString() ?? '').split('/'); initial = parts.length > 1 ? parts.last : ''; }
-      if (entry.key == 'phone') initial = formatBrazilPhone(initial);\n      if (entry.key == 'cpf') initial = formatBrazilCpf(initial);
+      if (entry.key == 'phone') initial = formatBrazilPhone(initial);
+      if (entry.key == 'cpf') initial = formatBrazilCpf(initial);
       fields[entry.key] = TextEditingController(text: initial);
     }
     String itemType = row?['item_type']?.toString() ?? 'toy';
@@ -1638,7 +1639,7 @@ class _RecordsPageState extends State<_RecordsPage> {
         final value = entry.value.text.trim();
         if (isCustomer) {
           final normalizedValue = entry.key == 'phone' ? onlyPhoneDigits(value)
-              : (entry.key == 'zip' ? value.replaceAll(RegExp(r'\D'), '') : value);
+              : (entry.key == 'cpf' ? onlyCpfDigits(value) : (entry.key == 'zip' ? value.replaceAll(RegExp(r'\D'), '') : value));
           values[entry.key] = normalizedValue.isEmpty ? null : normalizedValue;
         } else if (entry.key == 'total_quantity') {
           values[entry.key] = int.tryParse(value) ?? 1;
