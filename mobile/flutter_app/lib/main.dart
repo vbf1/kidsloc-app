@@ -1554,7 +1554,7 @@ class _RecordsPageState extends State<_RecordsPage> {
     final definitions = isCustomer
         ? <String, String>{
             'name': 'Nome completo', 'phone': 'Telefone / WhatsApp',
-            'email': 'E-mail', 'cpf': 'CPF', 'address': 'Endereço', 'notes': 'Observações',
+            'email': 'E-mail', 'cpf': 'CPF', 'street': 'Rua / Avenida', 'number': 'Número', 'complement': 'Complemento', 'zip': 'CEP', 'neighborhood': 'Bairro', 'city': 'Cidade', 'state': 'Estado (UF)', 'notes': 'Observações',
           }
         : <String, String>{
             'name': 'Nome do brinquedo ou serviço', 'description': 'Descrição',
@@ -1563,10 +1563,15 @@ class _RecordsPageState extends State<_RecordsPage> {
           };
     final fields = <String, TextEditingController>{};
     for (final entry in definitions.entries) {
-      fields[entry.key] = TextEditingController(text: entry.key == 'phone' ? formatBrazilPhone(row?[entry.key]?.toString() ?? '') : (row?[entry.key]?.toString() ?? ''));
+      var initial = row?[entry.key]?.toString() ?? '';
+      if (isCustomer && entry.key == 'street') initial = row?['address']?.toString() ?? '';
+      if (isCustomer && entry.key == 'city') initial = (row?['city_state']?.toString() ?? '').split('/').first;
+      if (isCustomer && entry.key == 'state') { final parts = (row?['city_state']?.toString() ?? '').split('/'); initial = parts.length > 1 ? parts.last : ''; }
+      if (entry.key == 'phone') initial = formatBrazilPhone(initial);
+      fields[entry.key] = TextEditingController(text: initial);
     }
     String itemType = row?['item_type']?.toString() ?? 'toy';
-    bool active = row?['active'] as bool? ?? true;
+    bool active = row?['active'] as bool? ?? true;\n    String lastCustomerCep = '';\n    bool customerCepLoading = false;\n    String customerCepMessage = '';
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
@@ -1580,16 +1585,36 @@ class _RecordsPageState extends State<_RecordsPage> {
                 child: TextFormField(
                   controller: fields[entry.key],
                   decoration: InputDecoration(labelText: entry.value),
-                  inputFormatters: entry.key == 'phone' ? [BrazilPhoneInputFormatter()] : null,
+                  inputFormatters: entry.key == 'phone' ? [BrazilPhoneInputFormatter()] : (entry.key == 'zip' ? [CepInputFormatter()] : null),
                   keyboardType: entry.key == 'email' ? TextInputType.emailAddress
-                    : (entry.key == 'cpf' || entry.key.contains('price') || entry.key == 'total_quantity')
+                    : (entry.key == 'cpf' || entry.key == 'zip' || entry.key.contains('price') || entry.key == 'total_quantity')
                         ? TextInputType.numberWithOptions(decimal: entry.key.contains('price'))
                         : TextInputType.text,
+                  textCapitalization: entry.key == 'state' ? TextCapitalization.characters : TextCapitalization.sentences,
+                  maxLength: entry.key == 'state' ? 2 : null,
+                  onChanged: entry.key == 'zip' ? (value) async {
+                    final digits = value.replaceAll(RegExp(r'\\D'), '');
+                    if (digits.length != 8 || digits == lastCustomerCep) return;
+                    lastCustomerCep = digits;
+                    refreshDialog(() { customerCepLoading = true; customerCepMessage = ''; });
+                    try {
+                      final result = await lookupBrazilCep(digits);
+                      if (result == null) refreshDialog(() => customerCepMessage = 'CEP não encontrado. Preencha manualmente.');
+                      else {
+                        fields['street']!.text = result['street']!;
+                        fields['neighborhood']!.text = result['neighborhood']!;
+                        fields['city']!.text = result['city']!;
+                        fields['state']!.text = result['state']!;
+                        refreshDialog(() => customerCepMessage = 'Endereço localizado. Informe o número e confira os campos.');
+                      }
+                    } catch (_) { refreshDialog(() => customerCepMessage = 'Consulta indisponível. Preencha manualmente.'); }
+                    finally { refreshDialog(() => customerCepLoading = false); }
+                  } : null,
                   maxLines: entry.key == 'notes' || entry.key == 'description' ? 3 : 1,
                   validator: entry.key == 'name' ? (v) => v == null || v.trim().isEmpty ? 'Campo obrigatório.' : null : null,
                 ),
               )),
-              if (!isCustomer) ...[
+              if (isCustomer && customerCepMessage.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Align(alignment: Alignment.centerLeft, child: Text(customerCepMessage, style: Theme.of(context).textTheme.bodySmall))),\n              if (isCustomer && customerCepLoading) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),\n              if (!isCustomer) ...[
                 DropdownButtonFormField<String>(
                   value: itemType,
                   decoration: const InputDecoration(labelText: 'Tipo'),
