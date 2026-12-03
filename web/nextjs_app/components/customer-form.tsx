@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
 import { formatPhoneInput } from '../lib/formatting';
+import { formatCepInput, lookupCep } from '../lib/cep';
 import { EMPTY_CUSTOMER, isValidCnpj, normalizeCnpj, normalizeCustomer, validateCustomer, type CustomerFieldErrors, type CustomerFormValues } from '../lib/customers';
 type CustomerFormProps = {
   initialValues?: CustomerFormValues; saving: boolean; error: string; onCancel: () => void;
@@ -13,6 +14,13 @@ const labelClass = 'block text-sm font-medium text-gray-700';
 export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, onCancel, onSubmit }: CustomerFormProps) {
   const [values, setValues] = useState<CustomerFormValues>({ ...initialValues });
   const [fieldErrors, setFieldErrors] = useState<CustomerFieldErrors>({});
+  const [street, setStreet] = useState(initialValues.address ?? '');
+  const [number, setNumber] = useState('');
+  const [complement, setComplement] = useState('');
+  const [city, setCity] = useState((initialValues.city_state ?? '').split('/')[0] ?? '');
+  const [state, setState] = useState((initialValues.city_state ?? '').split('/')[1] ?? '');
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepMessage, setCepMessage] = useState('');
   const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>(initialValues.cnpj ? 'cnpj' : 'cpf');
   const [pendingDocumentType, setPendingDocumentType] = useState<'cpf' | 'cnpj' | null>(null);
   const [cnpjLookupLoading, setCnpjLookupLoading] = useState(false);
@@ -30,6 +38,21 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
     setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' }));
     setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined }));
     setPendingDocumentType(null);
+  }
+  async function lookupCustomerCep(value: string) {
+    const digits = value.replace(/\\D/g, '');
+    if (digits.length !== 8) return;
+    setCepLoading(true); setCepMessage('');
+    try {
+      const result = await lookupCep(digits);
+      if (!result) { setCepMessage('CEP não encontrado. Confira o número ou preencha manualmente.'); return; }
+      setStreet(result.street || street);
+      setValues(current => ({ ...current, neighborhood: result.neighborhood || current.neighborhood, city_state: [result.city || city, result.state || state].filter(Boolean).join('/') }));
+      setCity(result.city || city); setState(result.state || state);
+      setCepMessage('Endereço localizado. Confira e informe o número e complemento.');
+    } catch {
+      setCepMessage('Não foi possível consultar o CEP agora. Preencha o endereço manualmente.');
+    } finally { setCepLoading(false); }
   }
   async function lookupCnpj() {
     const cnpj = normalizeCnpj(values.cnpj);
@@ -62,11 +85,11 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         phone: phone ? formatPhoneInput(phone) : current.phone,
         email: data.email?.trim() || current.email,
         zip: data.cep?.replace(/\\D/g, '') || current.zip,
-        address: fullAddress || current.address,
+        address: data.logradouro?.trim() || current.address,
         neighborhood: data.bairro?.trim() || current.neighborhood,
         city_state: [data.municipio, data.uf].filter(Boolean).join('/').trim() || current.city_state,
       }));
-      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
+      if (data.logradouro) setStreet(data.logradouro.trim());\n      if (data.numero) setNumber(data.numero.trim());\n      if (data.complemento) setComplement(data.complemento.trim());\n      if (data.municipio) setCity(data.municipio.trim());\n      if (data.uf) setState(data.uf.trim().toUpperCase());\n      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
       const status = data.situacao_cadastral ? ` Situação cadastral: ${data.situacao_cadastral}.` : '';
       setCnpjLookupMessage(`Dados da empresa carregados. Confira as informações antes de salvar.${status}`);
     } catch (lookupError) {
@@ -77,10 +100,10 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const errors = validateCustomer(values);
+    const address = [street.trim(), number.trim(), complement.trim()].filter(Boolean).join(', ');\n    const errors = validateCustomer({ ...values, address, city_state: [city.trim(), state.trim().toUpperCase()].filter(Boolean).join('/') });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
-    await onSubmit(normalizeCustomer(values));
+    await onSubmit(normalizeCustomer({ ...values, address, city_state: [city.trim(), state.trim().toUpperCase()].filter(Boolean).join('/') }));
   }
   function field(name: keyof CustomerFormValues, label: string, placeholder: string,
     options: { required?: boolean; maxLength?: number; type?: HTMLInputTypeAttribute } = {}) {
@@ -152,10 +175,30 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       <section aria-labelledby="customer-address-heading">
         <h3 id="customer-address-heading" className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6840bd]">Endereço</h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          {field('zip', 'CEP', '00000-000', { maxLength: 12 })}
-          {field('address', 'Endereço e número', 'Rua, avenida, número e complemento', { maxLength: 300 })}
+          <label className={labelClass}>CEP
+            <input inputMode="numeric" maxLength={9} className={inputClass} value={formatCepInput(values.zip)}
+              onChange={event => { const zip = formatCepInput(event.target.value); updateField('zip', zip); if (zip.replace(/\\D/g, '').length === 8) void lookupCustomerCep(zip); }}
+              placeholder="00000-000" disabled={saving || cepLoading} />
+            {cepLoading && <span className="mt-1 block text-xs text-gray-500">Buscando endereço...</span>}
+            {cepMessage && <span role="status" className="mt-1 block text-xs text-gray-500">{cepMessage}</span>}
+            {fieldErrors.zip && <FieldFeedback id="customer-zip-error">{fieldErrors.zip}</FieldFeedback>}
+          </label>
+          <label className={labelClass}>Rua / Avenida
+            <input maxLength={250} className={inputClass} value={street} onChange={event => setStreet(event.target.value)} placeholder="Rua ou avenida" disabled={saving}/>
+          </label>
+          <label className={labelClass}>Número
+            <input maxLength={20} className={inputClass} value={number} onChange={event => setNumber(event.target.value)} placeholder="Número ou s/n" disabled={saving}/>
+          </label>
+          <label className={labelClass}>Complemento
+            <input maxLength={100} className={inputClass} value={complement} onChange={event => setComplement(event.target.value)} placeholder="Apartamento, bloco..." disabled={saving}/>
+          </label>
           {field('neighborhood', 'Bairro', 'Bairro', { maxLength: 120 })}
-          {field('city_state', 'Cidade / UF', 'Ex.: Belo Horizonte/MG', { maxLength: 120 })}
+          <label className={labelClass}>Cidade
+            <input maxLength={100} className={inputClass} value={city} onChange={event => setCity(event.target.value)} placeholder="Cidade" disabled={saving}/>
+          </label>
+          <label className={labelClass}>Estado (UF)
+            <input maxLength={2} className={inputClass} value={state} onChange={event => setState(event.target.value.toUpperCase())} placeholder="MG" disabled={saving}/>
+          </label>
         </div>
       </section>
       <section>
