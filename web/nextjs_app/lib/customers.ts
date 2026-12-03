@@ -1,22 +1,22 @@
 export type CustomerRecord = {
   id: string; company_id: string; name: string; phone: string | null; email: string | null;
   address: string | null; notes: string | null; created_at: string; updated_at: string;
-  cpf: string | null; rg: string | null; zip: string | null; neighborhood: string | null; city_state: string | null;
+  cpf: string | null; cnpj: string | null; rg: string | null; zip: string | null; neighborhood: string | null; city_state: string | null;
 };
 export type CustomerFormValues = {
-  name: string; phone: string; email: string; cpf: string; rg: string; zip: string;
+  name: string; phone: string; email: string; cpf: string; cnpj: string; rg: string; zip: string;
   address: string; neighborhood: string; city_state: string; notes: string;
 };
 export type CustomerFieldErrors = Partial<Record<keyof CustomerFormValues, string>>;
 export const EMPTY_CUSTOMER: CustomerFormValues = {
-  name: '', phone: '', email: '', cpf: '', rg: '', zip: '', address: '', neighborhood: '', city_state: '', notes: '',
+  name: '', phone: '', email: '', cpf: '', cnpj: '', rg: '', zip: '', address: '', neighborhood: '', city_state: '', notes: '',
 };
 export const CUSTOMER_PAGE_SIZE = 25;
 export function onlyDigits(value: string): string { return value.replace(/\D/g, ''); }
 export function normalizeCustomer(values: CustomerFormValues): CustomerFormValues {
   return {
     name: values.name.trim().replace(/\s+/g, ' '), phone: onlyDigits(values.phone),
-    email: values.email.trim().toLowerCase(), cpf: onlyDigits(values.cpf), rg: values.rg.trim(),
+    email: values.email.trim().toLowerCase(), cpf: onlyDigits(values.cpf), cnpj: onlyDigits(values.cnpj), rg: values.rg.trim(),
     zip: onlyDigits(values.zip), address: values.address.trim(), neighborhood: values.neighborhood.trim(),
     city_state: values.city_state.trim(), notes: values.notes.trim(),
   };
@@ -33,6 +33,18 @@ export function isValidCpf(value: string): boolean {
   return calculateDigit(cpf.slice(0, 9), 10) === Number(cpf[9])
     && calculateDigit(cpf.slice(0, 10), 11) === Number(cpf[10]);
 }
+export function isValidCnpj(value: string): boolean {
+  const cnpj = onlyDigits(value);
+  if (cnpj.length !== 14 || /^(\d)\\1{13}$/.test(cnpj)) return false;
+  const digit = (base: string, weights: number[]) => {
+    const total = [...base].reduce((sum, char, index) => sum + Number(char) * weights[index], 0);
+    const remainder = total % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+  const first = digit(cnpj.slice(0, 12), [5,4,3,2,9,8,7,6,5,4,3,2]);
+  const second = digit(cnpj.slice(0, 12) + first, [6,5,4,3,2,9,8,7,6,5,4,3,2]);
+  return first === Number(cnpj[12]) && second === Number(cnpj[13]);
+}
 export function validateCustomer(values: CustomerFormValues): CustomerFieldErrors {
   const normalized = normalizeCustomer(values);
   const errors: CustomerFieldErrors = {};
@@ -40,6 +52,7 @@ export function validateCustomer(values: CustomerFormValues): CustomerFieldError
   if (normalized.phone.length > 20) errors.phone = 'O telefone deve ter no máximo 20 números.';
   if (normalized.email && (normalized.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized.email))) errors.email = 'Informe um e-mail válido.';
   if (normalized.cpf && !isValidCpf(normalized.cpf)) errors.cpf = 'Confira o CPF informado.';
+  if (normalized.cnpj && !isValidCnpj(normalized.cnpj)) errors.cnpj = 'Confira o CNPJ informado.';
   if (normalized.rg.length > 30) errors.rg = 'O RG deve ter no máximo 30 caracteres.';
   if (normalized.zip && normalized.zip.length !== 8) errors.zip = 'O CEP deve conter 8 números.';
   if (normalized.address.length > 300) errors.address = 'O endereço deve ter no máximo 300 caracteres.';
@@ -53,11 +66,12 @@ export function buildCustomerSearchFilter(search: string): string | null {
   if (!term) return null;
   const escaped = term.replace(/\\/g, '\\\\').replace(/[%_]/g, '\\$&').replace(/"/g, '\\"');
   const pattern = '"%' + escaped + '%"';
-  const filters = ['name', 'phone', 'email', 'cpf'].map((column) => column + '.ilike.' + pattern);
+  const filters = ['name', 'phone', 'email', 'cpf', 'cnpj'].map((column) => column + '.ilike.' + pattern);
   const numericTerm = onlyDigits(term);
   if (numericTerm && numericTerm !== term) {
     filters.push('phone.ilike."%' + numericTerm + '%"');
     filters.push('cpf.ilike."%' + numericTerm + '%"');
+    filters.push('cnpj.ilike."%' + numericTerm + '%"');
   }
   return filters.join(',');
 }
@@ -68,10 +82,10 @@ export function normalizeCustomerSearchText(value: string): string {
 export function matchesCustomerSearch(customer: CustomerRecord, search: string): boolean {
   const term = normalizeCustomerSearchText(search.trim());
   if (!term) return true;
-  const textFields = [customer.name, customer.phone, customer.email, customer.cpf, customer.rg,
+  const textFields = [customer.name, customer.phone, customer.email, customer.cpf, customer.cnpj, customer.rg,
     customer.address, customer.neighborhood, customer.city_state, customer.zip, customer.notes];
   if (textFields.some((value) => value !== null && normalizeCustomerSearchText(value).includes(term))) return true;
   const numericTerm = onlyDigits(search);
-  return Boolean(numericTerm) && [customer.phone, customer.cpf, customer.zip]
+  return Boolean(numericTerm) && [customer.phone, customer.cpf, customer.cnpj, customer.zip]
     .some((value) => value !== null && onlyDigits(value).includes(numericTerm));
 }
