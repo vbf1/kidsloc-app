@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
-import { formatPhoneInput } from '../lib/formatting';
+import { formatCpfInput, formatPhoneInput } from '../lib/formatting';
 import { formatCepInput, lookupCep } from '../lib/cep';
 import { EMPTY_CUSTOMER, isValidCnpj, normalizeCnpj, normalizeCustomer, validateCustomer, type CustomerFieldErrors, type CustomerFormValues } from '../lib/customers';
 type CustomerFormProps = {
@@ -117,9 +117,9 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       <label className={labelClass}>
         {label}{options.required ? ' *' : ''}
         <input id={'customer-' + name} name={name} required={options.required}
-          maxLength={name === 'phone' ? 16 : options.maxLength} className={inputClass} value={values[name]}
+          maxLength={name === 'phone' ? 16 : (name === 'cpf' ? 14 : options.maxLength)} className={inputClass} value={values[name]}
           type={name === 'phone' ? 'tel' : (options.type ?? 'text')} inputMode={name === 'phone' ? 'tel' : undefined}
-          onChange={(event) => updateField(name, name === 'phone' ? formatPhoneInput(event.target.value) : event.target.value)} placeholder={placeholder}
+          onChange={(event) => updateField(name, name === 'phone' ? formatPhoneInput(event.target.value) : (name === 'cpf' ? formatCpfInput(event.target.value) : event.target.value))} placeholder={placeholder}
           aria-invalid={Boolean(fieldErrors[name])} aria-describedby={fieldErrors[name] ? errorId : undefined} disabled={saving} />
         {fieldErrors[name] && <FieldFeedback id={errorId}>{fieldErrors[name]}</FieldFeedback>}
       </label>
