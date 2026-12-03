@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildCustomerSearchFilter, isValidCpf, matchesCustomerSearch, normalizeCustomer, validateCustomer, type CustomerFormValues } from '../lib/customers';
+import { buildCustomerSearchFilter, isValidCpf, isValidCnpj, matchesCustomerSearch, normalizeCustomer, validateCustomer, type CustomerFormValues } from '../lib/customers';
 const validValues: CustomerFormValues = {
   name: '  Maria   da Silva ', phone: '(31) 99999-1234', email: ' MARIA@EXAMPLE.COM ',
-  cpf: '529.982.247-25', rg: 'MG-12.345.678', zip: '30.000-000', address: 'Rua das Flores, 10',
+  cpf: '529.982.247-25', cnpj: '', rg: 'MG-12.345.678', zip: '30.000-000', address: 'Rua das Flores, 10',
   neighborhood: 'Centro', city_state: 'Belo Horizonte/MG', notes: ' Cliente prefere contato pela manhã. ',
 };
 describe('customer normalization', () => {
   it('normalizes whitespace, email and numeric document/contact fields', () => {
     expect(normalizeCustomer(validValues)).toEqual({
-      name: 'Maria da Silva', phone: '31999991234', email: 'maria@example.com', cpf: '52998224725',
+      name: 'Maria da Silva', phone: '31999991234', email: 'maria@example.com', cpf: '52998224725', cnpj: '',
       rg: 'MG-12.345.678', zip: '30000000', address: 'Rua das Flores, 10', neighborhood: 'Centro',
       city_state: 'Belo Horizonte/MG', notes: 'Cliente prefere contato pela manhã.',
     });
@@ -41,16 +41,23 @@ describe('CPF validation', () => {
     expect(isValidCpf('11111111111')).toBe(false);
   });
 });
+describe('CNPJ validation', () => {
+  it('accepts a valid CNPJ and rejects invalid or repeated digits', () => {
+    expect(isValidCnpj('11222333000181')).toBe(true);
+    expect(isValidCnpj('11222333000180')).toBe(false);
+    expect(isValidCnpj('11111111111111')).toBe(false);
+  });
+});
 describe('customer search filter', () => {
   it('searches name, phone, email and CPF with a quoted literal term', () => {
-    expect(buildCustomerSearchFilter('maria')).toBe('name.ilike."%maria%",phone.ilike."%maria%",email.ilike."%maria%",cpf.ilike."%maria%"');
+    expect(buildCustomerSearchFilter('maria')).toBe('name.ilike."%maria%",phone.ilike."%maria%",email.ilike."%maria%",cpf.ilike."%maria%",cnpj.ilike."%maria%"');
   });
   it('escapes LIKE wildcards and PostgREST quote delimiters', () => {
-    expect(buildCustomerSearchFilter('a%_b"c')).toBe('name.ilike."%a\\%\\_b\\"c%",phone.ilike."%a\\%\\_b\\"c%",email.ilike."%a\\%\\_b\\"c%",cpf.ilike."%a\\%\\_b\\"c%"');
+    expect(buildCustomerSearchFilter('a%_b"c')).toBe('name.ilike."%a\\%\\_b\\"c%",phone.ilike."%a\\%\\_b\\"c%",email.ilike."%a\\%\\_b\\"c%",cpf.ilike."%a\\%\\_b\\"c%",cnpj.ilike."%a\\%\\_b\\"c%"');
   });
   it('also searches digits-only formatted phone and CPF values', () => {
     expect(buildCustomerSearchFilter('(31) 999-1234')).toContain('phone.ilike."%319991234%"');
-    expect(buildCustomerSearchFilter('(31) 999-1234')).toContain('cpf.ilike."%319991234%"');
+    expect(buildCustomerSearchFilter('(31) 999-1234')).toContain('cnpj.ilike."%319991234%"');
   });
   it('returns null for an empty search', () => { expect(buildCustomerSearchFilter('   ')).toBeNull(); });
 });
@@ -58,7 +65,7 @@ describe('customer search filter', () => {
 describe('customer accent-insensitive search', () => {
   const customer = {
     id: 'customer-1', company_id: 'company-1', name: 'Márcia Oliveira', phone: '31999991234',
-    email: 'marcia@example.com', cpf: '52998224725', rg: 'MG-12.345.678', zip: '30000000',
+    email: 'marcia@example.com', cpf: '52998224725', cnpj: null, rg: 'MG-12.345.678', zip: '30000000',
     address: 'Rua São João, 10', neighborhood: 'Jardim América', city_state: 'Belo Horizonte/MG',
     notes: 'Prefere contato pela manhã.', created_at: '', updated_at: '',
   };
