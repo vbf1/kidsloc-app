@@ -1648,7 +1648,9 @@ class _RecordsPageState extends State<_RecordsPage> {
       for (final entry in fields.entries) {
         final value = entry.value.text.trim();
         if (isCustomer) {
-          values[entry.key] = value.isEmpty ? null : value;
+          final normalizedValue = entry.key == 'phone' ? onlyPhoneDigits(value)
+              : (entry.key == 'zip' ? value.replaceAll(RegExp(r'\D'), '') : value);
+          values[entry.key] = normalizedValue.isEmpty ? null : normalizedValue;
         } else if (entry.key == 'total_quantity') {
           values[entry.key] = int.tryParse(value) ?? 1;
         } else if (entry.key.contains('price')) {
