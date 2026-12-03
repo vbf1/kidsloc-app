@@ -326,7 +326,7 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
   }
 
   Future<void> _lookupDeliveryCep(String value) async {
-    final digits = value.replaceAll(RegExp(r'\\D'), '');
+    final digits = value.replaceAll(RegExp(r'\D'), '');
     if (digits.length != 8 || digits == _lastCepLookup) return;
     _lastCepLookup = digits;
     if (mounted) setState(() { _cepLookupLoading = true; _cepLookupMessage = null; });
