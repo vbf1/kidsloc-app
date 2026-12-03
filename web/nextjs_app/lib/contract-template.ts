@@ -9,7 +9,7 @@ export const contractClauses = [
   },
   {
     title: 'CLÁUSULA 3ª – DA ENTREGA, INSTALAÇÃO E SEGURANÇA',
-    body: 'A LOCADORA realizará a entrega, montagem, orientação de uso e retirada dos equipamentos quando esses serviços estiverem incluídos na contratação. O LOCATÁRIO deverá disponibilizar espaço adequado e seguro, informar previamente restrições de acesso e seguir as orientações recebidas. Os equipamentos deverão ser utilizados conforme sua finalidade e capacidade, sem alterações ou deslocamentos não autorizados. As crianças deverão permanecer sob supervisão de adulto responsável. A presença de monitor da LOCADORA somente estará incluída quando expressamente indicada nos itens ou serviços contratados; esse serviço não substitui a responsabilidade dos pais ou responsáveis legais pela supervisão das crianças.',
+    body: 'A LOCADORA será responsável por fornecer os brinquedos, equipamentos, materiais, insumos e monitores necessários à execução dos serviços que estiverem expressamente incluídos neste contrato, bem como pela equipe que disponibilizar. Também realizará a entrega, montagem, orientação de uso e retirada dos equipamentos quando esses serviços estiverem incluídos na contratação. O LOCATÁRIO deverá disponibilizar espaço adequado e seguro, informar previamente restrições de acesso e seguir as orientações recebidas. Os equipamentos deverão ser utilizados conforme sua finalidade e capacidade, sem alterações ou deslocamentos não autorizados. Os monitores fornecidos pela LOCADORA acompanharão as atividades e executarão as funções contratadas, mas não substituem a supervisão dos pais ou responsáveis legais pelas crianças.',
   },
   {
     title: 'CLÁUSULA 4ª – DAS RESPONSABILIDADES E DOS DANOS',
