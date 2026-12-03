@@ -62,6 +62,9 @@ async function buildPdf(c: ContractRow) {
   const company = snap.company ?? {};
   const customer = snap.customer ?? {};
   const rental = snap.rental ?? {};
+  const paymentTotal = Number(rental.total_amount ?? 0);
+  const signalAmount = Math.round(paymentTotal * 0.30 * 100) / 100;
+  const balanceAmount = Math.round((paymentTotal - signalAmount) * 100) / 100;
   const items = Array.isArray(snap.items) ? snap.items.slice(0, 60) : [];
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -145,7 +148,8 @@ async function buildPdf(c: ContractRow) {
   ));
   field("Taxa de entrega", money(rental.delivery_fee));
   field("Desconto", money(rental.discount));
-  if (rental.deposit_amount !== undefined && rental.deposit_amount !== null) field("Sinal / entrada", money(rental.deposit_amount));
+  field("Sinal de 30% (reserva da data)", money(signalAmount));
+  field("Saldo de 70% (no ato da entrega, antes do uso)", money(balanceAmount));
   if (Array.isArray(rental.responsible_names) && rental.responsible_names.length) field("Responsaveis pela locacao", rental.responsible_names.join(", "));
   if (clean(rental.notes, 5000)) { write("OBSERVACOES DA LOCACAO", { bold: true, size: 8.5, color: purple }); write(rental.notes, { size: 8 }); }
   write("VALOR TOTAL: " + money(rental.total_amount), { bold: true, size: 11, color: purple });
@@ -153,7 +157,7 @@ async function buildPdf(c: ContractRow) {
   heading("5. CLAUSULAS E CONDICOES");
   const clauses = [
     ["CLAUSULA 1 - DO OBJETO, DATA E LOCAL", "A LOCADORA aluga ao LOCATARIO os brinquedos, equipamentos e servicos identificados neste contrato, para utilizacao no evento, na data, horario e endereco informados. Qualquer alteracao de data, horario ou local depende de comunicacao previa e confirmacao da LOCADORA."],
-    ["CLAUSULA 2 - DO VALOR E DO PAGAMENTO", "O valor total e os itens contratados estao discriminados neste instrumento. O sinal ou entrada, o saldo restante, os vencimentos e os meios de pagamento serao os informados no quadro financeiro da locacao ou os que as partes confirmarem por escrito. A data sera considerada reservada apos o cumprimento da condicao de confirmacao previamente informada ao LOCATARIO. Qualquer valor pago devera ser registrado e abatido do total devido."],
+    ["CLAUSULA 2 - DO VALOR E DO PAGAMENTO", "O valor total e os itens contratados estao discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATARIO pagara antecipadamente um sinal correspondente a 30% (trinta por cento) do valor total da locacao. Os 70% (setenta por cento) restantes serao pagos a LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do inicio da utilizacao. Os valores correspondentes ao sinal e ao saldo deverao constar discriminados no quadro financeiro deste contrato. Qualquer valor pago devera ser registrado e abatido do total devido."],
     ["CLAUSULA 3 - DA ENTREGA, INSTALACAO E SEGURANCA", "A LOCADORA realizara a entrega, montagem, orientacao de uso e retirada dos equipamentos quando esses servicos estiverem incluidos na contratacao. O LOCATARIO devera disponibilizar espaco adequado e seguro, informar previamente restricoes de acesso e seguir as orientacoes recebidas. Os equipamentos deverao ser utilizados conforme sua finalidade e capacidade, sem alteracoes ou deslocamentos nao autorizados. As criancas deverao permanecer sob supervisao de adulto responsavel. A presenca de monitor da LOCADORA somente estara incluida quando expressamente indicada nos itens ou servicos contratados; esse servico nao substitui a responsabilidade dos pais ou responsaveis legais pela supervisao das criancas."],
     ["CLAUSULA 4 - DAS RESPONSABILIDADES E DOS DANOS", "A LOCADORA devera entregar os equipamentos em condicoes adequadas de uso, realizar a instalacao contratada e orientar sobre sua utilizacao segura. O LOCATARIO devera zelar pelos bens durante a locacao e comunicar imediatamente falhas, acidentes ou danos. Danos materiais comprovadamente causados por uso inadequado ou por descumprimento das orientacoes poderao ser cobrados pelo prejuizo efetivo demonstrado. Nao serao imputados ao LOCATARIO defeitos preexistentes, falhas de manutencao ou desgaste natural. Cada parte respondera pelos danos que causar, conforme a legislacao aplicavel."],
     ["CLAUSULA 5 - DO CANCELAMENTO E DA REMARCACAO", "O pedido de cancelamento ou remarcacao devera ser comunicado a outra parte assim que possivel. A remarcacao dependera de disponibilidade de agenda e confirmacao da LOCADORA. Em caso de cancelamento, eventual devolucao ou retencao de valores observara a antecedencia do pedido, os servicos efetivamente prestados, os custos comprovados e os direitos assegurados ao consumidor por lei, inclusive o direito de arrependimento quando aplicavel. Nenhuma disposicao deste contrato afasta direitos previstos na legislacao."],
