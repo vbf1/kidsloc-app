@@ -354,7 +354,7 @@ class _ContractsPageState extends State<ContractsPage> {
     final customer = Map<String, dynamic>.from(snapshot['customer'] ?? {});
     final rental = Map<String, dynamic>.from(snapshot['rental'] ?? {});
     final name = TextEditingController(text: customer['name']?.toString() ?? '');
-    final cpf = TextEditingController(text: customer['cpf']?.toString() ?? '');
+    final cpf = TextEditingController(text: formatBrazilCpf(customer['cpf']?.toString() ?? ''));
     final phone = TextEditingController(text: formatBrazilPhone(customer['phone']?.toString() ?? ''));
     final email = TextEditingController(text: customer['email']?.toString() ?? '');
     final date = TextEditingController(text: _date(rental['start_date']));
@@ -377,7 +377,7 @@ class _ContractsPageState extends State<ContractsPage> {
       title: Text('Editar contrato #${contract['contract_number']}'),
       content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         for (final entry in <(String, TextEditingController)>[('Nome do cliente',name),('CPF / documento',cpf),('Telefone',phone),('E-mail',email),('Data do evento (AAAA-MM-DD)',date),('Horário inicial',start),('Horário final',end),('Rua / Avenida',street),('Número',number),('Complemento',complement),('Bairro',neighborhood),('Cidade',city),('Estado (UF)',state),('Ponto de referência',reference),('Itens (descrição | quantidade | valor unitário)',itemLines),('Taxa de entrega',deliveryFee),('Desconto',discount),('Condições adicionais',terms)])
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, inputFormatters: entry.$1 == 'Telefone' ? [BrazilPhoneInputFormatter()] : null, keyboardType: entry.$1 == 'Telefone' ? TextInputType.phone : TextInputType.text, maxLines: entry.$1=='Condições adicionais'||entry.$1.startsWith('Itens ')?4:1, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, inputFormatters: entry.$1 == 'Telefone' ? [BrazilPhoneInputFormatter()] : (entry.$1 == 'CPF / documento' ? [BrazilCpfInputFormatter()] : null), keyboardType: entry.$1 == 'Telefone' ? TextInputType.phone : (entry.$1 == 'CPF / documento' ? TextInputType.number : TextInputType.text), maxLines: entry.$1=='Condições adicionais'||entry.$1.startsWith('Itens ')?4:1, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
         Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: zip, keyboardType: TextInputType.number, inputFormatters: [CepInputFormatter()], decoration: const InputDecoration(labelText: 'CEP', border: OutlineInputBorder()), onChanged: (value) async {
           final digits = value.replaceAll(RegExp(r'\D'), '');
           if (digits.length != 8) return;
@@ -398,7 +398,7 @@ class _ContractsPageState extends State<ContractsPage> {
     ));
     if (saved == true && mounted) {
       try {
-        customer.addAll({'name':name.text.trim(),'cpf':cpf.text.trim(),'phone':phone.text.trim(),'email':email.text.trim()});
+        customer.addAll({'name':name.text.trim(),'cpf':onlyCpfDigits(cpf.text),'phone':phone.text.trim(),'email':email.text.trim()});
         num parseAmount(String raw) {final value=raw.trim();return num.tryParse(value.contains(',')?value.replaceAll('.', '').replaceAll(',', '.'):value) ?? 0;}
         final existingItems = (snapshot['items'] as List<dynamic>? ?? []).map((item)=>Map<String,dynamic>.from(item)).toList();
         final editedItems = <Map<String,dynamic>>[];
