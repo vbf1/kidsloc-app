@@ -336,7 +336,7 @@ class _ContractsPageState extends State<ContractsPage> {
     final rental = Map<String, dynamic>.from(snapshot['rental'] ?? {});
     final name = TextEditingController(text: customer['name']?.toString() ?? '');
     final cpf = TextEditingController(text: customer['cpf']?.toString() ?? '');
-    final phone = TextEditingController(text: customer['phone']?.toString() ?? '');
+    final phone = TextEditingController(text: formatBrazilPhone(customer['phone']?.toString() ?? ''));
     final email = TextEditingController(text: customer['email']?.toString() ?? '');
     final date = TextEditingController(text: _date(rental['start_date']));
     final start = TextEditingController(text: rental['start_time']?.toString() ?? '');
@@ -350,7 +350,7 @@ class _ContractsPageState extends State<ContractsPage> {
       title: Text('Editar contrato #${contract['contract_number']}'),
       content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         for (final entry in <(String, TextEditingController)>[('Nome do cliente',name),('CPF / documento',cpf),('Telefone',phone),('E-mail',email),('Data do evento (AAAA-MM-DD)',date),('Horário inicial',start),('Horário final',end),('Endereço do evento',address),('Itens (descrição | quantidade | valor unitário)',itemLines),('Taxa de entrega',deliveryFee),('Desconto',discount),('Condições adicionais',terms)])
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, maxLines: entry.$1=='Condições adicionais'||entry.$1.startsWith('Itens ')?4:1, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, inputFormatters: entry.$1 == 'Telefone' ? [BrazilPhoneInputFormatter()] : null, keyboardType: entry.$1 == 'Telefone' ? TextInputType.phone : TextInputType.text, maxLines: entry.$1=='Condições adicionais'||entry.$1.startsWith('Itens ')?4:1, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
       ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
