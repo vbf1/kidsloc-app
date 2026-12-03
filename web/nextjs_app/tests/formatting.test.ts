@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatDateBR, formatDateTimeBR, formatPhoneDisplay, formatPhoneInput } from '../lib/formatting';
+import { formatCepInput, onlyCepDigits } from '../lib/cep';
 
 describe('Brazilian formatting', () => {
   it('formats mobile and landline phone numbers while typing', () => {
@@ -19,7 +20,7 @@ describe('Brazilian formatting', () => {
     expect(formatDateBR('invalid')).toBe('—');
   });
 
-  it('formats date and time values for display', () => {
+  it('formats Brazilian CEP values and keeps only eight digits', () => {\n    expect(formatCepInput('30110100')).toBe('30110-100');\n    expect(formatCepInput('30.110-100')).toBe('30110-100');\n    expect(onlyCepDigits('30.110-100')).toBe('30110100');\n  });\n\n  it('formats date and time values for display', () => {
     expect(formatDateTimeBR('invalid')).toBe('—');
     expect(formatDateTimeBR(null)).toBe('—');
   });
