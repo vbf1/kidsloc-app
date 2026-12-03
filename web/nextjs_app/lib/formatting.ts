@@ -1,0 +1,45 @@
+export function onlyPhoneDigits(value: string): string {
+  return value.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '').slice(0, 11);
+}
+
+/** Máscara de telefone brasileiro: (DD) 9999-9999 ou (DD) 99999-9999. */
+export function formatPhoneInput(value: string): string {
+  const digits = onlyPhoneDigits(value);
+  if (!digits) return '';
+  const area = digits.slice(0, 2);
+  const number = digits.slice(2);
+  if (digits.length <= 2) return `(${digits}`;
+  if (number.length <= 4) return `(${area}) ${number}`;
+  if (digits.length <= 10) return `(${area}) ${number.slice(0, 4)}-${number.slice(4)}`;
+  return `(${area}) ${number.slice(0, 5)}-${number.slice(5)}`;
+}
+
+export function formatPhoneDisplay(value: string | null | undefined): string {
+  if (!value?.trim()) return 'Não informado';
+  const digits = onlyPhoneDigits(value);
+  if (digits.length < 10) return value;
+  return formatPhoneInput(digits);
+}
+
+/** Converte datas ISO sem deslocamento de fuso horário. */
+export function formatDateBR(value: string | null | undefined, fallback = '—'): string {
+  if (!value) return fallback;
+  const datePart = value.slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? fallback : new Intl.DateTimeFormat('pt-BR').format(date);
+  }
+  const [, year, month, day] = match;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  if (date.getFullYear() !== Number(year) || date.getMonth() !== Number(month) - 1 || date.getDate() !== Number(day)) return fallback;
+  return `${day}/${month}/${year}`;
+}
+
+export function formatDateTimeBR(value: string | null | undefined, fallback = '—'): string {
+  if (!value) return fallback;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? fallback
+    : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+}
