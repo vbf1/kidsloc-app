@@ -111,7 +111,7 @@ async function buildPdf(c: ContractRow) {
   if (company.legal_type === "individual") write("Atua sob o nome comercial: " + clean(company.name, 180), { size: 8.5, indent: 5 });
   field("Telefone", company.phone);
   field("E-mail", company.email);
-  field("Endereco", company.address);
+  field("Endereco", company.address ?? [company.street, company.number, company.complement, company.neighborhood, company.city, company.state].filter(Boolean).join(", "));
   field("CEP", company.zip);
 
   heading("2. IDENTIFICACAO DO LOCATARIO");
@@ -232,29 +232,17 @@ Deno.serve(async (req: Request) => {
     }
 
     const path = contract.company_id + "/" + contract.id + "/contrato-assinado-kidsloc.pdf";
-    if (!contract.signed_pdf_path) {
-      const bytes = await buildPdf(contract);
-      const { error: uploadError } = await admin.storage.from("rental-contracts").upload(path, bytes, {
-        contentType: "application/pdf", upsert: true,
-      });
-      if (uploadError) return json({ error: "Nao foi possivel armazenar o PDF assinado." }, 500);
-      const { error: updateError } = await admin.from("rental_contracts")
-        .update({ signed_pdf_path: path, updated_at: new Date().toISOString() })
-        .eq("id", contract.id).eq("status", "signed");
-      if (updateError) {
-        await admin.storage.from("rental-contracts").remove([path]);
-        return json({ error: "PDF criado, mas nao foi possivel vincular ao contrato." }, 500);
-      }
-    } else {
-      const { data: existing } = await admin.storage.from("rental-contracts").createSignedUrl(contract.signed_pdf_path, 3600);
-      if (existing?.signedUrl) return json({ success: true, signed_url: existing.signedUrl });
-      const bytes = await buildPdf(contract);
-      const { error: uploadError } = await admin.storage.from("rental-contracts").upload(path, bytes, {
-        contentType: "application/pdf", upsert: true,
-      });
-      if (uploadError) return json({ error: "Nao foi possivel recuperar o PDF armazenado." }, 500);
-      await admin.from("rental_contracts").update({ signed_pdf_path: path, updated_at: new Date().toISOString() }).eq("id", contract.id);
-    }
+    // Rebuild the PDF on every request so corrected contract templates also refresh
+    // PDFs that were generated before the template update.
+    const bytes = await buildPdf(contract);
+    const { error: uploadError } = await admin.storage.from("rental-contracts").upload(path, bytes, {
+      contentType: "application/pdf", upsert: true,
+    });
+    if (uploadError) return json({ error: "Nao foi possivel armazenar o PDF assinado." }, 500);
+    const { error: updateError } = await admin.from("rental_contracts")
+      .update({ signed_pdf_path: path, updated_at: new Date().toISOString() })
+      .eq("id", contract.id).eq("status", "signed");
+    if (updateError) return json({ error: "PDF criado, mas nao foi possivel vincular ao contrato." }, 500);
     const { data: signed, error: signedError } = await admin.storage.from("rental-contracts").createSignedUrl(path, 3600);
     if (signedError || !signed?.signedUrl) return json({ error: "PDF armazenado, mas nao foi possivel criar o link de acesso." }, 500);
     return json({ success: true, signed_url: signed.signedUrl });
