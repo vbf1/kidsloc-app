@@ -10,7 +10,7 @@ import type { CustomerFormValues, CustomerRecord } from '../../../../lib/custome
 import { useResponsivePageSize } from '../../../../lib/use-responsive-page-size';
 
 type Company = { id: string; name: string; created_at: string };
-type CompanyCustomer = Pick<CustomerRecord, 'id' | 'company_id' | 'name' | 'phone' | 'email' | 'city_state' | 'created_at' | 'address' | 'notes' | 'cpf' | 'rg' | 'zip' | 'neighborhood'>;
+type CompanyCustomer = Pick<CustomerRecord, 'id' | 'company_id' | 'name' | 'phone' | 'email' | 'city_state' | 'created_at' | 'address' | 'notes' | 'cpf' | 'cnpj' | 'rg' | 'zip' | 'neighborhood'>;
 
 const panelClass = 'rounded-[22px] border border-[#ebe6f3] bg-white p-4 shadow-[0_8px_28px_rgba(39,24,70,0.045)] sm:p-6';
 const buttonClass = 'rounded-xl border border-purple-200 px-3 py-2 text-sm font-semibold text-[#6840bd] transition hover:bg-purple-50 disabled:opacity-50';
@@ -73,7 +73,7 @@ export default function PlatformCompanyCustomersPage() {
     setCustomersLoading(true);
     setError('');
     const { data, error: queryError } = await supabase.from('customers')
-      .select('id,company_id,name,phone,email,city_state,created_at,address,notes,cpf,rg,zip,neighborhood')
+      .select('id,company_id,name,phone,email,city_state,created_at,address,notes,cpf,cnpj,rg,zip,neighborhood')
       .eq('company_id', selectedCompanyId).order('created_at', { ascending: false }).limit(500);
     if (requestId !== customerRequest.current) return;
     if (queryError) {
@@ -96,10 +96,10 @@ export default function PlatformCompanyCustomersPage() {
     const numericTerm = search.replace(/\D/g, '');
     return customers.filter((customer) => {
       const textMatch = [
-        customer.name, customer.phone, customer.email, customer.city_state, customer.cpf,
+        customer.name, customer.phone, customer.email, customer.city_state, customer.cpf, customer.cnpj,
         customer.rg, customer.address, customer.neighborhood, customer.zip, customer.notes,
       ].some((value) => value !== null && value !== undefined && normalize(value).includes(term));
-      const numericMatch = numericTerm.length > 0 && [customer.phone, customer.cpf, customer.zip]
+      const numericMatch = numericTerm.length > 0 && [customer.phone, customer.cpf, customer.cnpj, customer.zip]
         .some((value) => value !== null && value !== undefined && value.replace(/\D/g, '').includes(numericTerm));
       return textMatch || numericMatch;
     });
@@ -180,7 +180,7 @@ export default function PlatformCompanyCustomersPage() {
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0"><h2 className="text-base font-bold text-[#29213b] sm:text-lg">Clientes cadastrados</h2><p className="mt-1 text-sm text-gray-500">{filteredCustomers.length} resultado(s) de até 500 registros carregados.</p></div>
             <label className="w-full min-w-0 text-xs font-bold text-[#514a61] sm:max-w-sm">Buscar cliente
-              <input value={search} onChange={(event) => { setSearch(event.target.value); setPagination({ page: 0, pageSize }); }} placeholder="Nome, telefone, CPF, endereço..." className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 px-3 text-sm font-normal" />
+              <input value={search} onChange={(event) => { setSearch(event.target.value); setPagination({ page: 0, pageSize }); }} placeholder="Nome, telefone, CPF/CNPJ, endereço..." className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 px-3 text-sm font-normal" />
             </label>
           </div>
           {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -205,7 +205,7 @@ export default function PlatformCompanyCustomersPage() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-bold text-[#29213b]">Editar cadastro</h2><p className="mt-1 text-xs text-gray-500">{editingCustomer.name}</p></div><button type="button" onClick={() => { setEditingCustomer(null); setFormError(''); }} disabled={saving} className={buttonClass}>Fechar</button></div>
           <CustomerForm key={editingCustomer.id} initialValues={{
             name: editingCustomer.name, phone: editingCustomer.phone ?? '', email: editingCustomer.email ?? '',
-            cpf: editingCustomer.cpf ?? '', rg: editingCustomer.rg ?? '', zip: editingCustomer.zip ?? '',
+            cpf: editingCustomer.cpf ?? '', cnpj: editingCustomer.cnpj ?? '', rg: editingCustomer.rg ?? '', zip: editingCustomer.zip ?? '',
             address: editingCustomer.address ?? '', neighborhood: editingCustomer.neighborhood ?? '',
             city_state: editingCustomer.city_state ?? '', notes: editingCustomer.notes ?? '',
           }} saving={saving} error={formError} onCancel={() => { setEditingCustomer(null); setFormError(''); }} onSubmit={saveCustomer} />
