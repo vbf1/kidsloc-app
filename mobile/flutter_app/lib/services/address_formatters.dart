@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 
-String onlyCpfDigits(String value) => value.replaceAll(RegExp(r'\\D'), '').substring(0, value.replaceAll(RegExp(r'\\D'), '').length.clamp(0, 11));
+String onlyCpfDigits(String value) {
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  return digits.length > 11 ? digits.substring(0, 11) : digits;
+}
 
 String formatBrazilCpf(String value) {
   final digits = onlyCpfDigits(value);
