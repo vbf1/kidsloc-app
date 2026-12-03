@@ -62,8 +62,14 @@ class KidsLocApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           themeMode: themeMode,
-          builder: (context, child) => DropdownButtonTheme(
-            data: DropdownButtonThemeData(
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF8054D8),
+              primary: const Color(0xFF8054D8),
+              secondary: const Color(0xFFFFC83D),
+            ),
+            useMaterial3: true,
+            dropdownButtonTheme: DropdownButtonThemeData(
               dropdownColor: Colors.white,
               borderRadius: BorderRadius.circular(16),
               elevation: 10,
@@ -74,15 +80,6 @@ class KidsLocApp extends StatelessWidget {
               iconSize: 22,
               underline: const SizedBox.shrink(),
             ),
-            child: child!,
-          ),
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFF8054D8),
-              primary: const Color(0xFF8054D8),
-              secondary: const Color(0xFFFFC83D),
-            ),
-            useMaterial3: true,
             visualDensity: VisualDensity.standard,
             scaffoldBackgroundColor: const Color(0xFFFAF9FD),
             appBarTheme: const AppBarTheme(
