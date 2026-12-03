@@ -13,10 +13,11 @@ export const EMPTY_CUSTOMER: CustomerFormValues = {
 };
 export const CUSTOMER_PAGE_SIZE = 25;
 export function onlyDigits(value: string): string { return value.replace(/\D/g, ''); }
+export function normalizeCnpj(value: string): string { return value.toUpperCase().replace(/[^0-9A-Z]/g, ''); }
 export function normalizeCustomer(values: CustomerFormValues): CustomerFormValues {
   return {
     name: values.name.trim().replace(/\s+/g, ' '), phone: onlyDigits(values.phone),
-    email: values.email.trim().toLowerCase(), cpf: onlyDigits(values.cpf), cnpj: onlyDigits(values.cnpj), rg: values.rg.trim(),
+    email: values.email.trim().toLowerCase(), cpf: onlyDigits(values.cpf), cnpj: normalizeCnpj(values.cnpj), rg: values.rg.trim(),
     zip: onlyDigits(values.zip), address: values.address.trim(), neighborhood: values.neighborhood.trim(),
     city_state: values.city_state.trim(), notes: values.notes.trim(),
   };
@@ -34,10 +35,11 @@ export function isValidCpf(value: string): boolean {
     && calculateDigit(cpf.slice(0, 10), 11) === Number(cpf[10]);
 }
 export function isValidCnpj(value: string): boolean {
-  const cnpj = onlyDigits(value);
-  if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const cnpj = normalizeCnpj(value);
+  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(cnpj) || /^(.)\\1{13}$/.test(cnpj)) return false;
+  // Receita Federal: cada caractere da base vale seu código ASCII menos 48.
   const digit = (base: string, weights: number[]) => {
-    const total = [...base].reduce((sum, char, index) => sum + Number(char) * weights[index], 0);
+    const total = [...base].reduce((sum, char, index) => sum + (char.charCodeAt(0) - 48) * weights[index], 0);
     const remainder = total % 11;
     return remainder < 2 ? 0 : 11 - remainder;
   };
