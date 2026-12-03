@@ -61,6 +61,20 @@ class KidsLocApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           themeMode: themeMode,
+          builder: (context, child) => DropdownButtonTheme(
+            data: DropdownButtonThemeData(
+              dropdownColor: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              elevation: 10,
+              menuMaxHeight: 360,
+              alignment: AlignmentDirectional.centerStart,
+              style: const TextStyle(color: Color(0xFF29243A), fontSize: 14),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF8054D8)),
+              iconSize: 22,
+              underline: const SizedBox.shrink(),
+            ),
+            child: child!,
+          ),
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF8054D8),
@@ -122,17 +136,6 @@ class KidsLocApp extends StatelessWidget {
                 ),
                 textStyle: const TextStyle(fontWeight: FontWeight.w600),
               ),
-            ),
-            dropdownButtonTheme: DropdownButtonThemeData(
-              dropdownColor: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              elevation: 10,
-              menuMaxHeight: 360,
-              alignment: AlignmentDirectional.centerStart,
-              style: const TextStyle(color: Color(0xFF29243A), fontSize: 14),
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF8054D8)),
-              iconSize: 22,
-              underline: const SizedBox.shrink(),
             ),
           ),
           darkTheme: ThemeData(
