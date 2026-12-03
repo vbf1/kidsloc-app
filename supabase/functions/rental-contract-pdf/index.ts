@@ -252,7 +252,7 @@ Deno.serve(async (req: Request) => {
       const { data: userData, error: userError } = await userClient.auth.getUser();
       if (userError || !userData.user) return json({ error: "Sessao invalida." }, 401);
       const { data: row, error } = await userClient.from("rental_contracts")
-        .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id")
+        .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text")
         .eq("id", body.contract_id).eq("status", "signed").maybeSingle();
       if (error || !row) return json({ error: "Contrato assinado nao encontrado ou sem permissao." }, 404);
       const { data: membership } = await userClient.from("company_members")
