@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'services/address_formatters.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'auth_validation.dart';
 import 'quote_create_page.dart';
@@ -1562,7 +1563,7 @@ class _RecordsPageState extends State<_RecordsPage> {
           };
     final fields = <String, TextEditingController>{};
     for (final entry in definitions.entries) {
-      fields[entry.key] = TextEditingController(text: row?[entry.key]?.toString() ?? '');
+      fields[entry.key] = TextEditingController(text: entry.key == 'phone' ? formatBrazilPhone(row?[entry.key]?.toString() ?? '') : (row?[entry.key]?.toString() ?? ''));
     }
     String itemType = row?['item_type']?.toString() ?? 'toy';
     bool active = row?['active'] as bool? ?? true;
@@ -1579,8 +1580,9 @@ class _RecordsPageState extends State<_RecordsPage> {
                 child: TextFormField(
                   controller: fields[entry.key],
                   decoration: InputDecoration(labelText: entry.value),
+                  inputFormatters: entry.key == 'phone' ? [BrazilPhoneInputFormatter()] : null,
                   keyboardType: entry.key == 'email' ? TextInputType.emailAddress
-                    : (entry.key == 'phone' || entry.key == 'cpf' || entry.key.contains('price') || entry.key == 'total_quantity')
+                    : (entry.key == 'cpf' || entry.key.contains('price') || entry.key == 'total_quantity')
                         ? TextInputType.numberWithOptions(decimal: entry.key.contains('price'))
                         : TextInputType.text,
                   maxLines: entry.key == 'notes' || entry.key == 'description' ? 3 : 1,
