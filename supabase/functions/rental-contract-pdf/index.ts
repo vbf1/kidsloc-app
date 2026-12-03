@@ -118,8 +118,10 @@ async function buildPdf(c: ContractRow) {
   field("Nome", customer.name ?? c.signer_name);
   field("CPF / documento", customer.cpf ?? c.signer_document);
   field("Telefone", customer.phone ?? c.signer_phone);
+  field("RG", customer.rg);
+  field("Telefone", customer.phone ?? c.signer_phone);
   field("E-mail", customer.email);
-  field("Endereco", [customer.address, customer.neighborhood, customer.city_state, customer.zip].filter(Boolean).join(" - "));
+  field("Endereco", [customer.address, customer.neighborhood, customer.city_state, customer.zip ? "CEP " + customer.zip : ""].filter(Boolean).join(" - "));
 
   heading("3. DATA E LOCAL DO EVENTO");
   field("Data", dateBr(rental.start_date) + (rental.end_date && rental.end_date !== rental.start_date ? " ate " + dateBr(rental.end_date) : ""));
@@ -134,6 +136,9 @@ async function buildPdf(c: ContractRow) {
   ));
   field("Taxa de entrega", money(rental.delivery_fee));
   field("Desconto", money(rental.discount));
+  if (rental.deposit_amount !== undefined && rental.deposit_amount !== null) field("Sinal / entrada", money(rental.deposit_amount));
+  if (Array.isArray(rental.responsible_names) && rental.responsible_names.length) field("Responsaveis pela locacao", rental.responsible_names.join(", "));
+  if (clean(rental.notes, 5000)) { write("OBSERVACOES DA LOCACAO", { bold: true, size: 8.5, color: purple }); write(rental.notes, { size: 8 }); }
   write("VALOR TOTAL: " + money(rental.total_amount), { bold: true, size: 11, color: purple });
 
   heading("5. CLAUSULAS E CONDICOES");
