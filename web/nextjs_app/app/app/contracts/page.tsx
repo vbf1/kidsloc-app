@@ -72,7 +72,7 @@ export default function ContractsPage(){
  const contractSummary=[
   {id:'all',label:'Total de contratos',count:contracts.length,description:'Todos os registros',style:'border-slate-200 bg-white text-slate-800'},
   {id:'active',label:'Em andamento',count:contracts.filter(c=>['draft','sent','viewed'].includes(contractStatus(c))).length,description:'Rascunhos e aguardando assinatura',style:'border-blue-100 bg-blue-50/60 text-blue-800'},
-  {id:'signed',label:'Assinados',count:contracts.filter(c=>contractStatus(c)==='signed').length,description:'Assinatura concluída',style:'border-green-100 bg-green-50/60 text-green-800'},
+  {id:'signed',label:'Cliente assinou',count:contracts.filter(c=>contractStatus(c)==='signed').length,description:'Confira a assinatura da locadora',style:'border-green-100 bg-green-50/60 text-green-800'},
   {id:'expired',label:'Expirados',count:contracts.filter(c=>contractStatus(c)==='expired').length,description:'Links que venceram',style:'border-orange-100 bg-orange-50/60 text-orange-800'}
  ];
  // This effect starts an asynchronous data request; state updates occur after the request resolves.
@@ -251,7 +251,7 @@ export default function ContractsPage(){
      {paginatedContracts.map(c=>{
       const customerName=String((c.contract_snapshot.customer as Customer|undefined)?.name??'Cliente');
       const status=contractStatus(c);
-      const statusLabel=({draft:'Rascunho',sent:'Enviado',viewed:'Visualizado',signed:'Assinado',cancelled:'Cancelado',expired:'Link expirado'} as Record<string,string>)[status]??c.status;
+      const statusLabel=status==='signed'?(c.owner_signed_at?'Assinado pelas partes':'Cliente assinou · falta locadora'):({draft:'Rascunho',sent:'Enviado',viewed:'Visualizado',cancelled:'Cancelado',expired:'Link expirado'} as Record<string,string>)[status]??c.status;
       const statusStyle=({draft:'bg-slate-100 text-slate-700',sent:'bg-blue-50 text-blue-700',viewed:'bg-amber-50 text-amber-800',signed:'bg-green-50 text-green-700',cancelled:'bg-red-50 text-red-700',expired:'bg-orange-50 text-orange-700'} as Record<string,string>)[status]??'bg-slate-100 text-slate-700';
       return <article key={c.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-purple-200 hover:shadow-md sm:p-5">
        <div className="flex min-w-0 items-start justify-between gap-3">
