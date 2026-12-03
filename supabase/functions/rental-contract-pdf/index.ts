@@ -119,7 +119,6 @@ async function buildPdf(c: ContractRow) {
   field("CPF / documento", customer.cpf ?? c.signer_document);
   field("Telefone", customer.phone ?? c.signer_phone);
   field("RG", customer.rg);
-  field("Telefone", customer.phone ?? c.signer_phone);
   field("E-mail", customer.email);
   field("Endereco", [customer.address, customer.neighborhood, customer.city_state, customer.zip ? "CEP " + customer.zip : ""].filter(Boolean).join(" - "));
 
