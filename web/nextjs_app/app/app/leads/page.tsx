@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from '../../../components/ui/app-select';
 import Link from 'next/link';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -358,9 +359,9 @@ export default function LeadFestaPage() {
 
       {platformOwner && <section className={panel}>
         <label className="block text-sm font-semibold text-gray-700">Empresa em atendimento
-          <select className={field} value={companyId} onChange={(event) => setCompanyId(event.target.value)}>
+          <AppSelect className={field} value={companyId} onChange={(event) => setCompanyId(event.target.value)}>
             {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-          </select>
+          </AppSelect>
         </label>
         <p className="mt-2 text-xs text-gray-500">Acesso administrativo global. A ativação comercial de cada empresa continua sendo controlada no painel do proprietário.</p>
       </section>}
@@ -387,9 +388,9 @@ export default function LeadFestaPage() {
             <input className={field} value={form.contact_company} onChange={(event) => setForm({ ...form, contact_company: event.target.value })} maxLength={160} />
           </label>
           <label className="text-sm font-semibold">Origem do lead
-            <select className={field} value={form.source} onChange={(event) => setForm({ ...form, source: event.target.value })}>
+            <AppSelect className={field} value={form.source} onChange={(event) => setForm({ ...form, source: event.target.value })}>
               <option value="">Selecione uma origem</option><option>WhatsApp</option><option>Instagram</option><option>Facebook</option><option>Google</option><option>Indicação</option><option>Site</option><option>Evento</option><option>Outro</option>
-            </select>
+            </AppSelect>
           </label>
           <label className="text-sm font-semibold">Valor estimado (R$)
             <input className={field} inputMode="decimal" value={form.estimated_value} onChange={(event) => setForm({ ...form, estimated_value: event.target.value })} placeholder="0,00" />
@@ -422,9 +423,9 @@ export default function LeadFestaPage() {
         <section className={panel}>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input className={field + ' mt-0'} value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Buscar por nome, telefone, e-mail ou origem..." aria-label="Buscar leads" />
-            <select className={field + ' mt-0 sm:max-w-52'} value={stageFilter} onChange={(event) => { setStageFilter(event.target.value); setPage(0); }} aria-label="Filtrar por etapa">
+            <AppSelect className={field + ' mt-0 sm:max-w-52'} value={stageFilter} onChange={(event) => { setStageFilter(event.target.value); setPage(0); }} aria-label="Filtrar por etapa">
               <option value="all">Todas as etapas</option>{stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
-            </select>
+            </AppSelect>
           </div>
           <div className="mt-4 space-y-2">
             {filteredLeads.length ? paginatedLeads.map((lead) => {
@@ -457,17 +458,17 @@ export default function LeadFestaPage() {
               <div><p className="text-xs text-gray-400">Próximo contato</p><p className="mt-1 font-medium">{selectedLead.next_contact_at ? new Date(selectedLead.next_contact_at).toLocaleString('pt-BR') : '—'}</p></div>
             </div>
             <label className="mt-4 block text-sm font-semibold">Etapa do funil
-              <select className={field} value={selectedLead.stage_id} onChange={(event) => void changeStage(selectedLead, event.target.value)}>
+              <AppSelect className={field} value={selectedLead.stage_id} onChange={(event) => void changeStage(selectedLead, event.target.value)}>
                 {stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
-              </select>
+              </AppSelect>
             </label>
             {selectedLead.notes && <div className="mt-4 rounded-xl border border-purple-100 p-3"><p className="text-xs font-bold uppercase tracking-wide text-gray-400">Observações</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-700">{selectedLead.notes}</p></div>}
             <div className="mt-5 border-t border-gray-100 pt-4">
               <h3 className="font-bold">Histórico de contatos</h3>
               <form onSubmit={addActivity} className="mt-3 space-y-2">
-                <select className={field} value={activityType} onChange={(event) => setActivityType(event.target.value as LeadActivity['activity_type'])} aria-label="Tipo de atividade">
+                <AppSelect className={field} value={activityType} onChange={(event) => setActivityType(event.target.value as LeadActivity['activity_type'])} aria-label="Tipo de atividade">
                   <option value="note">Observação</option><option value="call">Ligação</option><option value="whatsapp">WhatsApp</option><option value="email">E-mail</option><option value="meeting">Reunião</option>
-                </select>
+                </AppSelect>
                 <textarea className={field + ' min-h-20 py-3'} value={activityDraft} onChange={(event) => setActivityDraft(event.target.value)} placeholder="Registre uma ligação, conversa, retorno ou observação..." maxLength={4000} required />
                 <button type="submit" className={secondary} disabled={saving || !activityDraft.trim()}>Adicionar ao histórico</button>
               </form>
