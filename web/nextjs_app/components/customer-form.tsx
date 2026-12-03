@@ -44,18 +44,19 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         <h2 className="text-lg font-bold text-gray-900">{initialValues.name ? 'Editar cliente' : 'Novo cliente'}</h2>
         <p className="mt-1 text-sm text-gray-500">Preencha os dados do cliente. Somente o nome é obrigatório.</p>
       </div>
+      <label className={labelClass}>
+        Tipo de pessoa
+        <select value={documentType} onChange={(event) => { const next = event.target.value as 'cpf' | 'cnpj'; setDocumentType(next); setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' })); setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined })); }} className={inputClass} disabled={saving}>
+          <option value="cpf">Pessoa física — CPF</option>
+          <option value="cnpj">Pessoa jurídica — CNPJ</option>
+        </select>
+      </label>
       <section aria-labelledby="customer-personal-heading">
         <h3 id="customer-personal-heading" className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6840bd]">Dados pessoais</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           {field('name', documentType === 'cnpj' ? 'Razão social' : 'Nome completo', documentType === 'cnpj' ? 'Razão social da empresa' : 'Nome do cliente', { required: true, maxLength: 160 })}
           {field('phone', 'Telefone / WhatsApp', '(31) 99999-9999', { maxLength: 30 })}
           {field('email', 'E-mail', 'cliente@exemplo.com', { type: 'email', maxLength: 254 })}
-          <label className={labelClass}>Tipo de pessoa
-            <select value={documentType} onChange={(event) => { const next = event.target.value as 'cpf' | 'cnpj'; setDocumentType(next); setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' })); setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined })); }} className={inputClass} disabled={saving}>
-              <option value="cpf">Pessoa física — CPF</option>
-              <option value="cnpj">Pessoa jurídica — CNPJ</option>
-            </select>
-          </label>
           {documentType === 'cpf'
             ? <>{field('cpf', 'CPF', '000.000.000-00', { maxLength: 14 })}{field('rg', 'RG', 'Documento de identidade', { maxLength: 30 })}</>
             : field('cnpj', 'CNPJ', '00.000.000/0000-00', { maxLength: 18 })}
