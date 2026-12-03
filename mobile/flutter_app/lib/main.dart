@@ -1553,7 +1553,7 @@ class _RecordsPageState extends State<_RecordsPage> {
       if (isCustomer && entry.key == 'street') initial = row?['address']?.toString() ?? '';
       if (isCustomer && entry.key == 'city') initial = (row?['city_state']?.toString() ?? '').split('/').first;
       if (isCustomer && entry.key == 'state') { final parts = (row?['city_state']?.toString() ?? '').split('/'); initial = parts.length > 1 ? parts.last : ''; }
-      if (entry.key == 'phone') initial = formatBrazilPhone(initial);
+      if (entry.key == 'phone') initial = formatBrazilPhone(initial);\n      if (entry.key == 'cpf') initial = formatBrazilCpf(initial);
       fields[entry.key] = TextEditingController(text: initial);
     }
     String itemType = row?['item_type']?.toString() ?? 'toy';
@@ -1574,7 +1574,7 @@ class _RecordsPageState extends State<_RecordsPage> {
                 child: TextFormField(
                   controller: fields[entry.key],
                   decoration: InputDecoration(labelText: entry.value),
-                  inputFormatters: entry.key == 'phone' ? [BrazilPhoneInputFormatter()] : (entry.key == 'zip' ? [CepInputFormatter()] : null),
+                  inputFormatters: entry.key == 'phone' ? [BrazilPhoneInputFormatter()] : (entry.key == 'cpf' ? [BrazilCpfInputFormatter()] : (entry.key == 'zip' ? [CepInputFormatter()] : null)),
                   keyboardType: entry.key == 'email' ? TextInputType.emailAddress
                     : (entry.key == 'cpf' || entry.key == 'zip' || entry.key.contains('price') || entry.key == 'total_quantity')
                         ? TextInputType.numberWithOptions(decimal: entry.key.contains('price'))
