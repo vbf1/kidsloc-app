@@ -5,7 +5,7 @@ export const contractClauses = [
   },
   {
     title: 'CLÁUSULA 2ª – DO VALOR E DO PAGAMENTO',
-    body: 'O valor total e os itens contratados estão discriminados neste instrumento. O sinal ou entrada, o saldo restante, os vencimentos e os meios de pagamento serão os informados no quadro financeiro da locação ou os que as partes confirmarem por escrito. A data será considerada reservada após o cumprimento da condição de confirmação previamente informada ao LOCATÁRIO. Qualquer valor pago deverá ser registrado e abatido do total devido.',
+    body: 'O valor total e os itens contratados estão discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATÁRIO pagará antecipadamente um sinal correspondente a 30% (trinta por cento) do valor total da locação. Os 70% (setenta por cento) restantes serão pagos à LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do início da utilização. Os valores correspondentes ao sinal e ao saldo deverão constar discriminados no quadro financeiro deste contrato. Qualquer valor pago deverá ser registrado e abatido do total devido.',
   },
   {
     title: 'CLÁUSULA 3ª – DA ENTREGA, INSTALAÇÃO E SEGURANÇA',
