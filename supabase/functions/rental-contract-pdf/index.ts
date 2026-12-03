@@ -24,6 +24,11 @@ type ContractRow = {
   consent_text: string | null;
   signed_pdf_path: string | null;
   rental_id: string | null;
+  owner_signed_at: string | null;
+  owner_signer_name: string | null;
+  owner_signer_document: string | null;
+  owner_signature_svg: string | null;
+  owner_consent_text: string | null;
 };
 
 function clean(value: unknown, max = 1200) {
@@ -156,7 +161,34 @@ async function buildPdf(c: ContractRow) {
   ];  for (const [title, body] of clauses) { write(title, { bold: true, size: 8.5, color: purple }); write(body, { size: 8 }); }
   if (clean(snap.terms, 5000)) { write("CONDICOES ADICIONAIS ACORDADAS", { bold: true, size: 8.5, color: purple }); write(snap.terms, { size: 8 }); }
 
-  heading("7. REGISTRO DA ASSINATURA ELETRONICA");
+  heading("7. REGISTRO DA ASSINATURA DA LOCADORA");
+  field("Responsavel pela locadora", c.owner_signer_name);
+  field("Documento da locadora", c.owner_signer_document);
+  field("Data e hora da assinatura da locadora", c.owner_signed_at ? new Date(c.owner_signed_at).toLocaleString("pt-BR") : "Aguardando assinatura da locadora");
+  field("Consentimento da locadora", c.owner_consent_text);
+  if (c.owner_signature_svg) {
+    y -= 5;
+    write("Assinatura manuscrita da locadora:", { bold: true, size: 8.5 });
+    if (y < 150) newPage();
+    const points = signaturePoints(c.owner_signature_svg);
+    const originX = 60;
+    const originY = y - 8;
+    let previous: { x: number; y: number } | null = null;
+    for (const point of points) {
+      if (point.command === "M" || !previous) previous = point;
+      else {
+        page.drawLine({
+          start: { x: originX + previous.x * 0.72, y: originY - previous.y * 0.42 },
+          end: { x: originX + point.x * 0.72, y: originY - point.y * 0.42 },
+          thickness: 1.5, color: ink,
+        });
+        previous = point;
+      }
+    }
+    y -= 105;
+  }
+
+  heading("8. REGISTRO DA ASSINATURA ELETRONICA DO LOCATARIO");
   field("Assinado por", c.signer_name);
   field("Documento", c.signer_document);
   field("Telefone", c.signer_phone);
@@ -206,7 +238,7 @@ Deno.serve(async (req: Request) => {
       const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.token));
       const hash = [...new Uint8Array(hashBuffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
       const { data, error } = await admin.from("rental_contracts")
-        .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id")
+        .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text")
         .eq("token_hash", hash).eq("status", "signed").maybeSingle();
       if (error || !data) return json({ error: "Contrato assinado nao encontrado para este link." }, 404);
       contract = data as ContractRow;
