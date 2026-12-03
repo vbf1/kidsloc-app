@@ -1596,7 +1596,7 @@ class _RecordsPageState extends State<_RecordsPage> {
                   textCapitalization: entry.key == 'state' ? TextCapitalization.characters : TextCapitalization.sentences,
                   maxLength: entry.key == 'state' ? 2 : null,
                   onChanged: entry.key == 'zip' ? (value) async {
-                    final digits = value.replaceAll(RegExp(r'\\D'), '');
+                    final digits = value.replaceAll(RegExp(r'\D'), '');
                     if (digits.length != 8 || digits == lastCustomerCep) return;
                     lastCustomerCep = digits;
                     refreshDialog(() { customerCepLoading = true; customerCepMessage = ''; });
