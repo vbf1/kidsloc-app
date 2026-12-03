@@ -161,60 +161,61 @@ async function buildPdf(c: ContractRow) {
   ];  for (const [title, body] of clauses) { write(title, { bold: true, size: 8.5, color: purple }); write(body, { size: 8 }); }
   if (clean(snap.terms, 5000)) { write("CONDICOES ADICIONAIS ACORDADAS", { bold: true, size: 8.5, color: purple }); write(snap.terms, { size: 8 }); }
 
-  heading("7. REGISTRO DA ASSINATURA DA LOCADORA");
-  field("Responsavel pela locadora", c.owner_signer_name);
-  field("Documento da locadora", c.owner_signer_document);
-  field("Data e hora da assinatura da locadora", c.owner_signed_at ? new Date(c.owner_signed_at).toLocaleString("pt-BR") : "Aguardando assinatura da locadora");
-  field("Consentimento da locadora", c.owner_consent_text);
-  if (c.owner_signature_svg) {
-    y -= 5;
-    write("Assinatura manuscrita da locadora:", { bold: true, size: 8.5 });
-    if (y < 150) newPage();
-    const points = signaturePoints(c.owner_signature_svg);
-    const originX = 60;
-    const originY = y - 8;
-    let previous: { x: number; y: number } | null = null;
-    for (const point of points) {
-      if (point.command === "M" || !previous) previous = point;
-      else {
-        page.drawLine({
-          start: { x: originX + previous.x * 0.72, y: originY - previous.y * 0.42 },
-          end: { x: originX + point.x * 0.72, y: originY - point.y * 0.42 },
-          thickness: 1.5, color: ink,
-        });
-        previous = point;
+  heading("7. ASSINATURAS DAS PARTES");
+  write("As assinaturas abaixo correspondem, respectivamente, a LOCADORA e LOCATARIO, conforme a identificacao das partes neste contrato.", { size: 8, color: muted });
+  if (y < 250) newPage();
+  const signatureTop = y - 8;
+  const colGap = 24;
+  const colWidth = (maxWidth - colGap) / 2;
+  const signatureColumns = [
+    {
+      x: margin,
+      title: "LOCADORA",
+      name: c.owner_signer_name || company.legal_name || company.name || "Responsavel pela locadora",
+      document: c.owner_signer_document || (company.legal_type === "individual" ? company.document : ""),
+      date: c.owner_signed_at ? new Date(c.owner_signed_at).toLocaleString("pt-BR") : "Aguardando assinatura",
+      svg: c.owner_signature_svg,
+    },
+    {
+      x: margin + colWidth + colGap,
+      title: "LOCATARIO",
+      name: c.signer_name || customer.name || "Locatario",
+      document: c.signer_document || customer.cpf || customer.cnpj || "",
+      date: c.signed_at ? new Date(c.signed_at).toLocaleString("pt-BR") : "Aguardando assinatura",
+      svg: c.signature_svg,
+    },
+  ];
+  for (const signer of signatureColumns) {
+    page.drawRectangle({
+      x: signer.x - 5, y: signatureTop - 148, width: colWidth + 10, height: 158,
+      borderColor: rgb(0.86, 0.85, 0.90), borderWidth: 0.7,
+    });
+    page.drawText(signer.title, { x: signer.x, y: signatureTop - 8, size: 9, font: bold, color: purple });
+    page.drawText(clean(signer.name, 70) || "Nao informado", { x: signer.x, y: signatureTop - 25, size: 8, font: bold, color: ink, maxWidth: colWidth });
+    page.drawText("Documento: " + (clean(signer.document, 35) || "Nao informado"), { x: signer.x, y: signatureTop - 39, size: 7, font: regular, color: muted, maxWidth: colWidth });
+    const signY = signatureTop - 104;
+    if (signer.svg) {
+      const points = signaturePoints(signer.svg);
+      const originX = signer.x + 5;
+      const originY = signY + 48;
+      let previous: { x: number; y: number } | null = null;
+      for (const point of points) {
+        if (point.command === "M" || !previous) previous = point;
+        else {
+          page.drawLine({
+            start: { x: originX + previous.x * 0.36, y: originY - previous.y * 0.25 },
+            end: { x: originX + point.x * 0.36, y: originY - point.y * 0.25 },
+            thickness: 1.25, color: ink,
+          });
+          previous = point;
+        }
       }
     }
-    y -= 105;
+    page.drawLine({ start: { x: signer.x, y: signY }, end: { x: signer.x + colWidth, y: signY }, thickness: 0.8, color: ink });
+    page.drawText("Assinatura", { x: signer.x, y: signY - 11, size: 6.5, font: regular, color: muted });
+    page.drawText(clean(signer.date, 60), { x: signer.x, y: signatureTop - 135, size: 6.5, font: regular, color: muted, maxWidth: colWidth });
   }
-
-  heading("8. REGISTRO DA ASSINATURA ELETRONICA DO LOCATARIO");
-  field("Assinado por", c.signer_name);
-  field("Documento", c.signer_document);
-  field("Telefone", c.signer_phone);
-  field("Data e hora", c.signed_at ? new Date(c.signed_at).toLocaleString("pt-BR") : "Registrada no sistema");
-  field("Consentimento", c.consent_text);
-  if (c.signature_svg) {
-    y -= 5;
-    write("Assinatura manuscrita registrada:", { bold: true, size: 8.5 });
-    if (y < 150) newPage();
-    const points = signaturePoints(c.signature_svg);
-    const originX = 60;
-    const originY = y - 8;
-    let previous: { x: number; y: number } | null = null;
-    for (const point of points) {
-      if (point.command === "M" || !previous) previous = point;
-      else {
-        page.drawLine({
-          start: { x: originX + previous.x * 0.72, y: originY - previous.y * 0.42 },
-          end: { x: originX + point.x * 0.72, y: originY - point.y * 0.42 },
-          thickness: 1.5, color: ink,
-        });
-        previous = point;
-      }
-    }
-    y -= 105;
-  }
+  y = signatureTop - 170;
   pdf.getPages().forEach((p, index) => {
     p.drawLine({ start: { x: margin, y: 38 }, end: { x: 547, y: 38 }, thickness: 0.5, color: rgb(0.82, 0.82, 0.85) });
     p.drawText("KidsLoc - Contrato " + c.contract_number, { x: margin, y: 24, size: 7, font: regular, color: muted });
