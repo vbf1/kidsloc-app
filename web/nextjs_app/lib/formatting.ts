@@ -57,3 +57,20 @@ export function formatCpfInput(value: string): string {
   if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
   return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
 }
+
+
+/** Formata CPF completo para leitura em documentos e contratos. */
+export function formatCpfDisplay(value: string | null | undefined): string {
+  if (!value?.trim()) return 'Não informado';
+  const digits = value.replace(/\\D/g, '');
+  if (digits.length !== 11) return value;
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
+/** Formata CNPJ completo para leitura em documentos e contratos. */
+export function formatCnpjDisplay(value: string | null | undefined): string {
+  if (!value?.trim()) return 'Não informado';
+  const digits = value.replace(/\\D/g, '');
+  if (digits.length !== 14) return value;
+  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
+}
