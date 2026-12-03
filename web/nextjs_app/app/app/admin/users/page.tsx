@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from '../../../../components/ui/app-select';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -90,8 +91,8 @@ export default function PlatformUsersPage() {
           <div><h2 className="text-lg font-bold text-[#29213b]">Todos os usuários</h2><p className="mt-1 text-sm text-gray-500">{filteredUsers.length} de {users.length} conta(s)</p></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(240px,1.5fr)_minmax(180px,1fr)_minmax(180px,1fr)]">
             <label className="text-xs font-bold text-[#514a61]">Buscar usuário<input value={search} onChange={(event) => changeFilter(setSearch,event.target.value)} placeholder="Nome, e-mail, telefone ou empresa..." className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 px-3 text-sm font-normal" /></label>
-            <label className="text-xs font-bold text-[#514a61]">Perfil<select value={roleFilter} onChange={(event) => changeFilter(setRoleFilter,event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-normal"><option value="all">Todos os perfis</option><option value="platform_owner">Proprietário</option><option value="admin">Administrador</option><option value="staff">Funcionário</option></select></label>
-            <label className="text-xs font-bold text-[#514a61]">Confirmação de e-mail<select value={emailFilter} onChange={(event) => changeFilter(setEmailFilter,event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-normal"><option value="all">Todas as situações</option><option value="confirmed">Confirmado</option><option value="pending">Pendente</option></select></label>
+            <label className="text-xs font-bold text-[#514a61]">Perfil<AppSelect value={roleFilter} onChange={(event) => changeFilter(setRoleFilter,event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-normal"><option value="all">Todos os perfis</option><option value="platform_owner">Proprietário</option><option value="admin">Administrador</option><option value="staff">Funcionário</option></AppSelect></label>
+            <label className="text-xs font-bold text-[#514a61]">Confirmação de e-mail<AppSelect value={emailFilter} onChange={(event) => changeFilter(setEmailFilter,event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm font-normal"><option value="all">Todas as situações</option><option value="confirmed">Confirmado</option><option value="pending">Pendente</option></AppSelect></label>
           </div>
           <p className="mt-3 text-xs text-gray-400">Consulta global somente leitura. Nenhuma senha, token ou dado de autenticação sensível é exibido.</p>
           {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
