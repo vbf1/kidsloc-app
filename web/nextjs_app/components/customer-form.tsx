@@ -88,7 +88,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
     return (
       <label className={labelClass}>
         {label}{options.required ? ' *' : ''}
-        <input id={'customer-' + name} name={name} type={options.type ?? 'text'} required={options.required}
+        <input id={'customer-' + name} name={name} required={options.required}
           maxLength={name === 'phone' ? 16 : options.maxLength} className={inputClass} value={values[name]}
           type={name === 'phone' ? 'tel' : (options.type ?? 'text')} inputMode={name === 'phone' ? 'tel' : undefined}
           onChange={(event) => updateField(name, name === 'phone' ? formatPhoneInput(event.target.value) : event.target.value)} placeholder={placeholder}
