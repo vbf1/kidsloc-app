@@ -1,5 +1,6 @@
 'use client';
 import { AppSelect } from '../../../../components/ui/app-select';
+import { formatPhoneInput } from '../../../../lib/formatting';
 import Link from 'next/link';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -383,7 +384,7 @@ export default function LeadProspectingPage() {
               <input className={field} value={intentPostUrl} onChange={(event) => setIntentPostUrl(event.target.value)} placeholder="https://..." maxLength={1000} />
             </label>
             <label className="text-sm font-semibold">Telefone público (se informado)
-              <input className={field} value={intentPhone} onChange={(event) => setIntentPhone(event.target.value)} placeholder="(31) 99999-9999" maxLength={40} />
+              <input className={field} type="tel" inputMode="tel" value={intentPhone} onChange={(event) => setIntentPhone(formatPhoneInput(event.target.value))} placeholder="(31) 99999-9999" maxLength={16} />
             </label>
             <label className="text-sm font-semibold">Trecho da publicação
               <textarea className={field + ' min-h-20'} value={intentText} onChange={(event) => setIntentText(event.target.value)} placeholder="Cole apenas o trecho necessário que demonstra interesse..." maxLength={1000} />
