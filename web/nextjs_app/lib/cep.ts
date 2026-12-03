@@ -7,7 +7,7 @@ export type CepAddress = {
 };
 
 export function onlyCepDigits(value: string): string {
-  return value.replace(/\\D/g, '').slice(0, 8);
+  return value.replace(/\D/g, '').slice(0, 8);
 }
 
 export function formatCepInput(value: string): string {
