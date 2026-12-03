@@ -1,6 +1,24 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 
+String onlyCpfDigits(String value) => value.replaceAll(RegExp(r'\\D'), '').substring(0, value.replaceAll(RegExp(r'\\D'), '').length.clamp(0, 11));
+
+String formatBrazilCpf(String value) {
+  final digits = onlyCpfDigits(value);
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return '${digits.substring(0, 3)}.${digits.substring(3)}';
+  if (digits.length <= 9) return '${digits.substring(0, 3)}.${digits.substring(3, 6)}.${digits.substring(6)}';
+  return '${digits.substring(0, 3)}.${digits.substring(3, 6)}.${digits.substring(6, 9)}-${digits.substring(9)}';
+}
+
+class BrazilCpfInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final formatted = formatBrazilCpf(newValue.text);
+    return TextEditingValue(text: formatted, selection: TextSelection.collapsed(offset: formatted.length));
+  }
+}
+
 String onlyPhoneDigits(String value) => value.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^55(?=\d{10,11}$)'), '');
 
 String formatBrazilPhone(String value) {
