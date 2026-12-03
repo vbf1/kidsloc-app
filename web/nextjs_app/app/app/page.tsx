@@ -5,6 +5,7 @@ import { useCompanyRealtimeRefresh } from '../../lib/use-company-realtime';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { formatDateBR } from '../../../lib/formatting';
 import { AppShell } from '../../components/app-shell';
 import { getWorkspaceCompanyName } from '../../lib/workspace';
 import { supabase } from '../../lib/supabase';
@@ -16,10 +17,7 @@ type Workspace = { email: string; companyName: string; companyId: string; role: 
 type DashboardStats = { rentalsToday: number; rentalsNext7Days: number; pendingQuotes: number; receivables: number; pendingReceivables: number };
 type RecentRental = { id: string; rental_number: number; customer_id: string | null; customer_name: string; start_date: string; status: string; total_amount: number; deposit_paid?: number };
 
-function formatDate(value: string) {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('pt-BR');
-}
+function formatDate(value: string) { return formatDateBR(value, value); }
 function localDateOffset(days: number) { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); }
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
