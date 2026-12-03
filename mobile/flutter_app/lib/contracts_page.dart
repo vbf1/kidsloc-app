@@ -291,7 +291,7 @@ class _ContractsPageState extends State<ContractsPage> {
             Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
           Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: phone, keyboardType: TextInputType.phone, inputFormatters: [BrazilPhoneInputFormatter()], decoration: const InputDecoration(labelText: 'Telefone', hintText: '(31) 99999-9999', border: OutlineInputBorder()))),
           Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: zip, keyboardType: TextInputType.number, inputFormatters: [CepInputFormatter()], decoration: InputDecoration(labelText: 'CEP', hintText: '00000-000', border: const OutlineInputBorder(), suffixIcon: cepLoading ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))) : null), onChanged: (value) async {
-            final digits = value.replaceAll(RegExp(r'\\D'), '');
+            final digits = value.replaceAll(RegExp(r'\D'), '');
             if (digits.length != 8 || digits == lastCep) return;
             lastCep = digits;
             refreshDialog(() { cepLoading = true; cepMessage = ''; });
@@ -321,7 +321,7 @@ class _ContractsPageState extends State<ContractsPage> {
     if (saved == true && mounted) {
       try {
         final fullAddress = [street.text.trim(), number.text.trim(), complement.text.trim()].where((part) => part.isNotEmpty).join(', ');
-        final settings = {'legal_type':legalType,'legal_name':legal.text.trim(),'document':document.text.trim(),'phone':phone.text.trim(),'email':email.text.trim(),'address':fullAddress,'street':street.text.trim(),'number':number.text.trim(),'complement':complement.text.trim(),'neighborhood':neighborhood.text.trim(),'city':city.text.trim(),'state':state.text.trim().toUpperCase(),'zip':zip.text.replaceAll(RegExp(r'\\D'), '')};
+        final settings = {'legal_type':legalType,'legal_name':legal.text.trim(),'document':document.text.trim(),'phone':phone.text.trim(),'email':email.text.trim(),'address':fullAddress,'street':street.text.trim(),'number':number.text.trim(),'complement':complement.text.trim(),'neighborhood':neighborhood.text.trim(),'city':city.text.trim(),'state':state.text.trim().toUpperCase(),'zip':zip.text.replaceAll(RegExp(r'\D'), '')};
         await Supabase.instance.client.from('companies').update({'name':name.text.trim(),'contract_settings':settings}).eq('id',widget.companyId);
         setState(() {_companyName=name.text.trim();_companySettings=settings;_notice='Dados da empresa atualizados.';});
       } on PostgrestException catch (e) {setState(() => _error=e.message);}
