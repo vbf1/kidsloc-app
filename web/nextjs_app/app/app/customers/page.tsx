@@ -16,10 +16,10 @@ import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessi
 
 type CompanyRole = 'admin' | 'staff';
 
-const CUSTOMER_COLUMNS = 'id,company_id,name,phone,email,address,notes,created_at,updated_at,cpf,rg,zip,neighborhood,city_state';
+const CUSTOMER_COLUMNS = 'id,company_id,name,phone,email,address,notes,created_at,updated_at,cpf,cnpj,rg,zip,neighborhood,city_state';
 type CustomerPayload = {
   company_id: string; name: string; phone: string | null; email: string | null; address: string | null;
-  notes: string | null; cpf: string | null; rg: string | null; zip: string | null;
+  notes: string | null; cpf: string | null; cnpj: string | null; rg: string | null; zip: string | null;
   neighborhood: string | null; city_state: string | null; updated_at: string;
 };
 function toPayload(companyId: string, values: CustomerFormValues): CustomerPayload {
@@ -27,7 +27,7 @@ function toPayload(companyId: string, values: CustomerFormValues): CustomerPaylo
   return {
     company_id: companyId, name: normalized.name, phone: normalized.phone || null,
     email: normalized.email || null, address: normalized.address || null, notes: normalized.notes || null,
-    cpf: normalized.cpf || null, rg: normalized.rg || null, zip: normalized.zip || null,
+    cpf: normalized.cpf || null, cnpj: normalized.cnpj || null, rg: normalized.rg || null, zip: normalized.zip || null,
     neighborhood: normalized.neighborhood || null, city_state: normalized.city_state || null,
     updated_at: new Date().toISOString(),
   };
@@ -218,13 +218,13 @@ export default function CustomersPage() {
         <WorkspaceModal open={formOpen} title={editingCustomer ? 'Editar cliente' : 'Novo cliente'} description="Mantenha os dados e contatos organizados em um só lugar." onClose={closeForm} size="lg">
           <CustomerForm key={editingCustomer?.id ?? 'new-customer'} initialValues={editingCustomer ? {
             name: editingCustomer.name, phone: editingCustomer.phone ?? '', email: editingCustomer.email ?? '',
-            cpf: editingCustomer.cpf ?? '', rg: editingCustomer.rg ?? '', zip: editingCustomer.zip ?? '',
+            cpf: editingCustomer.cpf ?? '', cnpj: editingCustomer.cnpj ?? '', rg: editingCustomer.rg ?? '', zip: editingCustomer.zip ?? '',
             address: editingCustomer.address ?? '', neighborhood: editingCustomer.neighborhood ?? '',
             city_state: editingCustomer.city_state ?? '', notes: editingCustomer.notes ?? '',
           } : undefined} saving={saving} error={formError} onCancel={closeForm} onSubmit={saveCustomer} />
         </WorkspaceModal>
         <WorkspaceModal open={Boolean(viewingCustomer)} title={viewingCustomer ? viewingCustomer.name : 'Dados do cliente'} description="Informações completas do cadastro." onClose={() => setViewingCustomer(null)} size="lg">
-          {viewingCustomer && <div className="space-y-5"><div className="rounded-2xl bg-purple-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-purple-600">Contato principal</p><p className="mt-1 text-xl font-bold text-gray-900">{viewingCustomer.phone || 'Telefone não informado'}</p><p className="mt-1 text-sm text-gray-600">{viewingCustomer.email || 'E-mail não informado'}</p></div><dl className="grid gap-4 sm:grid-cols-2">{[['CPF',viewingCustomer.cpf],['RG',viewingCustomer.rg],['CEP',viewingCustomer.zip],['Endereço',viewingCustomer.address],['Bairro',viewingCustomer.neighborhood],['Cidade / UF',viewingCustomer.city_state]].map(([label,value]) => <div key={label}><dt className="text-xs font-semibold text-gray-400">{label}</dt><dd className="mt-1 break-words text-sm text-gray-800">{value || 'Não informado'}</dd></div>)}<div className="sm:col-span-2"><dt className="text-xs font-semibold text-gray-400">Observações</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-gray-800">{viewingCustomer.notes || 'Nenhuma observação'}</dd></div></dl><CustomerHistory companyId={companyId} customerId={viewingCustomer.id} canViewFinance={role === 'admin'} /><div className="flex justify-end gap-2 border-t border-gray-100 pt-4"><button type="button" onClick={() => setViewingCustomer(null)} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700">Fechar</button><button type="button" onClick={() => { const selected=viewingCustomer; setViewingCustomer(null); openEditCustomer(selected); }} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white">Editar cliente</button></div></div>}
+          {viewingCustomer && <div className="space-y-5"><div className="rounded-2xl bg-purple-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-purple-600">Contato principal</p><p className="mt-1 text-xl font-bold text-gray-900">{viewingCustomer.phone || 'Telefone não informado'}</p><p className="mt-1 text-sm text-gray-600">{viewingCustomer.email || 'E-mail não informado'}</p></div><dl className="grid gap-4 sm:grid-cols-2">{[[viewingCustomer.cnpj ? 'CNPJ' : 'CPF', viewingCustomer.cnpj || viewingCustomer.cpf],['RG',viewingCustomer.rg],['CEP',viewingCustomer.zip],['Endereço',viewingCustomer.address],['Bairro',viewingCustomer.neighborhood],['Cidade / UF',viewingCustomer.city_state]].map(([label,value]) => <div key={label}><dt className="text-xs font-semibold text-gray-400">{label}</dt><dd className="mt-1 break-words text-sm text-gray-800">{value || 'Não informado'}</dd></div>)}<div className="sm:col-span-2"><dt className="text-xs font-semibold text-gray-400">Observações</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-gray-800">{viewingCustomer.notes || 'Nenhuma observação'}</dd></div></dl><CustomerHistory companyId={companyId} customerId={viewingCustomer.id} canViewFinance={role === 'admin'} /><div className="flex justify-end gap-2 border-t border-gray-100 pt-4"><button type="button" onClick={() => setViewingCustomer(null)} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700">Fechar</button><button type="button" onClick={() => { const selected=viewingCustomer; setViewingCustomer(null); openEditCustomer(selected); }} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white">Editar cliente</button></div></div>}
         </WorkspaceModal>
         <form onSubmit={submitSearch} className="mb-4 flex flex-col gap-2 rounded-2xl border border-purple-100 bg-white p-3 sm:flex-row">
           <label htmlFor="customer-search" className="sr-only">Pesquisar clientes por nome, telefone, e-mail ou CPF</label>
