@@ -20,7 +20,7 @@ type QuoteItem = { product_id: string; quantity: number; unit_price: number };
 type QuoteLine = { quote_id: string; product_id?: string; description: string; quantity: number; unit_price: number | string; subtotal: number | string };
 type QuoteDocItem = { product_id?: string; name?: string; description?: string; quantity: number; unit_price: number | string; subtotal?: number | string };
 type QuoteSnapshot = {
-  company?: { name?: string; logo_url?: string; instagram?: string; tagline?: string; phone?: string; email?: string; address?: string };
+  company?: { name?: string; logo_url?: string; logo_path?: string; instagram?: string; tagline?: string; phone?: string; email?: string; address?: string };
   customer?: { name?: string; phone?: string; email?: string; document?: string; address?: string };
   event?: { date?: string; name?: string; local?: string; start_time?: string; end_time?: string; delivery_method?: 'delivery'|'customer_pickup' };
   document?: { title?: string; subtitle?: string; description?: string; inclusions?: string; closing?: string };
