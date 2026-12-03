@@ -340,7 +340,7 @@ class _ContractsPageState extends State<ContractsPage> {
     if (saved == true && mounted) {
       try {
         final fullAddress = [street.text.trim(), number.text.trim(), complement.text.trim(), neighborhood.text.trim(), city.text.trim(), state.text.trim().toUpperCase()].where((part) => part.isNotEmpty).join(', ');
-        final settings = {'legal_type':legalType,'legal_name':legal.text.trim(),'document':legalType == 'individual' ? onlyCpfDigits(document.text) : document.text.replaceAll(RegExp(r'\D'), ''),'phone':phone.text.trim(),'email':email.text.trim(),'address':fullAddress,'street':street.text.trim(),'number':number.text.trim(),'complement':complement.text.trim(),'neighborhood':neighborhood.text.trim(),'city':city.text.trim(),'state':state.text.trim().toUpperCase(),'zip':zip.text.replaceAll(RegExp(r'\D'), '')};
+        final settings = {'legal_type':legalType,'legal_name':legal.text.trim(),'document':legalType == 'individual' ? onlyCpfDigits(document.text) : document.text.trim().toUpperCase(),'phone':phone.text.trim(),'email':email.text.trim(),'address':fullAddress,'street':street.text.trim(),'number':number.text.trim(),'complement':complement.text.trim(),'neighborhood':neighborhood.text.trim(),'city':city.text.trim(),'state':state.text.trim().toUpperCase(),'zip':zip.text.replaceAll(RegExp(r'\D'), '')};
         await Supabase.instance.client.from('companies').update({'name':name.text.trim(),'contract_settings':settings}).eq('id',widget.companyId);
         setState(() {_companyName=name.text.trim();_companySettings=settings;_notice='Dados da empresa atualizados.';});
       } on PostgrestException catch (e) {setState(() => _error=e.message);}
