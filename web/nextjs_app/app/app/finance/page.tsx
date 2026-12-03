@@ -1,4 +1,5 @@
 'use client';
+import { formatDateBR } from '../../../lib/formatting';
 import { AppSelect } from '../../../components/ui/app-select';
 import { hasModuleData, setModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
@@ -24,12 +25,7 @@ type RentalStageConfirmation={transaction:Tx;stage:'deposit'|'balance';summary:R
 const money=(v:number|string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v||0));
 const dateAfterDays=(days:number)=>{const d=new Date();d.setDate(d.getDate()+days);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
 const today=()=>dateAfterDays(0);
-function formatPaymentDate(value: string | null | undefined) {
- if (!value) return 'Data não informada';
- const datePart = value.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
- const date = datePart ? new Date(`${datePart}T00:00:00`) : new Date(value);
- return Number.isNaN(date.getTime()) ? 'Data não informada' : date.toLocaleDateString('pt-BR');
-}
+function formatPaymentDate(value: string | null | undefined) { return formatDateBR(value, 'Data não informada'); }
 
 export default function FinancePage(){
  const router=useRouter();const cachedWorkspace=getWorkspaceSessionCache();const workspaceScope=cachedWorkspace?`${cachedWorkspace.userId}:${cachedWorkspace.companyId}`:'';const [companyId,setCompanyId]=useState('');const [companyName,setCompanyName]=useState('');const [email,setEmail]=useState('');const [role,setRole]=useState<Role>();const [loading,setLoading]=useState(!hasModuleData('finance',workspaceScope));const [error,setError]=useState('');const [notice,setNotice]=useState('');const [transactions,setTransactions]=useModuleData<Tx[]>('finance','transactions',workspaceScope,[]);const [payments,setPayments]=useModuleData<Payment[]>('finance','payments',workspaceScope,[]);const [showForm,setShowForm]=useState(false);const closeForm=useCallback(()=>setShowForm(false),[]);const [type,setType]=useState<'income'|'expense'>('income');const [description,setDescription]=useState('');const [category,setCategory]=useState('');const [amount,setAmount]=useState('');const [dueDate,setDueDate]=useState(today());const [saving,setSaving]=useState(false);const [receiving,setReceiving]=useState<Tx|null>(null);const [receiveAmount,setReceiveAmount]=useState('');const [method,setMethod]=useState('Pix');const [receiveDate,setReceiveDate]=useState(today());const [receiveNotes,setReceiveNotes]=useState('');const [receipt,setReceipt]=useState<ReceiptInfo|null>(null);const [rentalStageConfirmation,setRentalStageConfirmation]=useState<RentalStageConfirmation|null>(null);const [stageMethod,setStageMethod]=useState('Pix');const [stageDate,setStageDate]=useState(today());const [defaultDepositPercentage,setDefaultDepositPercentage]=useState(30);const [search,setSearch]=useState('');const [filter,setFilter]=useState<'all'|'income'|'expense'|'pending'|'overdue'|'due_soon'|'paid'|'cancelled'>('all');const [rentalInfo,setRentalInfo]=useModuleData<Record<string,{rentalNumber:number;customerName:string;depositAmount:number;depositPercentage:number|null}>>('finance','rentalInfo',workspaceScope,{});const [page,setPage]=useState(0);const pageSize=useResponsivePageSize();
