@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildCustomerSearchFilter, isValidCpf, isValidCnpj, matchesCustomerSearch, normalizeCustomer, validateCustomer, type CustomerFormValues } from '../lib/customers';
+import { buildCustomerSearchFilter, isValidCpf, isValidCnpj, matchesCustomerSearch, normalizeCustomer, normalizeCnpj, validateCustomer, type CustomerFormValues } from '../lib/customers';
 const validValues: CustomerFormValues = {
   name: '  Maria   da Silva ', phone: '(31) 99999-1234', email: ' MARIA@EXAMPLE.COM ',
   cpf: '529.982.247-25', cnpj: '', rg: 'MG-12.345.678', zip: '30.000-000', address: 'Rua das Flores, 10',
@@ -42,9 +42,14 @@ describe('CPF validation', () => {
   });
 });
 describe('CNPJ validation', () => {
-  it('accepts a valid CNPJ and rejects invalid or repeated digits', () => {
+  it('normalizes letters to uppercase and removes formatting without dropping them', () => {
+    expect(normalizeCnpj('12.abc.345/01de-35')).toBe('12ABC34501DE35');
+  });
+  it('accepts numeric and alphanumeric CNPJs and rejects invalid check digits', () => {
     expect(isValidCnpj('11222333000181')).toBe(true);
     expect(isValidCnpj('11222333000180')).toBe(false);
+    expect(isValidCnpj('12.ABC.345/01DE-35')).toBe(true);
+    expect(isValidCnpj('12.ABC.345/01DE-34')).toBe(false);
     expect(isValidCnpj('11111111111111')).toBe(false);
   });
 });
