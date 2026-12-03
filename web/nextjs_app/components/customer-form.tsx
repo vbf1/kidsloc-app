@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
+import { formatPhoneInput } from '../lib/formatting';
 import { EMPTY_CUSTOMER, isValidCnpj, normalizeCnpj, normalizeCustomer, validateCustomer, type CustomerFieldErrors, type CustomerFormValues } from '../lib/customers';
 type CustomerFormProps = {
   initialValues?: CustomerFormValues; saving: boolean; error: string; onCancel: () => void;
@@ -58,7 +59,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       setValues((current) => ({
         ...current,
         name: data.razao_social?.trim() || current.name,
-        phone: phone || current.phone,
+        phone: phone ? formatPhoneInput(phone) : current.phone,
         email: data.email?.trim() || current.email,
         zip: data.cep?.replace(/\\D/g, '') || current.zip,
         address: fullAddress || current.address,
@@ -88,8 +89,9 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       <label className={labelClass}>
         {label}{options.required ? ' *' : ''}
         <input id={'customer-' + name} name={name} type={options.type ?? 'text'} required={options.required}
-          maxLength={options.maxLength} className={inputClass} value={values[name]}
-          onChange={(event) => updateField(name, event.target.value)} placeholder={placeholder}
+          maxLength={name === 'phone' ? 16 : options.maxLength} className={inputClass} value={values[name]}
+          type={name === 'phone' ? 'tel' : (options.type ?? 'text')} inputMode={name === 'phone' ? 'tel' : undefined}
+          onChange={(event) => updateField(name, name === 'phone' ? formatPhoneInput(event.target.value) : event.target.value)} placeholder={placeholder}
           aria-invalid={Boolean(fieldErrors[name])} aria-describedby={fieldErrors[name] ? errorId : undefined} disabled={saving} />
         {fieldErrors[name] && <FieldFeedback id={errorId}>{fieldErrors[name]}</FieldFeedback>}
       </label>
