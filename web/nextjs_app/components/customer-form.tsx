@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
-import { EMPTY_CUSTOMER, normalizeCustomer, validateCustomer, type CustomerFieldErrors, type CustomerFormValues } from '../lib/customers';
+import { EMPTY_CUSTOMER, isValidCnpj, normalizeCnpj, normalizeCustomer, validateCustomer, type CustomerFieldErrors, type CustomerFormValues } from '../lib/customers';
 type CustomerFormProps = {
   initialValues?: CustomerFormValues; saving: boolean; error: string; onCancel: () => void;
   onSubmit: (values: CustomerFormValues) => Promise<void>;
@@ -14,6 +14,8 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
   const [fieldErrors, setFieldErrors] = useState<CustomerFieldErrors>({});
   const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>(initialValues.cnpj ? 'cnpj' : 'cpf');
   const [pendingDocumentType, setPendingDocumentType] = useState<'cpf' | 'cnpj' | null>(null);
+  const [cnpjLookupLoading, setCnpjLookupLoading] = useState(false);
+  const [cnpjLookupMessage, setCnpjLookupMessage] = useState('');
   function updateField(field: keyof CustomerFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
@@ -27,6 +29,50 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
     setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' }));
     setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined }));
     setPendingDocumentType(null);
+  }
+  async function lookupCnpj() {
+    const cnpj = normalizeCnpj(values.cnpj);
+    if (!isValidCnpj(cnpj)) {
+      setFieldErrors((current) => ({ ...current, cnpj: 'Informe um CNPJ válido para consultar.' }));
+      setCnpjLookupMessage('');
+      return;
+    }
+    setCnpjLookupLoading(true);
+    setCnpjLookupMessage('');
+    setFieldErrors((current) => ({ ...current, cnpj: undefined }));
+    try {
+      const response = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${encodeURIComponent(cnpj)}`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.status === 404) throw new Error('CNPJ não encontrado na base consultada. Confira o número ou preencha os dados manualmente.');
+      if (response.status === 400) throw new Error('O CNPJ informado não foi aceito pela consulta. Confira os caracteres e tente novamente.');
+      if (!response.ok) throw new Error('A consulta está temporariamente indisponível. Você pode preencher os dados manualmente.');
+      const data = await response.json() as {
+        razao_social?: string; nome_fantasia?: string; ddd_telefone_1?: string; ddd_telefone_2?: string;
+        email?: string; cep?: string; logradouro?: string; numero?: string; complemento?: string;
+        bairro?: string; municipio?: string; uf?: string; situacao_cadastral?: number | string;
+      };
+      const fullAddress = [data.logradouro, data.numero, data.complemento].filter((part) => part?.trim()).join(', ');
+      const phone = data.ddd_telefone_1 || data.ddd_telefone_2 || '';
+      setValues((current) => ({
+        ...current,
+        name: data.razao_social?.trim() || current.name,
+        phone: phone || current.phone,
+        email: data.email?.trim() || current.email,
+        zip: data.cep?.replace(/\\D/g, '') || current.zip,
+        address: fullAddress || current.address,
+        neighborhood: data.bairro?.trim() || current.neighborhood,
+        city_state: [data.municipio, data.uf].filter(Boolean).join('/').trim() || current.city_state,
+      }));
+      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
+      const status = data.situacao_cadastral ? ` Situação cadastral: ${data.situacao_cadastral}.` : '';
+      setCnpjLookupMessage(`Dados da empresa carregados. Confira as informações antes de salvar.${status}`);
+    } catch (lookupError) {
+      setCnpjLookupMessage(lookupError instanceof Error ? lookupError.message : 'Não foi possível consultar o CNPJ. Preencha os dados manualmente.');
+    } finally {
+      setCnpjLookupLoading(false);
+    }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,7 +129,22 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
           {field('email', 'E-mail', 'cliente@exemplo.com', { type: 'email', maxLength: 254 })}
           {documentType === 'cpf'
             ? <>{field('cpf', 'CPF', '000.000.000-00', { maxLength: 14 })}{field('rg', 'RG', 'Documento de identidade', { maxLength: 30 })}</>
-            : field('cnpj', 'CNPJ', '00.000.000/0000-00', { maxLength: 18 })}
+            : <label className={labelClass}>CNPJ
+              <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+                <input id="customer-cnpj" name="cnpj" type="text" inputMode="text" autoCapitalize="characters"
+                  maxLength={18} className={`${inputClass} mt-0 min-w-0 sm:flex-1`} value={values.cnpj}
+                  onChange={(event) => { updateField('cnpj', event.target.value); setCnpjLookupMessage(''); }}
+                  placeholder="00.000.000/0000-00" aria-invalid={Boolean(fieldErrors.cnpj)}
+                  aria-describedby={fieldErrors.cnpj ? 'customer-cnpj-error' : 'customer-cnpj-help'} disabled={saving || cnpjLookupLoading} />
+                <button type="button" onClick={lookupCnpj} disabled={saving || cnpjLookupLoading || !values.cnpj.trim()}
+                  className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6e43c4] disabled:cursor-not-allowed disabled:opacity-50 sm:mt-0 sm:whitespace-nowrap">
+                  {cnpjLookupLoading ? 'Consultando...' : 'Consultar CNPJ'}
+                </button>
+              </div>
+              {fieldErrors.cnpj && <FieldFeedback id="customer-cnpj-error">{fieldErrors.cnpj}</FieldFeedback>}
+              {!fieldErrors.cnpj && <p id="customer-cnpj-help" className="mt-1 text-xs text-gray-500">Consulte para preencher automaticamente os dados da empresa.</p>}
+              {cnpjLookupMessage && <p role="status" aria-live="polite" className={`mt-2 rounded-lg px-3 py-2 text-xs leading-5 ${cnpjLookupMessage.startsWith('Dados da empresa') ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800'}`}>{cnpjLookupMessage}</p>}
+            </label>}
         </div>
       </section>
       <section aria-labelledby="customer-address-heading">
