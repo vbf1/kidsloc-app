@@ -69,17 +69,6 @@ class KidsLocApp extends StatelessWidget {
               secondary: const Color(0xFFFFC83D),
             ),
             useMaterial3: true,
-            dropdownButtonTheme: DropdownButtonThemeData(
-              dropdownColor: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              elevation: 10,
-              menuMaxHeight: 360,
-              alignment: AlignmentDirectional.centerStart,
-              style: const TextStyle(color: Color(0xFF29243A), fontSize: 14),
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF8054D8)),
-              iconSize: 22,
-              underline: const SizedBox.shrink(),
-            ),
             visualDensity: VisualDensity.standard,
             scaffoldBackgroundColor: const Color(0xFFFAF9FD),
             appBarTheme: const AppBarTheme(
