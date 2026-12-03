@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from '../../../../components/ui/app-select';
 import Link from 'next/link';
 
 import { useEffect, useMemo, useState } from 'react';
@@ -348,7 +349,7 @@ export default function LeadProspectingPage() {
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {workspace?.role === 'platform_owner' && companies.length > 1 && <label className="block max-w-md text-sm font-semibold">Empresa ativa
-        <select className={field} value={workspace.companyId} onChange={(event) => { void changeCompany(event.target.value); }}>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select>
+        <AppSelect className={field} value={workspace.companyId} onChange={(event) => { void changeCompany(event.target.value); }}>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</AppSelect>
       </label>}
 
       <section className={panel}>
@@ -361,13 +362,13 @@ export default function LeadProspectingPage() {
             <input className={field} value={intentLocation} onChange={(event) => setIntentLocation(event.target.value)} placeholder="Ex.: Contagem, MG" maxLength={120} />
           </label>
           <label className="text-sm font-semibold">Período das publicações
-            <select className={field} value={intentPeriod} onChange={(event) => setIntentPeriod(event.target.value as 'any' | 'day' | 'week' | 'month' | 'year')}>
+            <AppSelect className={field} value={intentPeriod} onChange={(event) => setIntentPeriod(event.target.value as 'any' | 'day' | 'week' | 'month' | 'year')}>
               <option value="day">Últimas 24 horas</option>
               <option value="week">Últimos 7 dias</option>
               <option value="month">Últimos 30 dias</option>
               <option value="year">Último ano</option>
               <option value="any">Qualquer período</option>
-            </select>
+            </AppSelect>
           </label>
         </div>
         {intentLinks.length > 0 && <div className="mt-4"><p className="text-sm font-semibold text-gray-800">Pesquisas prontas por fonte</p><p className="mt-1 text-xs leading-5 text-gray-500">As pesquisas procuram expressões de intenção, como “procuro”, “preciso”, “alguém indica” e “quero contratar”. O período é aplicado automaticamente nas pesquisas do Google e DuckDuckGo; no Bing, ajuste o filtro de data após abrir. Abra uma fonte, confira a publicação original e confirme que a pessoa está procurando o serviço — não oferecendo.</p><div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -412,7 +413,7 @@ export default function LeadProspectingPage() {
             <input className={field} value={city} onChange={(event) => setCity(event.target.value)} placeholder="Ex.: Contagem, MG" maxLength={120} />
           </label>
           <label className="text-sm font-semibold">Raio da busca
-            <select className={field} value={radius} onChange={(event) => setRadius(event.target.value)}><option value="5000">5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select>
+            <AppSelect className={field} value={radius} onChange={(event) => setRadius(event.target.value)}><option value="5000">5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></AppSelect>
           </label>
           <button type="button" className={primary} onClick={() => { void searchBusinesses(); }} disabled={searching || !city.trim()}>{searching ? 'Pesquisando...' : 'Buscar empresas'}</button>
         </div>
