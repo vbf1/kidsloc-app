@@ -12,7 +12,7 @@ type CustomerFormProps = {
 const inputClass = 'mt-1 block w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100 disabled:bg-gray-50';
 const labelClass = 'block text-sm font-medium text-gray-700';
 export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, onCancel, onSubmit }: CustomerFormProps) {
-  const [values, setValues] = useState<CustomerFormValues>({ ...initialValues });
+  const [values, setValues] = useState<CustomerFormValues>({ ...initialValues, phone: formatPhoneInput(initialValues.phone) });
   const [fieldErrors, setFieldErrors] = useState<CustomerFieldErrors>({});
   const [street, setStreet] = useState(initialValues.address ?? '');
   const [number, setNumber] = useState('');
@@ -77,7 +77,6 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         email?: string; cep?: string; logradouro?: string; numero?: string; complemento?: string;
         bairro?: string; municipio?: string; uf?: string; situacao_cadastral?: number | string;
       };
-      const fullAddress = [data.logradouro, data.numero, data.complemento].filter((part) => part?.trim()).join(', ');
       const phone = data.ddd_telefone_1 || data.ddd_telefone_2 || '';
       setValues((current) => ({
         ...current,
