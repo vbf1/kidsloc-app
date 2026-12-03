@@ -19,21 +19,36 @@ jobs:
       - uses: supabase/setup-cli@v3.2.0
         with:
           version: 3.1.0
-      - name: Select an available local database port
+      - name: Select available local Supabase ports
+        shell: bash
         run: |
-          for port in $(seq 55432 55532); do
-            if ! ss -H -ltn "sport = :$port" | grep -q .; then
-              sed -i "s/^port = 54322$/port = $port/" supabase/config.toml
-              echo "Using local Supabase database port $port"
-              exit 0
-            fi
-          done
-          echo "::error::No available database port found in range 55432-55532"
-          exit 1
-      - run: supabase db start
-      - run: supabase db reset
-      - run: supabase stop
+          find_free_port() {
+            local start="$1"
+            local end="$2"
+            for port in $(seq "$start" "$end"); do
+              if ! ss -H -ltn "sport = :$port" | grep -q .; then
+                echo "$port"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          db_port="$(find_free_port 55432 55532)" || {
+            echo "::error::No available database port found"
+            exit 1
+          }
+          smtp_port="$(find_free_port 55533 55633)" || {
+            echo "::error::No available local SMTP port found"
+            exit 1
+          }
+
+          sed -i "s/^port = 54322$/port = $db_port/" supabase/config.toml
+          sed -i "s/^port = 54324$/port = $smtp_port/" supabase/config.toml
+          echo "MAILPIT_PORT=$smtp_port" >> "$GITHUB_ENV"
+          echo "Using local Supabase database port $db_port and SMTP port $smtp_port"
       - run: supabase start
+      - run: supabase db reset
       - name: Run local Auth and onboarding end-to-end checks
         run: |
           supabase status -o env > /tmp/supabase.env
@@ -41,5 +56,5 @@ jobs:
           set -a
           source /tmp/supabase.env
           set +a
-          MAILPIT_URL=http://127.0.0.1:54324 node supabase/tests/auth-e2e.mjs
+          MAILPIT_URL="http://127.0.0.1:${MAILPIT_PORT}" node supabase/tests/auth-e2e.mjs
       - run: supabase test db
