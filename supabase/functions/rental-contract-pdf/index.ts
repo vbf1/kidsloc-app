@@ -60,6 +60,15 @@ function signaturePoints(svg: string) {
 async function buildPdf(c: ContractRow) {
   const snap = c.contract_snapshot ?? {};
   const company = snap.company ?? {};
+  const storageClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { autoRefreshToken: false, persistSession: false } });
+  // Always read the current company branding so contracts created before the
+  // logo upload also receive the latest logo when their PDF is generated.
+  const { data: currentCompany } = await storageClient.from("companies")
+    .select("contract_settings").eq("id", c.company_id).maybeSingle();
+  const currentSettings = currentCompany?.contract_settings && typeof currentCompany.contract_settings === "object"
+    ? currentCompany.contract_settings : {};
+  const logoPath = typeof currentSettings.logo_path === "string" && currentSettings.logo_path
+    ? currentSettings.logo_path : company.logo_path;
   const customer = snap.customer ?? {};
   const rental = snap.rental ?? {};
   const paymentTotal = Number(rental.total_amount ?? 0);
@@ -107,10 +116,15 @@ async function buildPdf(c: ContractRow) {
   };
   const field = (label: string, value: unknown) => write(label + ": " + (clean(value, 500) || "Nao informado"), { size: 8.5, indent: 5 });
   page.drawRectangle({ x: 0, y: 829, width: 595.28, height: 12, color: purple });
-  if (typeof company.logo_path === 'string' && company.logo_path.startsWith(c.company_id + '/')) {
-    const storageClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data: logoFile, error: logoError } = await storageClient.storage.from('company-branding').download(company.logo_path);
-    if (!logoError && logoFile) { const bytes = new Uint8Array(await logoFile.arrayBuffer()); const image = company.logo_path.toLowerCase().endsWith('.png') ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes); const dims = image.scale(Math.min(150 / image.width, 76 / image.height)); const logoX = (595.28 - dims.width) / 2; page.drawImage(image, { x: logoX, y: 748, width: dims.width, height: dims.height }); y = 738 - dims.height; }
+  if (typeof logoPath === "string" && logoPath.startsWith(c.company_id + "/")) {
+    const { data: logoFile, error: logoError } = await storageClient.storage.from("company-branding").download(logoPath);
+    if (logoError || !logoFile) throw new Error("A logo da empresa está cadastrada, mas não foi possível carregar o arquivo. Confira o cadastro da logo e tente novamente.");
+    const bytes = new Uint8Array(await logoFile.arrayBuffer());
+    const image = logoPath.toLowerCase().endsWith(".png") ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+    const dims = image.scale(Math.min(150 / image.width, 76 / image.height));
+    const logoX = (595.28 - dims.width) / 2;
+    page.drawImage(image, { x: logoX, y: 748, width: dims.width, height: dims.height });
+    y = 738 - dims.height;
   }
   write(company.name ?? "Contrato de locacao", { bold: true, size: 10, color: purple });
   write("CONTRATO DE LOCACAO DE BRINQUEDOS E EQUIPAMENTOS", { bold: true, size: 16 });
