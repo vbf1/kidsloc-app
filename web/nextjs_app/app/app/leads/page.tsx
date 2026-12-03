@@ -1,5 +1,6 @@
 'use client';
 import { AppSelect } from '../../../components/ui/app-select';
+import { formatPhoneInput } from '../../../lib/formatting';
 import Link from 'next/link';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -377,7 +378,7 @@ export default function LeadFestaPage() {
             {formErrors.name && <span className="mt-1 block text-xs text-red-600">{formErrors.name}</span>}
           </label>
           <label className="text-sm font-semibold">Telefone
-            <input className={field} value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} maxLength={20} placeholder="(31) 99999-9999" />
+            <input className={field} type="tel" inputMode="tel" value={form.phone} onChange={(event) => setForm({ ...form, phone: formatPhoneInput(event.target.value) })} maxLength={16} placeholder="(31) 99999-9999" />
             {formErrors.phone && <span className="mt-1 block text-xs text-red-600">{formErrors.phone}</span>}
           </label>
           <label className="text-sm font-semibold">E-mail
