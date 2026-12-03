@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from '../../../components/ui/app-select';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { hasModuleData, setModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
@@ -193,10 +194,10 @@ export default function ContractsPage(){
         <span className="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-[#8054d8]">
          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h3M8 16.5h7"/></svg>
         </span>
-        <select aria-label="Selecione uma locação" value={selectedRental} onChange={e=>setSelectedRental(e.target.value)} className="h-[54px] w-full min-w-0 appearance-none rounded-2xl border border-slate-200 bg-slate-50 pl-11 pr-11 text-sm font-medium text-slate-800 shadow-sm outline-none transition duration-200 hover:border-purple-200 hover:bg-white focus:border-[#8054d8] focus:bg-white focus:ring-4 focus:ring-purple-100">
+        <AppSelect aria-label="Selecione uma locação" value={selectedRental} onChange={e=>setSelectedRental(e.target.value)} className="h-[54px] w-full min-w-0 appearance-none rounded-2xl border border-slate-200 bg-slate-50 pl-11 pr-11 text-sm font-medium text-slate-800 shadow-sm outline-none transition duration-200 hover:border-purple-200 hover:bg-white focus:border-[#8054d8] focus:bg-white focus:ring-4 focus:ring-purple-100">
          <option value="">Selecione uma locação</option>
          {rentals.map(r=><option key={r.id} value={r.id}>#{r.rental_number} · {customers[r.customer_id??'']?.name??'Cliente'} · {new Date(r.start_date+'T00:00:00').toLocaleDateString('pt-BR')} · {money(r.total_amount)}</option>)}
-        </select>
+        </AppSelect>
         <span className="pointer-events-none absolute inset-y-0 right-0 flex w-11 items-center justify-center text-slate-400 transition-colors"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></span>
        </span>
        <span className="block text-[11px] leading-5 text-slate-500">Escolha a locação que será usada para preencher os dados e valores do contrato.</span>
