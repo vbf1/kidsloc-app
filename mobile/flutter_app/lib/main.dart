@@ -1571,7 +1571,10 @@ class _RecordsPageState extends State<_RecordsPage> {
       fields[entry.key] = TextEditingController(text: initial);
     }
     String itemType = row?['item_type']?.toString() ?? 'toy';
-    bool active = row?['active'] as bool? ?? true;\n    String lastCustomerCep = '';\n    bool customerCepLoading = false;\n    String customerCepMessage = '';
+    bool active = row?['active'] as bool? ?? true;
+    String lastCustomerCep = '';
+    bool customerCepLoading = false;
+    String customerCepMessage = '';
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
@@ -1614,7 +1617,9 @@ class _RecordsPageState extends State<_RecordsPage> {
                   validator: entry.key == 'name' ? (v) => v == null || v.trim().isEmpty ? 'Campo obrigatório.' : null : null,
                 ),
               )),
-              if (isCustomer && customerCepMessage.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Align(alignment: Alignment.centerLeft, child: Text(customerCepMessage, style: Theme.of(context).textTheme.bodySmall))),\n              if (isCustomer && customerCepLoading) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),\n              if (!isCustomer) ...[
+              if (isCustomer && customerCepMessage.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Align(alignment: Alignment.centerLeft, child: Text(customerCepMessage, style: Theme.of(context).textTheme.bodySmall))),
+              if (isCustomer && customerCepLoading) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
+              if (!isCustomer) ...[
                 DropdownButtonFormField<String>(
                   value: itemType,
                   decoration: const InputDecoration(labelText: 'Tipo'),
