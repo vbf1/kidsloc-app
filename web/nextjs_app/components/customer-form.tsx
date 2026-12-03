@@ -88,7 +88,11 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         neighborhood: data.bairro?.trim() || current.neighborhood,
         city_state: [data.municipio, data.uf].filter(Boolean).join('/').trim() || current.city_state,
       }));
-      if (data.logradouro) setStreet(data.logradouro.trim());\n      if (data.numero) setNumber(data.numero.trim());\n      if (data.complemento) setComplement(data.complemento.trim());\n      if (data.municipio) setCity(data.municipio.trim());\n      if (data.uf) setState(data.uf.trim().toUpperCase());\n      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
+      if (data.logradouro) setStreet(data.logradouro.trim());
+      if (data.numero) setNumber(data.numero.trim());
+      if (data.complemento) setComplement(data.complemento.trim());
+      if (data.municipio) setCity(data.municipio.trim());
+      if (data.uf) setState(data.uf.trim().toUpperCase());\n      setFieldErrors((current) => ({ ...current, name: undefined, phone: undefined, email: undefined, zip: undefined, address: undefined, neighborhood: undefined, city_state: undefined }));
       const status = data.situacao_cadastral ? ` Situação cadastral: ${data.situacao_cadastral}.` : '';
       setCnpjLookupMessage(`Dados da empresa carregados. Confira as informações antes de salvar.${status}`);
     } catch (lookupError) {
