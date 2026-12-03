@@ -42,6 +42,7 @@ export default function QuotesPage() {
   const [companyId,setCompanyId] = useState('');
   const [companyName,setCompanyName] = useState('');
   const [companyLogoUrl,setCompanyLogoUrl] = useState('');
+  const [logoUploading,setLogoUploading] = useState(false);
   const [companySettings,setCompanySettings] = useState<Record<string, string>>({});
   const [editCompanyName,setEditCompanyName] = useState('');
   const [editCompanyTagline,setEditCompanyTagline] = useState('');
@@ -149,8 +150,11 @@ export default function QuotesPage() {
       setQuotes(quoteData);
       setQuoteLines(grouped);
       setNames(customerNames);
-      setCompanyLogoUrl(companyResult.data?.contract_logo_url??'');
-      setCompanySettings((companyResult.data?.contract_settings??{}) as Record<string, string>);
+      const loadedSettings=(companyResult.data?.contract_settings??{}) as Record<string,string>;
+      setCompanySettings(loadedSettings);
+      const logoPath=loadedSettings.logo_path;
+      if(logoPath){const {data:logoData}=await supabase.storage.from('company-branding').createSignedUrl(logoPath,3600);setCompanyLogoUrl(logoData?.signedUrl??'');}
+      else setCompanyLogoUrl(companyResult.data?.contract_logo_url??'');
     }
     setLoading(false);
   }, [router]);
@@ -161,6 +165,23 @@ export default function QuotesPage() {
 
   const subtotal = useMemo(()=>items.reduce((sum,item)=>sum+item.quantity*item.unit_price,0),[items]);
   const total = Math.max(0,subtotal+(Number(deliveryFee)||0)-(Number(discount)||0));
+  async function saveCompanyLogo(file:File){
+    if(!supabase||!companyId||role!=='admin')return;
+    if(!['image/png','image/jpeg'].includes(file.type)){setError('Use uma imagem PNG ou JPG.');return;}
+    if(file.size>3*1024*1024){setError('A logo deve ter no máximo 3 MB.');return;}
+    setLogoUploading(true);setError('');
+    try{
+      const ext=file.type==='image/png'?'png':'jpg';const path=companyId+'/logo-empresa.'+ext;
+      const {error:uploadError}=await supabase.storage.from('company-branding').upload(path,file,{upsert:true,contentType:file.type});if(uploadError)throw uploadError;
+      const {data:current,error:readError}=await supabase.from('companies').select('contract_settings').eq('id',companyId).single();if(readError)throw readError;
+      const next={...((current?.contract_settings??{}) as Record<string,string>),...companySettings,logo_path:path};
+      const {data:saved,error:saveError}=await supabase.from('companies').update({contract_settings:next}).eq('id',companyId).select('id,contract_settings').single();if(saveError)throw saveError;
+      const savedSettings=(saved?.contract_settings??{}) as Record<string,string>;if(savedSettings.logo_path!==path)throw new Error('O banco não confirmou o caminho da logo.');
+      const {data:urlData,error:urlError}=await supabase.storage.from('company-branding').createSignedUrl(path,3600);if(urlError||!urlData?.signedUrl)throw urlError??new Error('Não foi possível gerar a prévia segura.');
+      setCompanySettings(savedSettings);setCompanyLogoUrl(urlData.signedUrl);setNotice('Logo enviada, salva na empresa e pronta para aparecer nos orçamentos.');
+    }catch(e){setError('Não foi possível salvar a logo: '+(e instanceof Error?e.message:'erro inesperado'));}
+    finally{setLogoUploading(false);}
+  }
   function addItem() {
     const product=products.find(p=>p.id===productId);
     const qty=Number(quantity), price=Number(unitPrice);
@@ -186,7 +207,7 @@ export default function QuotesPage() {
     else {
       const customer=customers.find(c=>c.id===customerId);
       const selectedItems=items.map(item=>{const product=products.find(p=>p.id===item.product_id);return {product_id:item.product_id,name:product?.name??'Item',description:product?.name??'Item',quantity:item.quantity,unit_price:item.unit_price,subtotal:item.quantity*item.unit_price};});
-      const snapshot:QuoteSnapshot={company:{name:companyName,logo_url:companyLogoUrl,instagram:companySettings.instagram??'',tagline:companySettings.tagline??'Locação de brinquedos para festas e eventos',phone:companySettings.phone??'',email:companySettings.email??'',address:companySettings.address??''},customer:{name:customer?.name??'',phone:customer?.phone??'',email:customer?.email??'',document:customer?.cpf??'',address:customer?.address??''},event:{date:eventDate, name:'',local:address,start_time:startTime,end_time:endTime,delivery_method:deliveryMethod},document:{title:'ORÇAMENTO COMERCIAL',subtitle:'Proposta de locação',description:'Apresentamos nossa proposta de locação para tornar seu evento ainda mais especial.',inclusions:'Todo o material necessário\nEquipe de atendimento',closing:'Agradecemos pela oportunidade! Será um prazer fazer parte do seu evento.'},items:selectedItems,pricing:{delivery_fee:Number(deliveryFee)||0,discount:Number(discount)||0,subtotal,total},notes};
+      const snapshot:QuoteSnapshot={company:{name:companyName,logo_url:companyLogoUrl,logo_path:companySettings.logo_path??'',instagram:companySettings.instagram??'',tagline:companySettings.tagline??'Locação de brinquedos para festas e eventos',phone:companySettings.phone??'',email:companySettings.email??'',address:companySettings.address??''},customer:{name:customer?.name??'',phone:customer?.phone??'',email:customer?.email??'',document:customer?.cpf??'',address:customer?.address??''},event:{date:eventDate, name:'',local:address,start_time:startTime,end_time:endTime,delivery_method:deliveryMethod},document:{title:'ORÇAMENTO COMERCIAL',subtitle:'Proposta de locação',description:'Apresentamos nossa proposta de locação para tornar seu evento ainda mais especial.',inclusions:'Todo o material necessário\nEquipe de atendimento',closing:'Agradecemos pela oportunidade! Será um prazer fazer parte do seu evento.'},items:selectedItems,pricing:{delivery_fee:Number(deliveryFee)||0,discount:Number(discount)||0,subtotal,total},notes};
       if(createdQuoteId) {
         const {error:snapshotError}=await supabase.from('rental_quotes').update({quote_snapshot:snapshot}).eq('id',createdQuoteId).eq('company_id',companyId);
         if(snapshotError) setError('Orçamento criado, mas não foi possível salvar o modelo do documento: '+snapshotError.message);
@@ -214,7 +235,7 @@ export default function QuotesPage() {
     const parsed=editItemsText.split('\n').map((line,index)=>{const [description,qty,price,productLabel]=line.split('|').map(v=>v.trim());if(!description)return null;const previous=oldItems[index];const product=products.find(p=>p.name.toLocaleLowerCase('pt-BR')===(productLabel||description).toLocaleLowerCase('pt-BR'));const productId=product?.id||previous?.product_id;return {product_id:productId,description,name:description,quantity:Math.max(1,Number(qty)||1),unit_price:Math.max(0,Number((price??'0').replace(',','.'))||0)};}).filter(Boolean) as Array<{product_id:string;description:string;name:string;quantity:number;unit_price:number}>;
     if(!parsed.length||parsed.some(item=>!item.product_id||!products.some(p=>p.id===item.product_id))){setError('Cada item precisa corresponder a um produto ou serviço cadastrado. Use: descrição | quantidade | valor unitário | ID do produto.');return;}
     const subtotalEdit=parsed.reduce((sum,item)=>sum+item.quantity*item.unit_price,0);const fee=Math.max(0,Number(editDeliveryFee.replace(',','.'))||0);const discountValue=Math.max(0,Number(editDiscount.replace(',','.'))||0);const totalEdit=Math.max(0,subtotalEdit+fee-discountValue);
-    const snapshot:QuoteSnapshot={company:{name:editCompanyName.trim()||companyName,logo_url:companyLogoUrl,instagram:editCompanyInstagram.trim(),tagline:editCompanyTagline.trim(),phone:editCompanyPhone.trim(),address:editCompanyAddress.trim(),email:companySettings.email??''},customer:{name:editCustomerName.trim(),phone:editCustomerPhone.trim(),email:editCustomerEmail.trim(),document:onlyCpfDigits(editCustomerDocument)},event:{date:editEventDate,name:editEventName.trim(),local:editLocal.trim(),start_time:editStartTime,end_time:editEndTime,delivery_method:editDeliveryMethod},document:{title:editTitle.trim(),subtitle:editSubtitle.trim(),description:editDescription.trim(),inclusions:editInclusions,closing:editClosing.trim()},items:parsed,pricing:{subtotal:subtotalEdit,delivery_fee:fee,discount:discountValue,total:totalEdit},notes:editNotes.trim()};
+    const snapshot:QuoteSnapshot={company:{name:editCompanyName.trim()||companyName,logo_url:companyLogoUrl,logo_path:companySettings.logo_path??'',instagram:editCompanyInstagram.trim(),tagline:editCompanyTagline.trim(),phone:editCompanyPhone.trim(),address:editCompanyAddress.trim(),email:companySettings.email??''},customer:{name:editCustomerName.trim(),phone:editCustomerPhone.trim(),email:editCustomerEmail.trim(),document:onlyCpfDigits(editCustomerDocument)},event:{date:editEventDate,name:editEventName.trim(),local:editLocal.trim(),start_time:editStartTime,end_time:editEndTime,delivery_method:editDeliveryMethod},document:{title:editTitle.trim(),subtitle:editSubtitle.trim(),description:editDescription.trim(),inclusions:editInclusions,closing:editClosing.trim()},items:parsed,pricing:{subtotal:subtotalEdit,delivery_fee:fee,discount:discountValue,total:totalEdit},notes:editNotes.trim()};
     setSavingEdit(true);setError('');
     const {error:saveError}=await supabase.rpc('update_rental_quote_document',{p_quote_id:editingQuote.id,p_customer_id:editCustomerId||null,p_event_date:editEventDate,p_start_time:editStartTime||null,p_end_time:editEndTime||null,p_delivery_method:editDeliveryMethod,p_delivery_address:editLocal.trim(),p_delivery_fee:fee,p_discount:discountValue,p_notes:editNotes.trim(),p_items:parsed.map(item=>({product_id:item.product_id,description:item.description,quantity:item.quantity,unit_price:item.unit_price})),p_snapshot:snapshot});
     setSavingEdit(false);
@@ -241,6 +262,7 @@ export default function QuotesPage() {
       {loading && <p role="status" className="mb-4 rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando orçamentos...</p>}
       <div className="mb-6 flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#8054d8]">Comercial <span className="px-1 text-slate-300">/</span> Propostas</p><h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Orçamentos</h1><p className="mt-1.5 text-sm text-slate-500">Acompanhe propostas, valores e próximos passos dos seus eventos.</p></div>
       {!showForm && <button onClick={()=>{setShowForm(true);setError('');setNotice('');}} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6e43c4] focus:outline-none focus:ring-2 focus:ring-purple-200">+ Novo orçamento</button>}</div>
+      <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-purple-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-3"><div className="grid h-16 w-24 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">{companyLogoUrl?<img src={companyLogoUrl} alt="Logo da empresa" className="max-h-full max-w-full object-contain"/>:<span className="text-[10px] text-slate-400">Sem logo</span>}</div><div><p className="text-sm font-bold text-slate-800">Logo nos orçamentos</p><p className="mt-1 text-xs text-slate-500">A mesma logo cadastrada para os contratos será usada nos novos e nos orçamentos já existentes. PNG/JPG até 3 MB.</p></div></div>{role==='admin'&&<label className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-purple-200 px-4 py-3 text-xs font-bold text-[#6840bd] hover:bg-purple-50">{logoUploading?'Enviando e salvando...':companyLogoUrl?'Alterar logo':'Adicionar logo'}<input type="file" accept="image/png,image/jpeg" className="sr-only" disabled={logoUploading} onChange={e=>{const file=e.target.files?.[0];if(file)void saveCompanyLogo(file);e.currentTarget.value='';}}/></label>}</div>
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-xl border border-green-100 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
       {showForm && <form onSubmit={saveQuote} className="mb-6 space-y-5 rounded-2xl border border-purple-100 bg-white p-4 shadow-sm sm:p-6">
@@ -272,7 +294,7 @@ export default function QuotesPage() {
 <p style={{margin:'5px 0 0',fontSize:10,color:'#dbeafe'}}>Orçamento #{printQuote.quote_number}</p>
 </header>
 <div style={{display:'flex',justifyContent:'center',alignItems:'center',padding:'20px 8px 14px'}}>
-{company.logo_url?<img src={company.logo_url} alt="Logomarca da empresa" style={{display:'block',width:190,height:150,objectFit:'contain'}}/>:<div style={{fontSize:22,fontWeight:900,color:'#073d79',textAlign:'center'}}>{company.name??companyName}</div>}
+{(companyLogoUrl||company.logo_url)?<img src={companyLogoUrl||company.logo_url} alt="Logomarca da empresa" style={{display:'block',maxWidth:220,maxHeight:120,width:'auto',height:'auto',objectFit:'contain'}}/>:<div style={{fontSize:22,fontWeight:900,color:'#073d79',textAlign:'center'}}>{company.name??companyName}</div>}
 </div>
 <section style={{border:'3px solid #d3eaf6',borderRadius:20,background:'#fff',padding:'18px 20px'}}>
 <h3 style={{margin:'0 0 12px',fontSize:18,fontWeight:900,textAlign:'center',color:'#073d79',textTransform:'uppercase'}}>Dados do orçamento</h3>
