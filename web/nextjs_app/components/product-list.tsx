@@ -1,5 +1,6 @@
 'use client';
 import type { ProductRecord } from '../lib/products';
+import { formatDateBR } from '../lib/formatting';
 import { formatPrice } from '../lib/products';
 type ProductListProps = {
   products: ProductRecord[];
@@ -12,10 +13,7 @@ type ProductListProps = {
   onView: (product: ProductRecord) => void;
   onDelete: (product: ProductRecord) => void;
 };
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(date);
-}
+function formatDate(value: string): string { return formatDateBR(value); }
 function ProductActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   return <div className="flex flex-wrap gap-2"><button type="button" onClick={onEdit} className="rounded-lg border border-purple-200 px-3 py-2 text-sm font-semibold text-[#6840bd] transition hover:bg-purple-50">Editar</button><button type="button" onClick={onDelete} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50">Excluir</button></div>;
 }
