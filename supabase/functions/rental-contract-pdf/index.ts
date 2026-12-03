@@ -36,6 +36,26 @@ function clean(value: unknown, max = 1200) {
     .replace(/[·×—–]/g, "-").replace(/\u00a0/g, " ")
     .slice(0, max).trim();
 }
+function formatCpf(value: unknown) {
+  const raw = clean(value, 40);
+  const digits = raw.replace(/\\D/g, "");
+  if (digits.length !== 11) return raw || "Nao informado";
+  return digits.replace(/^(\\d{3})(\\d{3})(\\d{3})(\\d{2})$/, "$1.$2.$3-$4");
+}
+function formatCnpj(value: unknown) {
+  const raw = clean(value, 40);
+  const digits = raw.replace(/\\D/g, "");
+  if (digits.length !== 14) return raw || "Nao informado";
+  return digits.replace(/^(\\d{2})(\\d{3})(\\d{3})(\\d{4})(\\d{2})$/, "$1.$2.$3/$4-$5");
+}
+function formatPhone(value: unknown) {
+  const raw = clean(value, 40);
+  let digits = raw.replace(/\\D/g, "");
+  if (digits.length === 12 || digits.length === 13) digits = digits.replace(/^55/, "");
+  if (digits.length === 10) return digits.replace(/^(\\d{2})(\\d{4})(\\d{4})$/, "($1) $2-$3");
+  if (digits.length === 11) return digits.replace(/^(\\d{2})(\\d{5})(\\d{4})$/, "($1) $2-$3");
+  return raw || "Nao informado";
+}
 function dateBr(value: unknown) {
   const raw = String(value ?? "");
   if (!raw) return "Nao informado";
@@ -134,17 +154,17 @@ async function buildPdf(c: ContractRow) {
 
   heading(company.legal_type === "individual" ? "1. IDENTIFICACAO DA LOCADORA - PESSOA FISICA" : "1. IDENTIFICACAO DA LOCADORA - PESSOA JURIDICA");
   field(company.legal_type === "individual" ? "Nome completo do responsavel" : "Razao social", company.legal_name ?? company.name);
-  field(company.legal_type === "individual" ? "CPF do responsavel" : "CNPJ", company.document);
+  field(company.legal_type === "individual" ? "CPF do responsavel" : "CNPJ", company.legal_type === "individual" ? formatCpf(company.document) : formatCnpj(company.document));
   if (company.legal_type === "individual") write("Atua sob o nome comercial: " + clean(company.name, 180), { size: 8.5, indent: 5 });
-  field("Telefone", company.phone);
+  field("Telefone", formatPhone(company.phone));
   field("E-mail", company.email);
   field("Endereco", company.address ?? [company.street, company.number, company.complement, company.neighborhood, company.city, company.state].filter(Boolean).join(", "));
   field("CEP", company.zip);
 
   heading("2. IDENTIFICACAO DO LOCATARIO");
   field("Nome", customer.name ?? c.signer_name);
-  field(customer.cnpj ? "CNPJ" : "CPF", customer.cnpj ?? customer.cpf ?? c.signer_document);
-  field("Telefone", customer.phone ?? c.signer_phone);
+  field(customer.cnpj ? "CNPJ" : "CPF", customer.cnpj ? formatCnpj(customer.cnpj) : formatCpf(customer.cpf ?? c.signer_document));
+  field("Telefone", formatPhone(customer.phone ?? c.signer_phone));
   field("RG", customer.rg);
   field("E-mail", customer.email);
   field("Endereco", [customer.address, customer.neighborhood, customer.city_state, customer.zip ? "CEP " + customer.zip : ""].filter(Boolean).join(" - "));
@@ -190,7 +210,7 @@ async function buildPdf(c: ContractRow) {
       x: margin,
       title: "LOCADORA",
       name: c.owner_signer_name || company.legal_name || company.name || "Responsavel pela locadora",
-      document: c.owner_signer_document || (company.legal_type === "individual" ? company.document : ""),
+      document: c.owner_signer_document ? formatCpf(c.owner_signer_document) : (company.legal_type === "individual" ? formatCpf(company.document) : formatCnpj(company.document)),
       date: c.owner_signed_at ? new Date(c.owner_signed_at).toLocaleString("pt-BR") : "Aguardando assinatura",
       svg: c.owner_signature_svg,
     },
@@ -198,7 +218,7 @@ async function buildPdf(c: ContractRow) {
       x: margin + colWidth + colGap,
       title: "LOCATARIO",
       name: c.signer_name || customer.name || "Locatario",
-      document: c.signer_document || customer.cpf || customer.cnpj || "",
+      document: customer.cnpj ? formatCnpj(customer.cnpj) : formatCpf(c.signer_document || customer.cpf || ""),
       date: c.signed_at ? new Date(c.signed_at).toLocaleString("pt-BR") : "Aguardando assinatura",
       svg: c.signature_svg,
     },
