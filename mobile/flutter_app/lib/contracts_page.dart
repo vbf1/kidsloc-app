@@ -8,6 +8,25 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'services/company_realtime.dart';
 import 'services/address_formatters.dart';
 import 'widgets/pagination_controls.dart';
+Map<String, String> _parseContractAddress(String? value) {
+  const labels = {'Rua': 'street', 'Número': 'number', 'Complemento': 'complement', 'Bairro': 'neighborhood', 'Cidade': 'city', 'Estado': 'state', 'CEP': 'zip', 'Referência': 'reference'};
+  final parsed = <String, String>{};
+  final raw = (value ?? '').trim();
+  for (final part in raw.split(' | ')) {
+    final separator = part.indexOf(': ');
+    if (separator < 0) continue;
+    final key = labels[part.substring(0, separator)];
+    if (key != null) parsed[key] = part.substring(separator + 2);
+  }
+  return parsed.isEmpty ? {'street': raw} : parsed;
+}
+
+String _formatContractAddress(Map<String, String> parts) {
+  const labels = {'street': 'Rua', 'number': 'Número', 'complement': 'Complemento', 'neighborhood': 'Bairro', 'city': 'Cidade', 'state': 'Estado', 'zip': 'CEP', 'reference': 'Referência'};
+  return labels.entries.where((entry) => (parts[entry.key] ?? '').trim().isNotEmpty)
+      .map((entry) => '${entry.value}: ${parts[entry.key]!.trim()}').join(' | ');
+}
+
 
 class ContractsPage extends StatefulWidget {
   const ContractsPage({super.key, required this.companyId});
@@ -341,7 +360,15 @@ class _ContractsPageState extends State<ContractsPage> {
     final date = TextEditingController(text: _date(rental['start_date']));
     final start = TextEditingController(text: rental['start_time']?.toString() ?? '');
     final end = TextEditingController(text: rental['end_time']?.toString() ?? '');
-    final address = TextEditingController(text: rental['delivery_address']?.toString() ?? '');
+    final addressParts = _parseContractAddress(rental['delivery_address']?.toString());
+    final street = TextEditingController(text: addressParts['street'] ?? '');
+    final number = TextEditingController(text: addressParts['number'] ?? '');
+    final complement = TextEditingController(text: addressParts['complement'] ?? '');
+    final neighborhood = TextEditingController(text: addressParts['neighborhood'] ?? '');
+    final city = TextEditingController(text: addressParts['city'] ?? '');
+    final state = TextEditingController(text: addressParts['state'] ?? '');
+    final zip = TextEditingController(text: addressParts['zip'] ?? '');
+    final reference = TextEditingController(text: addressParts['reference'] ?? '');
     final terms = TextEditingController(text: snapshot['terms']?.toString() ?? '');
     final itemLines = TextEditingController(text: ((snapshot['items'] as List<dynamic>? ?? []).map((item) {final value=Map<String,dynamic>.from(item);return '${value['name']} | ${value['quantity']} | ${value['unit_price']}';})).join('\n'));
     final deliveryFee = TextEditingController(text: rental['delivery_fee']?.toString() ?? '0');
@@ -349,8 +376,20 @@ class _ContractsPageState extends State<ContractsPage> {
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text('Editar contrato #${contract['contract_number']}'),
       content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        for (final entry in <(String, TextEditingController)>[('Nome do cliente',name),('CPF / documento',cpf),('Telefone',phone),('E-mail',email),('Data do evento (AAAA-MM-DD)',date),('Horário inicial',start),('Horário final',end),('Endereço do evento',address),('Itens (descrição | quantidade | valor unitário)',itemLines),('Taxa de entrega',deliveryFee),('Desconto',discount),('Condições adicionais',terms)])
+        for (final entry in <(String, TextEditingController)>[('Nome do cliente',name),('CPF / documento',cpf),('Telefone',phone),('E-mail',email),('Data do evento (AAAA-MM-DD)',date),('Horário inicial',start),('Horário final',end),('Rua / Avenida',street),('Número',number),('Complemento',complement),('Bairro',neighborhood),('Cidade',city),('Estado (UF)',state),('Ponto de referência',reference),('Itens (descrição | quantidade | valor unitário)',itemLines),('Taxa de entrega',deliveryFee),('Desconto',discount),('Condições adicionais',terms)])
           Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: entry.$2, inputFormatters: entry.$1 == 'Telefone' ? [BrazilPhoneInputFormatter()] : null, keyboardType: entry.$1 == 'Telefone' ? TextInputType.phone : TextInputType.text, maxLines: entry.$1=='Condições adicionais'||entry.$1.startsWith('Itens ')?4:1, decoration: InputDecoration(labelText: entry.$1, border: const OutlineInputBorder()))),
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(controller: zip, keyboardType: TextInputType.number, inputFormatters: [CepInputFormatter()], decoration: const InputDecoration(labelText: 'CEP', border: OutlineInputBorder()), onChanged: (value) async {
+          final digits = value.replaceAll(RegExp(r'\D'), '');
+          if (digits.length != 8) return;
+          try {
+            final result = await lookupBrazilCep(digits);
+            if (!dialogContext.mounted || result == null) return;
+            if (result['street']!.isNotEmpty) street.text = result['street']!;
+            if (result['neighborhood']!.isNotEmpty) neighborhood.text = result['neighborhood']!;
+            if (result['city']!.isNotEmpty) city.text = result['city']!;
+            if (result['state']!.isNotEmpty) state.text = result['state']!;
+          } catch (_) {}
+        })),
       ]))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
@@ -365,7 +404,7 @@ class _ContractsPageState extends State<ContractsPage> {
         final editedItems = <Map<String,dynamic>>[];
         for (final entry in itemLines.text.split('\n').asMap().entries) {final parts=entry.value.split('|').map((part)=>part.trim()).toList();if(parts.isEmpty||parts[0].isEmpty)continue;final previous=entry.key<existingItems.length?existingItems[entry.key]:<String,dynamic>{'product_id':'manual'};final quantity=(parts.length>1?num.tryParse(parts[1]):null)??1;final unitPrice=parseAmount(parts.length>2?parts[2]:'0');editedItems.add({...previous,'name':parts[0],'quantity':quantity,'unit_price':unitPrice,'subtotal':quantity*unitPrice});}
         final fee=parseAmount(deliveryFee.text);final discountValue=parseAmount(discount.text);final total=editedItems.fold<num>(0,(sum,item)=>sum+(item['subtotal'] as num? ?? 0))+fee-discountValue;
-        rental.addAll({'start_date':date.text.trim(),'end_date':date.text.trim(),'start_time':start.text.trim().isEmpty?null:start.text.trim(),'end_time':end.text.trim().isEmpty?null:end.text.trim(),'delivery_address':address.text.trim().isEmpty?null:address.text.trim(),'delivery_fee':fee,'discount':discountValue,'total_amount':total<0?0:total});
+        rental.addAll({'start_date':date.text.trim(),'end_date':date.text.trim(),'start_time':start.text.trim().isEmpty?null:start.text.trim(),'end_time':end.text.trim().isEmpty?null:end.text.trim(),'delivery_address':_formatContractAddress({'street':street.text,'number':number.text,'complement':complement.text,'neighborhood':neighborhood.text,'city':city.text,'state':state.text.toUpperCase(),'zip':zip.text,'reference':reference.text}).isEmpty?null:_formatContractAddress({'street':street.text,'number':number.text,'complement':complement.text,'neighborhood':neighborhood.text,'city':city.text,'state':state.text.toUpperCase(),'zip':zip.text,'reference':reference.text}),'delivery_fee':fee,'discount':discountValue,'total_amount':total<0?0:total});
         snapshot.addAll({'company':{'name':_companyName,..._companySettings},'customer':customer,'rental':rental,'items':editedItems,'terms':terms.text.trim()});
         final invalidate = ['sent','viewed','expired'].contains(_contractStatus(contract));
         final patch = <String,dynamic>{'contract_snapshot':snapshot};
@@ -375,7 +414,7 @@ class _ContractsPageState extends State<ContractsPage> {
         await _load();
       } on PostgrestException catch (e) {setState(() => _error=e.message);}
     }
-    for (final controller in [name,cpf,phone,email,date,start,end,address,terms,itemLines,deliveryFee,discount]) {controller.dispose();}
+    for (final controller in [name,cpf,phone,email,date,start,end,street,number,complement,neighborhood,city,state,zip,reference,terms,itemLines,deliveryFee,discount]) {controller.dispose();}
   }
 
   Future<void> _deleteContract(Map<String, dynamic> contract) async {
