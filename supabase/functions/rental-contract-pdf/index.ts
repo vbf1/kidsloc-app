@@ -116,7 +116,7 @@ async function buildPdf(c: ContractRow) {
 
   heading("2. IDENTIFICACAO DO LOCATARIO");
   field("Nome", customer.name ?? c.signer_name);
-  field("CPF / documento", customer.cpf ?? c.signer_document);
+  field(customer.cnpj ? "CNPJ" : "CPF", customer.cnpj ?? customer.cpf ?? c.signer_document);
   field("Telefone", customer.phone ?? c.signer_phone);
   field("RG", customer.rg);
   field("E-mail", customer.email);
