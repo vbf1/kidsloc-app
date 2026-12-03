@@ -8,6 +8,7 @@ import { SearchablePicker } from '../../../../components/searchable-picker';
 import { supabase } from '../../../../lib/supabase';
 import type { CustomerFormValues, CustomerRecord } from '../../../../lib/customers';
 import { useResponsivePageSize } from '../../../../lib/use-responsive-page-size';
+import { formatDateBR, formatPhoneDisplay } from '../../../../lib/formatting';
 
 type Company = { id: string; name: string; created_at: string };
 type CompanyCustomer = Pick<CustomerRecord, 'id' | 'company_id' | 'name' | 'phone' | 'email' | 'city_state' | 'created_at' | 'address' | 'notes' | 'cpf' | 'cnpj' | 'rg' | 'zip' | 'neighborhood'>;
