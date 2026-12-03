@@ -1,35 +1,27 @@
 export const contractClauses = [
   {
-    title: 'CLÁUSULA 1ª – DO OBJETO',
-    body: 'A LOCADORA disponibilizará ao LOCATÁRIO os brinquedos, equipamentos e serviços descritos neste contrato, para utilização no evento e durante o período aqui indicados. Os itens, quantidades e valores constam no quadro de itens e na identificação da locação.',
+    title: 'CLÁUSULA 1ª – DO OBJETO, DATA E LOCAL',
+    body: 'A LOCADORA aluga ao LOCATÁRIO os brinquedos, equipamentos e serviços identificados neste contrato, para utilização no evento, na data, horário e endereço informados. Qualquer alteração de data, horário ou local depende de comunicação prévia e confirmação da LOCADORA.',
   },
   {
-    title: 'CLÁUSULA 2ª – DA DATA E DO LOCAL DO EVENTO',
-    body: 'A locação observará a data, os horários e o endereço informados neste instrumento. Qualquer alteração de data, horário ou local deverá ser comunicada previamente à LOCADORA e dependerá de confirmação entre as partes.',
+    title: 'CLÁUSULA 2ª – DO VALOR E DO PAGAMENTO',
+    body: 'O valor total e os itens contratados estão discriminados neste instrumento. O sinal ou entrada, o saldo restante, os vencimentos e os meios de pagamento serão os informados no quadro financeiro da locação ou os que as partes confirmarem por escrito. A data será considerada reservada após o cumprimento da condição de confirmação previamente informada ao LOCATÁRIO. Qualquer valor pago deverá ser registrado e abatido do total devido.',
   },
   {
-    title: 'CLÁUSULA 3ª – DO VALOR E DA FORMA DE PAGAMENTO',
-    body: 'O valor total e a composição do preço estão discriminados neste contrato. Eventual sinal, entrada, saldo, vencimentos e meios de pagamento deverão corresponder aos valores registrados na locação ou ao que as partes ajustarem por escrito. A reserva da data será considerada confirmada conforme a condição de pagamento previamente acordada entre as partes.',
+    title: 'CLÁUSULA 3ª – DA ENTREGA, INSTALAÇÃO E SEGURANÇA',
+    body: 'A LOCADORA realizará a entrega, montagem, orientação de uso e retirada dos equipamentos quando esses serviços estiverem incluídos na contratação. O LOCATÁRIO deverá disponibilizar espaço adequado e seguro, informar previamente restrições de acesso e seguir as orientações recebidas. Os equipamentos deverão ser utilizados conforme sua finalidade e capacidade, sem alterações ou deslocamentos não autorizados. As crianças deverão permanecer sob supervisão de adulto responsável. A presença de monitor da LOCADORA somente estará incluída quando expressamente indicada nos itens ou serviços contratados; esse serviço não substitui a responsabilidade dos pais ou responsáveis legais pela supervisão das crianças.',
   },
   {
-    title: 'CLÁUSULA 4ª – DA ENTREGA, MONTAGEM E UTILIZAÇÃO',
-    body: 'A LOCADORA realizará a entrega, montagem e retirada dos equipamentos quando esses serviços fizerem parte da locação, observando os horários combinados. O LOCATÁRIO deverá disponibilizar espaço adequado, nivelado e seguro para a instalação e informar previamente restrições de acesso, escadas, cobertura, tomadas ou outras condições relevantes. Os equipamentos deverão ser utilizados conforme as orientações de segurança fornecidas pela LOCADORA. Equipamentos que exijam operação específica deverão ser manuseados somente por pessoa orientada e autorizada, e brinquedos deverão contar com supervisão adequada de um adulto responsável.',
+    title: 'CLÁUSULA 4ª – DAS RESPONSABILIDADES E DOS DANOS',
+    body: 'A LOCADORA deverá entregar os equipamentos em condições adequadas de uso, realizar a instalação contratada e orientar sobre sua utilização segura. O LOCATÁRIO deverá zelar pelos bens durante a locação e comunicar imediatamente falhas, acidentes ou danos. Danos materiais comprovadamente causados por uso inadequado ou por descumprimento das orientações poderão ser cobrados pelo prejuízo efetivo demonstrado. Não serão imputados ao LOCATÁRIO defeitos preexistentes, falhas de manutenção ou desgaste natural. Cada parte responderá pelos danos que causar, conforme a legislação aplicável.',
   },
   {
-    title: 'CLÁUSULA 5ª – DAS RESPONSABILIDADES DAS PARTES',
-    body: 'A LOCADORA deverá disponibilizar os itens em condições adequadas de uso e prestar as orientações necessárias à utilização segura. O LOCATÁRIO compromete-se a zelar pelos equipamentos e comunicar imediatamente qualquer falha, acidente ou dano. Danos decorrentes de uso inadequado ou do descumprimento comprovado das orientações poderão ser apurados e cobrados mediante demonstração dos prejuízos efetivamente causados, respeitada a legislação aplicável. Não será atribuída ao LOCATÁRIO responsabilidade por desgaste natural ou defeito não causado por sua conduta.',
+    title: 'CLÁUSULA 5ª – DO CANCELAMENTO E DA REMARCAÇÃO',
+    body: 'O pedido de cancelamento ou remarcação deverá ser comunicado à outra parte assim que possível. A remarcação dependerá de disponibilidade de agenda e confirmação da LOCADORA. Em caso de cancelamento, eventual devolução ou retenção de valores observará a antecedência do pedido, os serviços efetivamente prestados, os custos comprovados e os direitos assegurados ao consumidor por lei, inclusive o direito de arrependimento quando aplicável. Nenhuma disposição deste contrato afasta direitos previstos na legislação.',
   },
   {
-    title: 'CLÁUSULA 6ª – DO CANCELAMENTO E DA ALTERAÇÃO DA DATA',
-    body: 'Pedidos de cancelamento ou alteração deverão ser comunicados à LOCADORA assim que possível. As partes buscarão uma solução de comum acordo, considerando a antecedência do aviso, os custos efetivamente realizados e a possibilidade de remarcação. Eventual retenção ou devolução de valores deverá respeitar a legislação aplicável e os direitos do consumidor.',
-  },
-  {
-    title: 'CLÁUSULA 7ª – DAS DISPOSIÇÕES GERAIS',
-    body: 'Qualquer alteração das condições deste contrato deverá ser acordada entre as partes, preferencialmente por escrito. Este instrumento registra as condições da locação e, juntamente com os dados e itens nele descritos, passa a produzir efeitos após a aceitação das partes.',
-  },
-  {
-    title: 'CLÁUSULA 8ª – DA ASSINATURA',
-    body: 'As partes poderão assinar este instrumento de forma física ou eletrônica, desde que seja possível identificar os signatários e preservar a integridade do documento. Cada parte deverá ter acesso a uma cópia do contrato assinado.',
+    title: 'CLÁUSULA 6ª – DAS CONDIÇÕES FINAIS E DA ASSINATURA',
+    body: 'As condições específicas da locação são as descritas neste contrato e em eventuais condições adicionais aceitas pelas partes. Qualquer alteração deverá ser registrada por escrito. A assinatura física ou eletrônica representa a aceitação das condições aqui descritas, preservada a identificação dos signatários e a integridade do documento. Cada parte terá acesso a uma cópia do contrato assinado.',
   },
 ] as const;
 
