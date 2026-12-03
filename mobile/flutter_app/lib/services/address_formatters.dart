@@ -38,7 +38,9 @@ Future<Map<String, String>?> lookupBrazilCep(String value) async {
   final cep = value.replaceAll(RegExp(r'\D'), '');
   if (cep.length != 8) return null;
   final response = await Dio().get('https://brasilapi.com.br/api/cep/v1/$cep',
-      options: Options(headers: {'Accept': 'application/json'}, receiveTimeout: const Duration(seconds: 12)));
+      options: Options(headers: {'Accept': 'application/json'}, receiveTimeout: const Duration(seconds: 12), validateStatus: (status) => status != null && status < 500));
+  if (response.statusCode == 400 || response.statusCode == 404) return null;
+  if (response.statusCode == null || response.statusCode! >= 500) throw Exception('CEP lookup failed');
   final data = Map<String, dynamic>.from(response.data as Map);
   return {
     'street': (data['street'] ?? '').toString(),
