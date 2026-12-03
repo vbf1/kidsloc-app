@@ -35,7 +35,7 @@ export function isValidCpf(value: string): boolean {
 }
 export function isValidCnpj(value: string): boolean {
   const cnpj = onlyDigits(value);
-  if (cnpj.length !== 14 || /^(\d)\\1{13}$/.test(cnpj)) return false;
+  if (cnpj.length !== 14 || /^(\d)\1{13}$/.test(cnpj)) return false;
   const digit = (base: string, weights: number[]) => {
     const total = [...base].reduce((sum, char, index) => sum + Number(char) * weights[index], 0);
     const remainder = total % 11;
