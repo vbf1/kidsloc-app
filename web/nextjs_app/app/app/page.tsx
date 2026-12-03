@@ -5,7 +5,7 @@ import { useCompanyRealtimeRefresh } from '../../lib/use-company-realtime';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { formatDateBR } from '../../../lib/formatting';
+import { formatDateBR } from '../../lib/formatting';
 import { AppShell } from '../../components/app-shell';
 import { getWorkspaceCompanyName } from '../../lib/workspace';
 import { supabase } from '../../lib/supabase';
