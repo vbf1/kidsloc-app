@@ -101,7 +101,7 @@ async function buildPdf(c: ContractRow) {
   page.drawRectangle({ x: 0, y: 829, width: 595.28, height: 12, color: purple });
   if (typeof company.logo_path === 'string' && company.logo_path.startsWith(c.company_id + '/')) {
     const storageClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data: logoFile, error: logoError } = await storageClient.storage.from('rental-contracts').download(company.logo_path);
+    const { data: logoFile, error: logoError } = await storageClient.storage.from('company-branding').download(company.logo_path);
     if (!logoError && logoFile) { const bytes = new Uint8Array(await logoFile.arrayBuffer()); const image = company.logo_path.toLowerCase().endsWith('.png') ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes); const dims = image.scale(Math.min(150 / image.width, 76 / image.height)); page.drawImage(image, { x: margin, y: 748, width: dims.width, height: dims.height }); y = 738 - dims.height; }
   }
   write(company.name ?? "Contrato de locacao", { bold: true, size: 10, color: purple });
