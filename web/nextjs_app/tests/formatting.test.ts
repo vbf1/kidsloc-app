@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateBR, formatDateTimeBR, formatPhoneDisplay, formatPhoneInput } from '../lib/formatting';
+import { formatCpfInput, onlyCpfDigits, formatDateBR, formatDateTimeBR, formatPhoneDisplay, formatPhoneInput } from '../lib/formatting';
 import { formatCepInput, onlyCepDigits } from '../lib/cep';
 
 describe('Brazilian formatting', () => {
@@ -26,7 +26,7 @@ describe('Brazilian formatting', () => {
     expect(onlyCepDigits('30.110-100')).toBe('30110100');
   });
 
-  it('formats date and time values for display', () => {
+  it('formats Brazilian CPF values progressively and strips punctuation for storage', () => {\n    expect(formatCpfInput('12345678901')).toBe('123.456.789-01');\n    expect(formatCpfInput('123.456.789-01')).toBe('123.456.789-01');\n    expect(onlyCpfDigits('123.456.789-01')).toBe('12345678901');\n  });\n\n  it('formats date and time values for display', () => {
     expect(formatDateTimeBR('invalid')).toBe('—');
     expect(formatDateTimeBR(null)).toBe('—');
   });
