@@ -1,4 +1,5 @@
 'use client';
+import { AppSelect } from '../../../components/ui/app-select';
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -165,9 +166,9 @@ export default function SettingsPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-sky-50 text-xl">🌐</span><div><h2 className="font-bold text-slate-900">Idioma</h2><p className="mt-1 text-sm text-slate-500">Escolha o idioma de todo o aplicativo. A preferência será salva na sua conta.</p></div></div>
           <label className="mt-5 block max-w-md text-sm font-semibold text-slate-700">Idioma do aplicativo
-            <select value={language} disabled={languageSaving} onChange={event=>void saveLanguage(normalizeLanguage(event.target.value))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-base disabled:opacity-60">
+            <AppSelect value={language} disabled={languageSaving} onChange={event=>void saveLanguage(normalizeLanguage(event.target.value))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-base disabled:opacity-60">
               {LANGUAGE_OPTIONS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
+            </AppSelect>
           </label>
           {languageSaving && <p className="mt-2 text-xs text-slate-500">Salvando idioma...</p>}
         </section>
@@ -199,14 +200,14 @@ export default function SettingsPage() {
           </label>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-semibold text-slate-700">Antecedência
-              <select value={reminderDays} disabled={!canManage || !reminderEnabled} onChange={event=>setReminderDays(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-base disabled:opacity-50">
+              <AppSelect value={reminderDays} disabled={!canManage || !reminderEnabled} onChange={event=>setReminderDays(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-base disabled:opacity-50">
                 {Array.from({length:30},(_,i)=>i+1).map(day=><option key={day} value={day}>{day} {day===1?'dia':'dias'} antes</option>)}
-              </select>
+              </AppSelect>
             </label>
             <label className="block text-sm font-semibold text-slate-700">Avisos por dia
-              <select value={reminderFrequency} disabled={!canManage || !reminderEnabled} onChange={event=>setReminderFrequency(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-base disabled:opacity-50">
+              <AppSelect value={reminderFrequency} disabled={!canManage || !reminderEnabled} onChange={event=>setReminderFrequency(Number(event.target.value))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-base disabled:opacity-50">
                 {[1,2,3,4].map(count=><option key={count} value={count}>{count} {count===1?'aviso':'avisos'} por dia</option>)}
-              </select>
+              </AppSelect>
             </label>
           </div>
           <p className="mt-3 text-xs leading-5 text-slate-500">Os avisos são enviados em horários programados (horário de Brasília), apenas para locações confirmadas ou em andamento. A ativação não altera os dados das locações.</p>
