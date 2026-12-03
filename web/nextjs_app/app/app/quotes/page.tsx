@@ -208,11 +208,20 @@ export default function QuotesPage() {
       const customer=customers.find(c=>c.id===customerId);
       const selectedItems=items.map(item=>{const product=products.find(p=>p.id===item.product_id);return {product_id:item.product_id,name:product?.name??'Item',description:product?.name??'Item',quantity:item.quantity,unit_price:item.unit_price,subtotal:item.quantity*item.unit_price};});
       const snapshot:QuoteSnapshot={company:{name:companyName,logo_url:companyLogoUrl,logo_path:companySettings.logo_path??'',instagram:companySettings.instagram??'',tagline:companySettings.tagline??'Locação de brinquedos para festas e eventos',phone:companySettings.phone??'',email:companySettings.email??'',address:companySettings.address??''},customer:{name:customer?.name??'',phone:customer?.phone??'',email:customer?.email??'',document:customer?.cpf??'',address:customer?.address??''},event:{date:eventDate, name:'',local:address,start_time:startTime,end_time:endTime,delivery_method:deliveryMethod},document:{title:'ORÇAMENTO COMERCIAL',subtitle:'Proposta de locação',description:'Apresentamos nossa proposta de locação para tornar seu evento ainda mais especial.',inclusions:'Todo o material necessário\nEquipe de atendimento',closing:'Agradecemos pela oportunidade! Será um prazer fazer parte do seu evento.'},items:selectedItems,pricing:{delivery_fee:Number(deliveryFee)||0,discount:Number(discount)||0,subtotal,total},notes};
-      if(createdQuoteId) {
+      if (!createdQuoteId || typeof createdQuoteId !== 'string') {
+        setError('O orçamento foi registrado, mas o sistema não confirmou seu identificador. Atualize a lista antes de tentar novamente.');
+        setShowForm(false);
+        await load();
+      } else {
         const {error:snapshotError}=await supabase.from('rental_quotes').update({quote_snapshot:snapshot}).eq('id',createdQuoteId).eq('company_id',companyId);
-        if(snapshotError) setError('Orçamento criado, mas não foi possível salvar o modelo do documento: '+snapshotError.message);
+        setShowForm(false); setCustomerId('');setItems([]);setAddress('');setNotes('');
+        if(snapshotError) {
+          setError('Orçamento criado, mas o documento não foi finalizado. Abra o orçamento e tente salvá-lo novamente: '+snapshotError.message);
+        } else {
+          setNotice('Orçamento criado e documento salvo com sucesso.');
+        }
+        await load();
       }
-      setNotice('Orçamento criado com sucesso.'); setShowForm(false); setCustomerId('');setItems([]);setAddress('');setNotes('');await load();
     }
     setBusy(false);
   }
