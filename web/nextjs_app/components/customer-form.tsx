@@ -56,13 +56,25 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         <h2 className="text-lg font-bold text-gray-900">{initialValues.name ? 'Editar cliente' : 'Novo cliente'}</h2>
         <p className="mt-1 text-sm text-gray-500">Preencha os dados do cliente. Somente o nome é obrigatório.</p>
       </div>
-      <label className={labelClass}>
-        Tipo de pessoa
-        <select value={documentType} onChange={(event) => requestDocumentTypeChange(event.target.value as 'cpf' | 'cnpj')} className={inputClass} disabled={saving}>
-          <option value="cpf">Pessoa física — CPF</option>
-          <option value="cnpj">Pessoa jurídica — CNPJ</option>
-        </select>
-      </label>
+      <fieldset className="space-y-2" disabled={saving}>
+        <legend className={labelClass}>Tipo de pessoa</legend>
+        <div role="group" aria-label="Tipo de pessoa" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button type="button" aria-pressed={documentType === 'cpf'} onClick={() => requestDocumentTypeChange('cpf')}
+            className={`flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#8054d8] focus:ring-offset-2 ${documentType === 'cpf' ? 'border-[#8054d8] bg-purple-50 text-[#6840bd]' : 'border-gray-200 bg-white text-gray-700 hover:border-purple-200 hover:bg-purple-50/50'}`}>
+            <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${documentType === 'cpf' ? 'border-[#8054d8]' : 'border-gray-300'}`}>
+              {documentType === 'cpf' && <span className="h-2.5 w-2.5 rounded-full bg-[#8054d8]" />}
+            </span>
+            <span><span className="block">Pessoa física</span><span className="mt-0.5 block text-xs font-normal opacity-75">CPF</span></span>
+          </button>
+          <button type="button" aria-pressed={documentType === 'cnpj'} onClick={() => requestDocumentTypeChange('cnpj')}
+            className={`flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#8054d8] focus:ring-offset-2 ${documentType === 'cnpj' ? 'border-[#8054d8] bg-purple-50 text-[#6840bd]' : 'border-gray-200 bg-white text-gray-700 hover:border-purple-200 hover:bg-purple-50/50'}`}>
+            <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${documentType === 'cnpj' ? 'border-[#8054d8]' : 'border-gray-300'}`}>
+              {documentType === 'cnpj' && <span className="h-2.5 w-2.5 rounded-full bg-[#8054d8]" />}
+            </span>
+            <span><span className="block">Pessoa jurídica</span><span className="mt-0.5 block text-xs font-normal opacity-75">CNPJ</span></span>
+          </button>
+        </div>
+      </fieldset>
       <section aria-labelledby="customer-personal-heading">
         <h3 id="customer-personal-heading" className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6840bd]">Dados pessoais</h3>
         <div className="grid gap-4 sm:grid-cols-2">
