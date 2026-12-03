@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { formatDateBR, formatDateTimeBR, formatPhoneDisplay, formatPhoneInput } from '../lib/formatting';
+
+describe('Brazilian formatting', () => {
+  it('formats mobile and landline phone numbers while typing', () => {
+    expect(formatPhoneInput('31999998888')).toBe('(31) 99999-8888');
+    expect(formatPhoneInput('3133334444')).toBe('(31) 3333-4444');
+    expect(formatPhoneInput('+55 31 99999-8888')).toBe('(31) 99999-8888');
+  });
+
+  it('formats stored phone numbers for display', () => {
+    expect(formatPhoneDisplay('31999998888')).toBe('(31) 99999-8888');
+    expect(formatPhoneDisplay(null)).toBe('Não informado');
+  });
+
+  it('formats ISO calendar dates without timezone shifts', () => {
+    expect(formatDateBR('2026-12-03')).toBe('03/12/2026');
+    expect(formatDateBR('2026-12-03T00:00:00.000Z')).toBe('03/12/2026');
+    expect(formatDateBR('invalid')).toBe('—');
+  });
+
+  it('formats date and time values for display', () => {
+    expect(formatDateTimeBR('invalid')).toBe('—');
+    expect(formatDateTimeBR(null)).toBe('—');
+  });
+});
