@@ -40,7 +40,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
     setPendingDocumentType(null);
   }
   async function lookupCustomerCep(value: string) {
-    const digits = value.replace(/\\D/g, '');
+    const digits = value.replace(/\D/g, '');
     if (digits.length !== 8) return;
     setCepLoading(true); setCepMessage('');
     try {
@@ -83,7 +83,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         name: data.razao_social?.trim() || current.name,
         phone: phone ? formatPhoneInput(phone) : current.phone,
         email: data.email?.trim() || current.email,
-        zip: data.cep?.replace(/\\D/g, '') || current.zip,
+        zip: data.cep?.replace(/\D/g, '') || current.zip,
         address: data.logradouro?.trim() || current.address,
         neighborhood: data.bairro?.trim() || current.neighborhood,
         city_state: [data.municipio, data.uf].filter(Boolean).join('/').trim() || current.city_state,
@@ -180,7 +180,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={labelClass}>CEP
             <input inputMode="numeric" maxLength={9} className={inputClass} value={formatCepInput(values.zip)}
-              onChange={event => { const zip = formatCepInput(event.target.value); updateField('zip', zip); if (zip.replace(/\\D/g, '').length === 8) void lookupCustomerCep(zip); }}
+              onChange={event => { const zip = formatCepInput(event.target.value); updateField('zip', zip); if (zip.replace(/\D/g, '').length === 8) void lookupCustomerCep(zip); }}
               placeholder="00000-000" disabled={saving || cepLoading} />
             {cepLoading && <span className="mt-1 block text-xs text-gray-500">Buscando endereço...</span>}
             {cepMessage && <span role="status" className="mt-1 block text-xs text-gray-500">{cepMessage}</span>}
