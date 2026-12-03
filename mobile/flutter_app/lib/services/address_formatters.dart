@@ -1,0 +1,49 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+
+String onlyPhoneDigits(String value) => value.replaceAll(RegExp(r'\\D'), '').replaceFirst(RegExp(r'^55(?=\\d{10,11}$)'), '');
+
+String formatBrazilPhone(String value) {
+  final digits = onlyPhoneDigits(value);
+  if (digits.isEmpty) return '';
+  if (digits.length <= 2) return '($digits';
+  final ddd = digits.substring(0, 2);
+  final number = digits.substring(2);
+  if (digits.length <= 10) {
+    if (number.length <= 4) return '($ddd) $number';
+    return '($ddd) ${number.substring(0, 4)}-${number.substring(4)}';
+  }
+  if (number.length <= 5) return '($ddd) $number';
+  return '($ddd) ${number.substring(0, 5)}-${number.substring(5)}';
+}
+
+class BrazilPhoneInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final formatted = formatBrazilPhone(newValue.text);
+    return TextEditingValue(text: formatted, selection: TextSelection.collapsed(offset: formatted.length));
+  }
+}
+
+class CepInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\\D'), '');
+    final value = digits.length > 5 ? '${digits.substring(0, 5)}-${digits.substring(5, digits.length > 8 ? 8 : digits.length)}' : digits;
+    return TextEditingValue(text: value, selection: TextSelection.collapsed(offset: value.length));
+  }
+}
+
+Future<Map<String, String>?> lookupBrazilCep(String value) async {
+  final cep = value.replaceAll(RegExp(r'\\D'), '');
+  if (cep.length != 8) return null;
+  final response = await Dio().get('https://brasilapi.com.br/api/cep/v1/$cep',
+      options: Options(headers: {'Accept': 'application/json'}, receiveTimeout: const Duration(seconds: 12)));
+  final data = Map<String, dynamic>.from(response.data as Map);
+  return {
+    'street': (data['street'] ?? '').toString(),
+    'neighborhood': (data['neighborhood'] ?? '').toString(),
+    'city': (data['city'] ?? '').toString(),
+    'state': (data['state'] ?? '').toString().toUpperCase(),
+  };
+}
