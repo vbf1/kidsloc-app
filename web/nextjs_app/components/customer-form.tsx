@@ -13,9 +13,20 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
   const [values, setValues] = useState<CustomerFormValues>({ ...initialValues });
   const [fieldErrors, setFieldErrors] = useState<CustomerFieldErrors>({});
   const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>(initialValues.cnpj ? 'cnpj' : 'cpf');
+  const [pendingDocumentType, setPendingDocumentType] = useState<'cpf' | 'cnpj' | null>(null);
   function updateField(field: keyof CustomerFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  }
+  function requestDocumentTypeChange(next: 'cpf' | 'cnpj') {
+    if (next !== documentType) setPendingDocumentType(next);
+  }
+  function confirmDocumentTypeChange() {
+    if (!pendingDocumentType || saving) return;
+    setDocumentType(pendingDocumentType);
+    setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' }));
+    setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined }));
+    setPendingDocumentType(null);
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +50,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
     );
   }
   return (
+    <>
     <form noValidate onSubmit={submit} className="space-y-5">
       <div>
         <h2 className="text-lg font-bold text-gray-900">{initialValues.name ? 'Editar cliente' : 'Novo cliente'}</h2>
@@ -46,7 +58,7 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       </div>
       <label className={labelClass}>
         Tipo de pessoa
-        <select value={documentType} onChange={(event) => { const next = event.target.value as 'cpf' | 'cnpj'; setDocumentType(next); setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' })); setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined })); }} className={inputClass} disabled={saving}>
+        <select value={documentType} onChange={(event) => requestDocumentTypeChange(event.target.value as 'cpf' | 'cnpj')} className={inputClass} disabled={saving}>
           <option value="cpf">Pessoa física — CPF</option>
           <option value="cnpj">Pessoa jurídica — CNPJ</option>
         </select>
@@ -86,5 +98,27 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
         <button type="submit" disabled={saving} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#6e43c4] disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar cliente'}</button>
       </div>
     </form>
+    {pendingDocumentType && (
+      <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
+        onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setPendingDocumentType(null); }}>
+        <section role="alertdialog" aria-modal="true" aria-labelledby="change-person-type-title"
+          aria-describedby="change-person-type-description"
+          className="w-full max-w-md rounded-2xl border border-purple-100 bg-white p-6 shadow-2xl sm:p-7">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-purple-100 text-xl font-bold text-[#6840bd]" aria-hidden="true">?</div>
+          <h2 id="change-person-type-title" className="text-xl font-bold tracking-tight text-gray-900">Alterar tipo de pessoa?</h2>
+          <p id="change-person-type-description" className="mt-2 text-sm leading-6 text-gray-600">
+            Ao mudar para <strong className="font-semibold text-gray-900">{pendingDocumentType === 'cnpj' ? 'Pessoa jurídica (CNPJ)' : 'Pessoa física (CPF)'}</strong>,
+            os documentos preenchidos atualmente (CPF, CNPJ e RG) serão apagados. O nome informado será mantido; confira se ele corresponde a {pendingDocumentType === 'cnpj' ? 'razão social' : 'nome completo'}.
+          </p>
+          <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <button type="button" disabled={saving} onClick={() => setPendingDocumentType(null)}
+              className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60">Cancelar</button>
+            <button type="button" disabled={saving} onClick={confirmDocumentTypeChange}
+              className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6e43c4] disabled:cursor-not-allowed disabled:opacity-60">Confirmar alteração</button>
+          </div>
+        </section>
+      </div>
+    )}
+    </>
   );
 }
