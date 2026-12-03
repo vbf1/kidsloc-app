@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'services/company_realtime.dart';
+import 'services/address_formatters.dart';
 
 class RentalCreatePage extends StatefulWidget {
   const RentalCreatePage({super.key, required this.companyId, this.rentalId});
@@ -38,6 +39,9 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
   String? _productId;
   String _status = 'pending';
   String _delivery = 'delivery';
+  String _lastCepLookup = '';
+  bool _cepLookupLoading = false;
+  String? _cepLookupMessage;
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now();
   List<Map<String, dynamic>> _customers = [];
@@ -319,6 +323,32 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
     _state.text = parsed['state'] ?? '';
     _postalCode.text = parsed['postal_code'] ?? '';
     _reference.text = parsed['reference'] ?? '';
+  }
+
+  Future<void> _lookupDeliveryCep(String value) async {
+    final digits = value.replaceAll(RegExp(r'\\D'), '');
+    if (digits.length != 8 || digits == _lastCepLookup) return;
+    _lastCepLookup = digits;
+    if (mounted) setState(() { _cepLookupLoading = true; _cepLookupMessage = null; });
+    try {
+      final result = await lookupBrazilCep(digits);
+      if (!mounted) return;
+      if (result == null) {
+        setState(() => _cepLookupMessage = 'CEP não encontrado. Confira ou preencha manualmente.');
+      } else {
+        setState(() {
+          if (result['street']!.isNotEmpty) _street.text = result['street']!;
+          if (result['neighborhood']!.isNotEmpty) _neighborhood.text = result['neighborhood']!;
+          if (result['city']!.isNotEmpty) _city.text = result['city']!;
+          if (result['state']!.isNotEmpty) _state.text = result['state']!;
+          _cepLookupMessage = 'Endereço localizado. Informe o número e confira os campos.';
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _cepLookupMessage = 'Consulta indisponível. Preencha o endereço manualmente.');
+    } finally {
+      if (mounted) setState(() => _cepLookupLoading = false);
+    }
   }
 
   String _composeAddress() {
@@ -697,8 +727,9 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
                 Row(children: [
                   Expanded(child: TextFormField(controller: _number, decoration: const InputDecoration(labelText: 'Número'))),
                   const SizedBox(width: 12),
-                  Expanded(child: TextFormField(controller: _postalCode, decoration: const InputDecoration(labelText: 'CEP'), keyboardType: TextInputType.number)),
+                  Expanded(child: TextFormField(controller: _postalCode, decoration: InputDecoration(labelText: 'CEP', suffixIcon: _cepLookupLoading ? const Padding(padding: EdgeInsets.all(12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))) : null), keyboardType: TextInputType.number, inputFormatters: [CepInputFormatter()], onChanged: _lookupDeliveryCep)),
                 ]),
+                if (_cepLookupMessage != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_cepLookupMessage!, style: Theme.of(context).textTheme.bodySmall)),
                 TextFormField(controller: _neighborhood, decoration: const InputDecoration(labelText: 'Bairro')),
                 Row(children: [
                   Expanded(flex: 3, child: TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'Cidade'))),
