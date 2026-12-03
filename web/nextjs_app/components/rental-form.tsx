@@ -10,6 +10,7 @@ import {
   type RentalAddressParts, type RentalCustomer, type RentalFieldErrors, type RentalFormValues,
   type RentalMember, type RentalProduct,
 } from '../lib/rentals';
+import { formatCepInput, lookupCep } from '../lib/cep';
 
 type RentalFormProps = {
   initialValues?: RentalFormValues;
@@ -58,8 +59,23 @@ export function RentalForm({
   const [pricingMode, setPricingMode] = useState<'individual' | 'combo'>(() => initialValues.items.length > 0 && initialValues.items.every((item) => parseRentalPrice(item.unit_price) === 0) ? 'combo' : 'individual');
   const [fieldErrors, setFieldErrors] = useState<RentalFieldErrors>({});
   const [addressParts, setAddressParts] = useState<RentalAddressParts>(() => parseRentalAddress(initialValues.delivery_address));
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepMessage, setCepMessage] = useState('');
   const [productToAdd, setProductToAdd] = useState('');
   const availableProducts = useMemo(() => products.filter((product) => !values.items.some((item) => item.product_id === product.id)), [products, values.items]);
+  async function lookupDeliveryCep(value: string) {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length !== 8) return;
+    setCepLoading(true); setCepMessage('');
+    try {
+      const result = await lookupCep(digits);
+      if (!result) { setCepMessage('CEP não encontrado. Confira ou preencha manualmente.'); return; }
+      setAddressParts(current => ({ ...current, street: result.street || current.street, neighborhood: result.neighborhood || current.neighborhood, city: result.city || current.city, state: result.state || current.state }));
+      setCepMessage('Endereço localizado. Informe o número e confira os demais campos.');
+    } catch {
+      setCepMessage('Consulta indisponível no momento. Preencha o endereço manualmente.');
+    } finally { setCepLoading(false); }
+  }
   function updateAddressPart(field: keyof RentalAddressParts, value: string) {
     setAddressParts((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, delivery_address: undefined }));
@@ -234,7 +250,9 @@ export function RentalForm({
               <input maxLength={2} value={addressParts.state} onChange={(event) => updateAddressPart('state', event.target.value.toUpperCase())} className={inputClass} placeholder="MG" disabled={saving} />
             </label>
             <label className={labelClass}>CEP
-              <input maxLength={9} value={addressParts.postal_code} onChange={(event) => updateAddressPart('postal_code', event.target.value)} className={inputClass} placeholder="00000-000" disabled={saving} />
+              <input maxLength={9} inputMode="numeric" value={formatCepInput(addressParts.postal_code)} onChange={(event) => { const cep = formatCepInput(event.target.value); updateAddressPart('postal_code', cep); if (cep.replace(/\D/g, '').length === 8) void lookupDeliveryCep(cep); }} className={inputClass} placeholder="00000-000" disabled={saving || cepLoading} />
+              {cepLoading && <span className="mt-1 block text-xs font-normal text-gray-500">Buscando endereço...</span>}
+              {cepMessage && <span role="status" className="mt-1 block text-xs font-normal text-gray-500">{cepMessage}</span>}
             </label>
             <label className={labelClass}>Complemento
               <input maxLength={100} value={addressParts.complement} onChange={(event) => updateAddressPart('complement', event.target.value)} className={inputClass} placeholder="Casa, bloco, apartamento..." disabled={saving} />
