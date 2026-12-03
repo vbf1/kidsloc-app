@@ -12,6 +12,7 @@ const labelClass = 'block text-sm font-medium text-gray-700';
 export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, onCancel, onSubmit }: CustomerFormProps) {
   const [values, setValues] = useState<CustomerFormValues>({ ...initialValues });
   const [fieldErrors, setFieldErrors] = useState<CustomerFieldErrors>({});
+  const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>(initialValues.cnpj ? 'cnpj' : 'cpf');
   function updateField(field: keyof CustomerFormValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
@@ -46,11 +47,18 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
       <section aria-labelledby="customer-personal-heading">
         <h3 id="customer-personal-heading" className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6840bd]">Dados pessoais</h3>
         <div className="grid gap-4 sm:grid-cols-2">
-          {field('name', 'Nome completo', 'Nome do cliente', { required: true, maxLength: 160 })}
+          {field('name', documentType === 'cnpj' ? 'Razão social' : 'Nome completo', documentType === 'cnpj' ? 'Razão social da empresa' : 'Nome do cliente', { required: true, maxLength: 160 })}
           {field('phone', 'Telefone / WhatsApp', '(31) 99999-9999', { maxLength: 30 })}
           {field('email', 'E-mail', 'cliente@exemplo.com', { type: 'email', maxLength: 254 })}
-          {field('cpf', 'CPF', '000.000.000-00', { maxLength: 20 })}
-          {field('rg', 'RG', 'Documento de identidade', { maxLength: 30 })}
+          <label className={labelClass}>Tipo de pessoa
+            <select value={documentType} onChange={(event) => { const next = event.target.value as 'cpf' | 'cnpj'; setDocumentType(next); setValues((current) => ({ ...current, cpf: '', cnpj: '', rg: '' })); setFieldErrors((current) => ({ ...current, cpf: undefined, cnpj: undefined, rg: undefined })); }} className={inputClass} disabled={saving}>
+              <option value="cpf">Pessoa física — CPF</option>
+              <option value="cnpj">Pessoa jurídica — CNPJ</option>
+            </select>
+          </label>
+          {documentType === 'cpf'
+            ? <>{field('cpf', 'CPF', '000.000.000-00', { maxLength: 14 })}{field('rg', 'RG', 'Documento de identidade', { maxLength: 30 })}</>
+            : field('cnpj', 'CNPJ', '00.000.000/0000-00', { maxLength: 18 })}
         </div>
       </section>
       <section aria-labelledby="customer-address-heading">
