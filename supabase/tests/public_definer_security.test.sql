@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.get_public_rental_contract(text)'::regprocedure), 'public contract lookup uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sign_public_rental_contract(text,text,text,text,text,text,text)'::regprocedure), 'public contract signing uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sync_rental_financial_income()'::regprocedure), 'rental financial trigger uses an empty search_path');
@@ -34,6 +34,9 @@ select ok(has_function_privilege('authenticated','public.send_public_rental_cont
 select ok(has_function_privilege('authenticated','public.update_rental_contract_snapshot(uuid,jsonb,boolean)','EXECUTE') and not has_function_privilege('anon','public.update_rental_contract_snapshot(uuid,jsonb,boolean)','EXECUTE'), 'only authenticated users can update contract snapshots');
 select ok(not has_table_privilege('authenticated','public.rental_contracts','UPDATE'), 'authenticated users cannot directly update contract records');
 select ok(not has_function_privilege('anon','public.sign_company_rental_contract(uuid,text,text,text,text,text)','EXECUTE'), 'anonymous users cannot call the company signature RPC');
+
+select ok((select position('token_expires_at>now()' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'public contract lookup enforces token expiry for signed and unsigned contracts');
+select ok((select position('status in (''sent'',''viewed'',''signed'')' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'public contract lookup returns signed contracts only while the token is valid');
 
 select * from finish();
 rollback;
