@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(22);
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.get_public_rental_contract(text)'::regprocedure), 'public contract lookup uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sign_public_rental_contract(text,text,text,text,text,text,text)'::regprocedure), 'public contract signing uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sync_rental_financial_income()'::regprocedure), 'rental financial trigger uses an empty search_path');
@@ -18,6 +18,14 @@ select ok((select position('status <> ''signed''' in qual)>0 and position('owner
 select ok((select position('status <> ''signed''' in with_check)>0 and position('owner_signed_at IS NULL' in with_check)>0 from pg_policies where schemaname='storage' and tablename='objects' and policyname='rental_contracts_storage_update'), 'direct updates cannot move files into finalized contract paths');
 select ok((select position('status <> ''signed''' in qual)>0 and position('owner_signed_at IS NULL' in qual)>0 from pg_policies where schemaname='storage' and tablename='objects' and policyname='rental_contracts_storage_delete'), 'signed contract PDFs cannot be deleted directly');
 select ok((select public is false from storage.buckets where id='rental-contracts'), 'rental contract storage bucket remains private');
+
+
+select ok(public.is_valid_contract_signature_svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12.0 10.0 L 30.0 40.0" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'), 'valid signature strokes are accepted');
+select ok(not public.is_valid_contract_signature_svg('<svg><script>alert(1)</script></svg>'), 'script-bearing or malformed SVG signatures are rejected');
+select ok(not public.is_valid_contract_signature_svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12 10 L 601 40" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'), 'signature coordinates outside the drawing area are rejected');
+select ok(not public.is_valid_contract_signature_svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12 10" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'), 'signature strokes with fewer than two points are rejected');
+select ok((select position('is_valid_contract_signature_svg' in pg_get_functiondef('public.sign_public_rental_contract(text,text,text,text,text,text,text)'::regprocedure))>0), 'public contract signing invokes strict signature validation');
+select ok((select position('is_valid_contract_signature_svg' in pg_get_functiondef('public.sign_company_rental_contract(uuid,text,text,text,text,text)'::regprocedure))>0), 'company contract signing invokes strict signature validation');
 
 select * from finish();
 rollback;
