@@ -1355,10 +1355,10 @@ class _RecordsPageState extends State<_RecordsPage> {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await Supabase.instance.client.from('rental_quotes')
-          .update({'status': status})
-          .eq('id', row['id'])
-          .eq('company_id', widget.companyId);
+      await Supabase.instance.client.rpc('update_rental_quote_status', params: {
+        'p_quote_id': row['id'],
+        'p_status': status,
+      });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Situação do orçamento atualizada.')));
       await _load();
