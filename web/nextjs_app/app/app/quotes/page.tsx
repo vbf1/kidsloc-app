@@ -213,7 +213,7 @@ export default function QuotesPage() {
         setShowForm(false);
         await load();
       } else {
-        const {error:snapshotError}=await supabase.from('rental_quotes').update({quote_snapshot:snapshot}).eq('id',createdQuoteId).eq('company_id',companyId);
+        const {error:snapshotError}=await supabase.rpc('save_rental_quote_snapshot',{p_quote_id:createdQuoteId,p_snapshot:snapshot});
         setShowForm(false); setCustomerId('');setItems([]);setAddress('');setNotes('');
         if(snapshotError) {
           setError('Orçamento criado, mas o documento não foi finalizado. Abra o orçamento e tente salvá-lo novamente: '+snapshotError.message);
@@ -260,7 +260,7 @@ export default function QuotesPage() {
   }
   async function updateStatus(id:string,status:string) {
     if (!supabase) return;
-    const {error:err}=await supabase.from('rental_quotes').update({status}).eq('id',id).eq('company_id',companyId);
+    const {error:err}=await supabase.rpc('update_rental_quote_status',{p_quote_id:id,p_status:status});
     if(err) setError('Não foi possível atualizar a situação do orçamento.');
     else {setNotice('Situação do orçamento atualizada.');await load();}
   }
