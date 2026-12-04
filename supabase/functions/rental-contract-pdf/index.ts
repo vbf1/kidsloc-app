@@ -281,7 +281,7 @@ Deno.serve(async (req: Request) => {
         .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text,token_expires_at")
         .eq("token_hash", hash).eq("status", "signed").maybeSingle();
       if (error || !data) return json({ error: "Contrato assinado nao encontrado para este link." }, 404);
-      if (data.token_expires_at && new Date(data.token_expires_at).getTime() < Date.now()) {
+      if (!data.token_expires_at || new Date(data.token_expires_at).getTime() <= Date.now()) {
         return json({ error: "O link para acessar este contrato expirou. Solicite uma nova cópia à empresa." }, 410);
       }
       contract = data as ContractRow;
