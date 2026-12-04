@@ -49,12 +49,13 @@ select ok(
 select ok(
   (select count(*) = 3 from pg_policies
    where schemaname = 'public'
+     and permissive = 'PERMISSIVE'
      and (
        (tablename = 'rental_items' and policyname = 'rental_items_select_creator_or_assigned')
        or (tablename = 'rental_item_units' and policyname = 'rental_item_units_select_creator_or_assigned')
-       or (tablename = 'rental_responsibles' and policyname = 'rental_responsibles_select_creator_or_assigned')
+       or (tablename = 'rentals' and policyname = 'rentals_select_creator_or_assigned')
      )),
-  'rental child records have creator/assignee read policies'
+  'rentals and rental child records retain permissive creator/assignee read policies'
 );
 
 select ok(
