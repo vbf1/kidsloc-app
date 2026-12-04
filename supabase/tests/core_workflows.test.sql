@@ -286,7 +286,7 @@ select is(
     'Cliente QA',
     '12345678900',
     '31999990000',
-    '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12.0 10.0 L 30.0 40.0" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'Li e aceito os termos do contrato.',
     'KidsLoc automated test'
   ),
