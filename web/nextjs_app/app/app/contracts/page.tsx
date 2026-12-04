@@ -155,7 +155,7 @@ export default function ContractsPage(){
   const rental={...(old.rental??{}),start_date:editDate,end_date:editEndDate||editDate,start_time:editStartTime||null,end_time:editEndTime||null,delivery_address:formatRentalAddress(editAddressParts)||null,delivery_fee:fee,discount:discountValue,total_amount:total};
   const snapshot={...old,company:{name:companyName,...companySettings},customer,rental,items:parsedItems,terms:editTerms.trim()};
   const invalidate=['sent','viewed','expired'].includes(contractStatus(editing));
-  const {data,error:e}=await supabase.rpc('update_rental_contract_snapshot',{p_contract_id:editing.id,p_snapshot:snapshot,p_invalidate_link:invalidate});
+  const {error:e}=await supabase.rpc('update_rental_contract_snapshot',{p_contract_id:editing.id,p_snapshot:snapshot,p_invalidate_link:invalidate});
   setSavingEdit(false);
   if(e){setError('Não foi possível salvar as alterações: '+e.message);return;}
   setEditing(null);setNotice('Contrato atualizado. Se já havia um link enviado, gere um novo link para o cliente.');await load();
