@@ -39,3 +39,9 @@ file_size_limit = "20MiB"
 
 [functions.rental-contract-pdf]
 verify_jwt = false
+
+[functions.rental-contract-public]
+verify_jwt = false
+
+[functions.send-employee-push]
+verify_jwt = false
