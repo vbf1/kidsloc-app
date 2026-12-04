@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(31);
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.get_public_rental_contract(text)'::regprocedure), 'public contract lookup uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sign_public_rental_contract(text,text,text,text,text,text,text)'::regprocedure), 'public contract signing uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sync_rental_financial_income()'::regprocedure), 'rental financial trigger uses an empty search_path');
@@ -37,6 +37,8 @@ select ok(not has_function_privilege('anon','public.sign_company_rental_contract
 
 select ok((select position('token_expires_at>now()' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'public contract lookup enforces token expiry for signed and unsigned contracts');
 select ok((select position('status in (''sent'',''viewed'',''signed'')' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'public contract lookup returns signed contracts only while the token is valid');
+
+select ok((select position('has_company_role' in qual)>0 and position('owner' in qual)>0 and position('admin' in qual)>0 from pg_policies where schemaname='public' and tablename='financial_transactions' and policyname='financial_transactions_select_owner_admin') and not exists(select 1 from pg_policies where schemaname='public' and tablename='financial_transactions' and policyname='financial_transactions_select_company_members'), 'financial ledger reads are restricted to company owners and admins');
 
 select * from finish();
 rollback;
