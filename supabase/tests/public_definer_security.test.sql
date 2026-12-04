@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(35);
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.get_public_rental_contract(text)'::regprocedure), 'public contract lookup uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sign_public_rental_contract(text,text,text,text,text,text,text)'::regprocedure), 'public contract signing uses an empty search_path');
 select ok((select 'search_path=""' = any(proconfig) from pg_proc where oid = 'public.sync_rental_financial_income()'::regprocedure), 'rental financial trigger uses an empty search_path');
@@ -39,6 +39,11 @@ select ok((select position('token_expires_at>now()' in pg_get_functiondef('publi
 select ok((select position('and status=''signed''' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'executed contracts remain accessible through their original customer link');
 
 select ok((select position('has_company_role' in qual)>0 and position('owner' in qual)>0 and position('admin' in qual)>0 from pg_policies where schemaname='public' and tablename='financial_transactions' and policyname='financial_transactions_select_owner_admin') and not exists(select 1 from pg_policies where schemaname='public' and tablename='financial_transactions' and policyname='financial_transactions_select_company_members'), 'financial ledger reads are restricted to company owners and admins');
+
+select ok(not exists(select 1 from pg_policies where schemaname='public' and tablename='products' and policyname='products_delete_owner_admin') and exists(select 1 from pg_policies where schemaname='public' and tablename='products' and policyname='product_delete_owner_admin_only'), 'product deletion keeps the platform-owner-aware policy without a redundant duplicate');
+select ok(not exists(select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profile_select_self') and exists(select 1 from pg_policies where schemaname='public' and tablename='profiles' and policyname='profiles_select_company_members'), 'profile visibility uses the single policy that already includes self access');
+select ok(not exists(select 1 from pg_policies where schemaname='public' and tablename='rental_responsibles' and policyname='rental_responsibles_select_creator_or_assigned') and exists(select 1 from pg_policies where schemaname='public' and tablename='rental_responsibles' and policyname='rental_responsibles_scope_select'), 'rental responsible visibility retains the broader scoped policy');
+select ok(not exists(select 1 from pg_policies where schemaname='public' and tablename='rentals' and policyname='rentals_select_creator_or_assigned') and exists(select 1 from pg_policies where schemaname='public' and tablename='rentals' and policyname='rentals_scope_select'), 'rental visibility retains the broader scoped policy');
 
 select * from finish();
 rollback;
