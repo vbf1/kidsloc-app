@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'services/app_language.dart';
 import 'package:flutter/services.dart';
@@ -241,15 +240,12 @@ class _ContractsPageState extends State<ContractsPage> {
       _error = null;
     });
     final token = _newToken();
-    final hash = sha256.convert(token.codeUnits).toString();
-    final expiry = DateTime.now().toUtc().add(const Duration(days: 7)).toIso8601String();
     try {
-      await Supabase.instance.client.from('rental_contracts').update({
-        'token_hash': hash,
-        'token_expires_at': expiry,
-        'status': 'sent',
-        'sent_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', contract['id']).eq('company_id', widget.companyId);
+      final result = await Supabase.instance.client.rpc('send_public_rental_contract_link', params: {
+        'p_contract_id': contract['id'],
+        'p_token': token,
+      });
+      if (result != true) throw PostgrestException(message: 'Não foi possível gerar o link de assinatura.');
       if (!mounted) return;
       final url = 'https://vbf1.github.io/kidsloc-app/assinar/?token=$token';
       await Clipboard.setData(ClipboardData(text: url));
@@ -407,9 +403,11 @@ class _ContractsPageState extends State<ContractsPage> {
         rental.addAll({'start_date':date.text.trim(),'end_date':date.text.trim(),'start_time':start.text.trim().isEmpty?null:start.text.trim(),'end_time':end.text.trim().isEmpty?null:end.text.trim(),'delivery_address':_formatContractAddress({'street':street.text,'number':number.text,'complement':complement.text,'neighborhood':neighborhood.text,'city':city.text,'state':state.text.toUpperCase(),'zip':zip.text,'reference':reference.text}).isEmpty?null:_formatContractAddress({'street':street.text,'number':number.text,'complement':complement.text,'neighborhood':neighborhood.text,'city':city.text,'state':state.text.toUpperCase(),'zip':zip.text,'reference':reference.text}),'delivery_fee':fee,'discount':discountValue,'total_amount':total<0?0:total});
         snapshot.addAll({'company':{'name':_companyName,..._companySettings},'customer':customer,'rental':rental,'items':editedItems,'terms':terms.text.trim()});
         final invalidate = ['sent','viewed','expired'].contains(_contractStatus(contract));
-        final patch = <String,dynamic>{'contract_snapshot':snapshot};
-        if (invalidate) {patch.addAll({'status':'draft','token_hash':null,'token_expires_at':null});}
-        await Supabase.instance.client.from('rental_contracts').update(patch).eq('id',contract['id']).eq('company_id',widget.companyId);
+        await Supabase.instance.client.rpc('update_rental_contract_snapshot', params: {
+          'p_contract_id': contract['id'],
+          'p_snapshot': snapshot,
+          'p_invalidate_link': invalidate,
+        });
         setState(() => _notice='Contrato atualizado. Gere um novo link se o anterior já havia sido enviado.');
         await _load();
       } on PostgrestException catch (e) {setState(() => _error=e.message);}
