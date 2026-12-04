@@ -233,6 +233,10 @@ Deno.serve(async (req: Request) => {
       }
       const signedAt = new Date().toISOString();
       const path = contract.company_id + "/" + contract.id + "/contrato-assinado-kidsloc.pdf";
+      const signer = { name: signerName, document: signerDocument, phone: signerPhone, consent, signedAt };
+      // Build the PDF before committing the signature so a malformed document
+      // cannot leave a signed contract without its initial evidence file.
+      const pdfBytes = await createSignedPdf(contract.contract_snapshot ?? {}, contract.contract_number, signer, signatureSvg);
 
       // Claim the signature atomically before writing the shared PDF path. This
       // prevents two concurrent signing requests from overwriting or deleting
@@ -248,8 +252,6 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Este contrato já foi assinado ou não pode mais ser assinado." }, 409);
       }
 
-      const signer = { name: signerName, document: signerDocument, phone: signerPhone, consent, signedAt };
-      const pdfBytes = await createSignedPdf(contract.contract_snapshot ?? {}, contract.contract_number, signer, signatureSvg);
       const { error: uploadError } = await admin.storage.from("rental-contracts").upload(path, pdfBytes, {
         contentType: "application/pdf", upsert: true,
       });
