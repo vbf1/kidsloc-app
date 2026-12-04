@@ -23,7 +23,6 @@ type Contract={id:string;contract_number:number;rental_id:string|null;status:str
 type Customer={id:string;name:string;phone:string|null;email:string|null;address:string|null;cpf?:string|null;cnpj?:string|null;rg?:string|null;zip?:string|null;neighborhood?:string|null;city_state?:string|null};
 type Item={product_id:string;quantity:number;unit_price:number|string;subtotal:number|string;name:string};
 const money=(v:number|string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v||0));
-async function makeHash(token:string){const bytes=new TextEncoder().encode(token);const hash=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');}
 function makeToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join('');}
 function contractStatus(c:Contract){const expiry=c.token_expires_at?new Date(c.token_expires_at).getTime():0;return ['sent','viewed'].includes(c.status)&&expiry>0&&expiry<Date.now()?'expired':c.status;}
 function esc(v:unknown){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c] as string));}
@@ -89,9 +88,9 @@ export default function ContractsPage(){
  }
  async function generateLink(c:Contract){
   if(!supabase||c.status==='signed'||c.status==='cancelled')return;
-  const token=makeToken();const hash=await makeHash(token);const expiry=new Date(Date.now()+7*86400000).toISOString();
-  const {error:e}=await supabase.from('rental_contracts').update({token_hash:hash,token_expires_at:expiry,status:'sent',sent_at:new Date().toISOString()}).eq('id',c.id).eq('company_id',companyId);
-  if(e){setError('Não foi possível gerar o link de assinatura.');return;}
+  const token=makeToken();
+  const {data,error:e}=await supabase.rpc('send_public_rental_contract_link',{p_contract_id:c.id,p_token:token});
+  if(e||data!==true){setError('Não foi possível gerar o link de assinatura.');return;}
   const base=process.env.NEXT_PUBLIC_BASE_PATH??'';const url=window.location.origin+base+'/assinar/?token='+encodeURIComponent(token);
   setLinks(v=>({...v,[c.id]:url}));setNotice('Link de assinatura gerado. Ele ficará disponível nesta tela enquanto ela estiver aberta.');await load();
  }
@@ -156,9 +155,7 @@ export default function ContractsPage(){
   const rental={...(old.rental??{}),start_date:editDate,end_date:editEndDate||editDate,start_time:editStartTime||null,end_time:editEndTime||null,delivery_address:formatRentalAddress(editAddressParts)||null,delivery_fee:fee,discount:discountValue,total_amount:total};
   const snapshot={...old,company:{name:companyName,...companySettings},customer,rental,items:parsedItems,terms:editTerms.trim()};
   const invalidate=['sent','viewed','expired'].includes(contractStatus(editing));
-  const patch:Record<string,unknown>={contract_snapshot:snapshot};
-  if(invalidate){patch.status='draft';patch.token_hash=null;patch.token_expires_at=null;}
-  const {error:e}=await supabase.from('rental_contracts').update(patch).eq('id',editing.id).eq('company_id',companyId);
+  const {data,error:e}=await supabase.rpc('update_rental_contract_snapshot',{p_contract_id:editing.id,p_snapshot:snapshot,p_invalidate_link:invalidate});
   setSavingEdit(false);
   if(e){setError('Não foi possível salvar as alterações: '+e.message);return;}
   setEditing(null);setNotice('Contrato atualizado. Se já havia um link enviado, gere um novo link para o cliente.');await load();
