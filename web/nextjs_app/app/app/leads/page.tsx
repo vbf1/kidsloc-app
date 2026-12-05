@@ -3,7 +3,7 @@ import { AppSelect } from '../../../components/ui/app-select';
 import { formatPhoneInput } from '../../../lib/formatting';
 import Link from 'next/link';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AppShell } from '../../../components/app-shell';
 import { EMPTY_LEAD, formatLeadCurrency, formatLeadDate, matchesLeadSearch, normalizeLead, validateLead, type LeadActivity, type LeadFormValues, type LeadRecord, type LeadStage } from '../../../lib/leadfesta';
@@ -70,6 +70,7 @@ export default function LeadFestaPage() {
   const [notice, setNotice] = useState('');
   const [page, setPage] = useState(0);
   const pageSize = useResponsivePageSize();
+  const loadRequest = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -137,6 +138,7 @@ export default function LeadFestaPage() {
   }, []);
 
   const loadData = useCallback(async () => {
+    const requestId = ++loadRequest.current;
     if (!supabase || !companyId) {
       setStages([]);
       setLeads([]);
@@ -144,6 +146,7 @@ export default function LeadFestaPage() {
     }
     setPageError('');
     const { data: available, error: accessError } = await supabase.rpc('leadfesta_is_available', { p_company_id: companyId });
+    if (requestId !== loadRequest.current) return;
     if (accessError || available !== true) {
       setPageError('O acesso ao LeadFesta não está ativo para esta empresa.');
       setStages([]);
@@ -155,6 +158,7 @@ export default function LeadFestaPage() {
         .eq('company_id', companyId).order('position'),
       fetchAllLeadRows(companyId).catch(() => null),
     ]);
+    if (requestId !== loadRequest.current) return;
     if (stageResult.error || leadRows === null) {
       setPageError('Não foi possível carregar os dados do funil. Confira se a atualização do LeadFesta foi aplicada.');
       setStages([]);
@@ -172,6 +176,7 @@ export default function LeadFestaPage() {
     // Synchronize the selected company with its protected CRM data.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (workspace && companyId) void loadData();
+    return () => { loadRequest.current += 1; };
   }, [workspace, companyId, loadData]);
 
   const selectedLead = useMemo(() => leads.find((lead) => lead.id === selectedLeadId) ?? null, [leads, selectedLeadId]);
