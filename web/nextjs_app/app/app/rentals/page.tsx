@@ -563,6 +563,20 @@ export default function RentalsPage() {
             </div>;
           })()}
         </WorkspaceModal>
+        <WorkspaceModal open={Boolean(rentalToComplete)} title="Concluir locação?" description="Confirme para alterar a situação desta locação para concluída." onClose={() => { if (!completingRental) { setRentalToComplete(null); setCompletionError(''); } }} size="md" zIndex={180}>
+          {rentalToComplete && <div className="space-y-4">
+            <div className="rounded-xl border border-green-100 bg-green-50 p-4">
+              <p className="font-semibold text-gray-900">Locação #{rentalToComplete.rental_number}</p>
+              <p className="mt-1 text-sm text-gray-700">{rentalToComplete.customer_name}</p>
+              <p className="mt-2 text-xs text-gray-600">Ao confirmar, a situação será alterada para <strong>Concluída</strong>.</p>
+            </div>
+            {completionError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{completionError}</p>}
+            <div className="flex flex-col-reverse justify-end gap-2 border-t border-gray-100 pt-4 sm:flex-row">
+              <button type="button" disabled={completingRental} onClick={() => { setRentalToComplete(null); setCompletionError(''); }} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700 disabled:opacity-50">Cancelar</button>
+              <button type="button" disabled={completingRental} onClick={() => void confirmCompleteRental()} className="rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-green-800 disabled:cursor-wait disabled:opacity-60">{completingRental ? 'Concluindo...' : 'Sim, concluir locação'}</button>
+            </div>
+          </div>}
+        </WorkspaceModal>
         <form onSubmit={submitSearch} className="mb-4 rounded-2xl border border-purple-100 bg-white p-3">
           <label htmlFor="rental-search" className="sr-only">Pesquisar locações</label>
           <input id="rental-search" type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Buscar por número, cliente, item ou responsável" className="block w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100" />
