@@ -1375,11 +1375,18 @@ class _RecordsPageState extends State<_RecordsPage> {
   Future<void> _load({bool showLoading = true}) async {
     if (showLoading) setState(() { _loading = true; _error = null; });
     try {
-      final result = await Supabase.instance.client.from(widget.table).select('*')
-          .eq('company_id', widget.companyId).limit(1000);
+      final allRows = <Map<String, dynamic>>[];
+      for (var offset = 0;; offset += 500) {
+        final batch = await Supabase.instance.client.from(widget.table).select('*')
+            .eq('company_id', widget.companyId)
+            .order('id')
+            .range(offset, offset + 499);
+        allRows.addAll(batch.map((row) => Map<String, dynamic>.from(row)));
+        if (batch.length < 500) break;
+      }
       if (!mounted) return;
       setState(() {
-        _rows = result.map((row) => Map<String, dynamic>.from(row)).toList();
+        _rows = allRows;
         _rows.sort((a, b) => (a['name'] ?? a['description'] ?? '').toString()
             .toLowerCase().compareTo((b['name'] ?? b['description'] ?? '').toString().toLowerCase()));
         _loading = false;
