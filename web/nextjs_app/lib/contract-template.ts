@@ -5,7 +5,7 @@ export const contractClauses = [
   },
   {
     title: 'CLÁUSULA 2ª – DO VALOR E DO PAGAMENTO',
-    body: 'O valor total e os itens contratados estão discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATÁRIO pagará antecipadamente o sinal no valor e percentual indicados no quadro financeiro deste contrato. O saldo restante será pago à LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do início da utilização. Os valores correspondentes ao sinal e ao saldo deverão constar discriminados no quadro financeiro deste contrato. Qualquer valor pago deverá ser registrado e abatido do total devido.',
+    body: 'O valor total e os itens contratados estão discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATÁRIO pagará antecipadamente um sinal correspondente a 30% (trinta por cento) do valor total da locação. Os 70% (setenta por cento) restantes serão pagos à LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do início da utilização. Os valores correspondentes ao sinal e ao saldo deverão constar discriminados no quadro financeiro deste contrato. Qualquer valor pago deverá ser registrado e abatido do total devido.',
   },
   {
     title: 'CLÁUSULA 3ª – DA ENTREGA, INSTALAÇÃO E SEGURANÇA',
@@ -34,3 +34,9 @@ export function contractDate(value?: string | null) {
 export function contractTime(value?: string | null) {
   return value || 'Não informado';
 }
+
+
+// Version 3 keeps the configured deposit percentage and amount in the signed snapshot.
+export const contractClausesV3 = contractClauses.map((clause, index) => index === 1
+  ? { ...clause, body: "O valor total e os itens contratados estão discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATÁRIO pagará antecipadamente o sinal no valor e percentual indicados no quadro financeiro deste contrato. O saldo restante será pago à LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do início da utilização. Os valores correspondentes ao sinal e ao saldo deverão constar discriminados no quadro financeiro deste contrato. Qualquer valor pago deverá ser registrado e abatido do total devido." }
+  : clause);
