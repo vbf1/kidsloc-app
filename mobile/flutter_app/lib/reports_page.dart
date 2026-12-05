@@ -99,7 +99,7 @@ class _ReportsPageState extends State<ReportsPage> {
             .range(start, end)),
         _fetchAllRows((start, end) => db
             .from('payments')
-            .select('transaction_id,amount,paid_at')
+            .select('transaction_id,amount,paid_at,reversed_at')
             .eq('company_id', widget.companyId)
             .order('id', ascending: true)
             .range(start, end)),
@@ -164,7 +164,7 @@ class _ReportsPageState extends State<ReportsPage> {
     final expenses =
         tx.where((t) => t['transaction_type'] == 'expense').toList();
     final received = _payments
-        .where((p) => (p['paid_at']?.toString() ?? '').startsWith(_monthKey))
+        .where((p) => p['reversed_at'] == null && (p['paid_at']?.toString() ?? '').startsWith(_monthKey))
         .fold<double>(0, (s, p) => s + _number(p['amount']));
     final revenue =
         income.fold<double>(0, (s, t) => s + _number(t['amount']));
@@ -173,7 +173,7 @@ class _ReportsPageState extends State<ReportsPage> {
     final paidBy = <String, double>{};
     for (final p in _payments) {
       final id = p['transaction_id']?.toString();
-      if (id != null) paidBy[id] = (paidBy[id] ?? 0) + _number(p['amount']);
+      if (id != null && p['reversed_at'] == null) paidBy[id] = (paidBy[id] ?? 0) + _number(p['amount']);
     }
     final pending = income.fold<double>(
         0,
