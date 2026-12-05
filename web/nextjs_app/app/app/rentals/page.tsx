@@ -71,6 +71,9 @@ export default function RentalsPage() {
   const [rentalPaymentReversalReason, setRentalPaymentReversalReason] = useState('');
   const [confirmationRental, setConfirmationRental] = useState<RentalRecord | null>(null);
   const [confirmationText, setConfirmationText] = useState('');
+  const [rentalToComplete, setRentalToComplete] = useState<RentalRecord | null>(null);
+  const [completingRental, setCompletingRental] = useState(false);
+  const [completionError, setCompletionError] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
   useCompanyRealtimeRefresh(companyId, ['rentals', 'rental_items', 'rental_item_units', 'rental_responsibles', 'rental_events', 'product_units', 'financial_transactions', 'payments'], () => setRefreshIndex((value) => value + 1));
   const [searchDraft, setSearchDraft] = useState('');
@@ -243,6 +246,22 @@ export default function RentalsPage() {
     setEditingRental(null);
     setFormError('');
   }
+  async function confirmCompleteRental() {
+    if (!supabase || !companyId || !rentalToComplete || completingRental) return;
+    setCompletingRental(true);
+    setCompletionError('');
+    try {
+      const { error } = await supabase.rpc('complete_rental', { p_company_id: companyId, p_rental_id: rentalToComplete.id });
+      if (error) { setCompletionError(error.message || 'Não foi possível concluir esta locação.'); return; }
+      setNotice('Locação #' + rentalToComplete.rental_number + ' marcada como concluída.');
+      setRentalToComplete(null);
+      setViewingRental((current) => current?.id === rentalToComplete.id ? { ...current, status: 'completed' } : current);
+      setRefreshIndex((current) => current + 1);
+    } catch {
+      setCompletionError('Ocorreu um erro ao concluir a locação. Confira sua conexão e tente novamente.');
+    } finally { setCompletingRental(false); }
+  }
+
   async function saveRental(values: RentalFormValues) {
     if (!supabase || !companyId || saving) return;
     setSaving(true);
@@ -562,7 +581,7 @@ export default function RentalsPage() {
         </form>
         {listError && <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"><p role="alert">{listError}</p><button type="button" onClick={() => setRefreshIndex((current) => current + 1)} className="font-semibold underline">Tentar novamente</button></div>}
         <RentalList rentals={visibleRentals} loading={listLoading} totalCount={filteredRentals.length} page={page} pageSize={pageSize}
-          onPageChange={(next) => setPage(Math.max(0, Math.min(next, pageCount - 1)))} onEdit={openEditRental} onView={(rental) => { setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(Boolean(companyId && supabase && role !== 'staff')); setViewingRental(rental); }} />
+          onPageChange={(next) => setPage(Math.max(0, Math.min(next, pageCount - 1)))} onEdit={openEditRental} onComplete={(rental) => { setCompletionError(''); setRentalToComplete(rental); }} onView={(rental) => { setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(Boolean(companyId && supabase && role !== 'staff')); setViewingRental(rental); }} />
         {!listLoading && filteredRentals.length > 0 && <p className="mt-3 text-right text-xs text-gray-400">Exibindo somente locações às quais sua conta tem acesso.</p>}
       </section>
     </AppShell>
