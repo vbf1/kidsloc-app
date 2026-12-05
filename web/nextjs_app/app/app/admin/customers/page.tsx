@@ -73,17 +73,28 @@ export default function PlatformCompanyCustomersPage() {
     }
     setCustomersLoading(true);
     setError('');
-    const { data, error: queryError } = await supabase.from('customers')
-      .select('id,company_id,name,phone,email,city_state,created_at,address,notes,cpf,cnpj,rg,zip,neighborhood')
-      .eq('company_id', selectedCompanyId).order('created_at', { ascending: false }).limit(500);
-    if (requestId !== customerRequest.current) return;
-    if (queryError) {
-      setCustomers([]);
-      setError('Não foi possível carregar os clientes desta empresa.');
-    } else {
-      setCustomers((data ?? []) as CompanyCustomer[]);
-      setError('');
+    const rows: CompanyCustomer[] = [];
+    for (let offset = 0;; offset += 500) {
+      const { data, error: queryError } = await supabase.from('customers')
+        .select('id,company_id,name,phone,email,city_state,created_at,address,notes,cpf,cnpj,rg,zip,neighborhood')
+        .eq('company_id', selectedCompanyId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + 499);
+      if (requestId !== customerRequest.current) return;
+      if (queryError) {
+        setCustomers([]);
+        setError('Não foi possível carregar os clientes desta empresa.');
+        setCustomersLoading(false);
+        return;
+      }
+      const batch = (data ?? []) as CompanyCustomer[];
+      rows.push(...batch);
+      if (batch.length < 500) break;
     }
+    if (requestId !== customerRequest.current) return;
+    setCustomers(rows);
+    setError('');
     setCustomersLoading(false);
   }, [selectedCompanyId]);
 
