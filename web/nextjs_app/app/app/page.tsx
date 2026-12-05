@@ -19,6 +19,17 @@ type RecentRental = { id: string; rental_number: number; customer_id: string | n
 
 function formatDate(value: string) { return formatDateBR(value, value); }
 function localDateOffset(days: number) { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); }
+type PagedDashboardQuery<T> = { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> };
+async function fetchDashboardRows<T>(query: PagedDashboardQuery<T>): Promise<{ data: T[]; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await query.range(offset, offset + 499);
+    if (error) return { data: [], error };
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < 500) return { data: rows, error: null };
+  }
+}
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 }
@@ -138,10 +149,12 @@ export default function AppHomePage() {
             .eq('company_id', companyId).gte('start_date', today).neq('status', 'cancelled').order('start_date', { ascending: true }).limit(5),
           supabase!.from('rental_quotes').select('id', { count: 'exact', head: true }).eq('company_id', companyId).in('status', ['draft', 'sent']),
           workspace?.role === 'admin'
-            ? supabase!.from('financial_transactions').select('id,rental_id,amount,status,transaction_type').eq('company_id', companyId).eq('transaction_type', 'income').neq('status', 'cancelled')
+            ? fetchDashboardRows(supabase!.from('financial_transactions').select('id,rental_id,amount,status,transaction_type')
+                .eq('company_id', companyId).eq('transaction_type', 'income').neq('status', 'cancelled').order('id', { ascending: true }))
             : Promise.resolve({ data: [], error: null }),
           workspace?.role === 'admin'
-            ? supabase!.from('payments').select('transaction_id,rental_id,amount,notes').eq('company_id', companyId).is('reversed_at', null)
+            ? fetchDashboardRows(supabase!.from('payments').select('transaction_id,rental_id,amount,notes')
+                .eq('company_id', companyId).is('reversed_at', null).order('id', { ascending: true }))
             : Promise.resolve({ data: [], error: null }),
         ]);
         if (!active) return;
