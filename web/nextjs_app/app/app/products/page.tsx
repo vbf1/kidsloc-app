@@ -244,20 +244,57 @@ export default function ProductsPage() {
     if (!supabase || !companyId || deletingProductId) return;
     setDeletingProductId(product.id); setListError(''); setNotice('');
     try {
+      // Storage RLS validates product-images/<company>/<product>/... against
+      // the product row. Remove the image while that row still exists, and
+      // keep a copy so a failed database deletion can restore it.
+      let imageBackup: Blob | null = null;
+      let imageRemoved = false;
+      if (product.image_path) {
+        const storage = supabase.storage.from('product-images');
+        const { data: backup, error: downloadError } = await storage.download(product.image_path);
+        if (downloadError || !backup) {
+          setListError('Não foi possível preparar a remoção da foto. O item não foi excluído; tente novamente.');
+          return;
+        }
+        imageBackup = backup;
+        const { error: imageDeleteError } = await storage.remove([product.image_path]);
+        if (imageDeleteError) {
+          setListError('Não foi possível remover a foto do item. O cadastro foi mantido; tente novamente.');
+          return;
+        }
+        imageRemoved = true;
+      }
+
       const { data: deleted, error } = await supabase.from('products').delete()
         .eq('id', product.id).eq('company_id', companyId).select('id').maybeSingle();
       if (error || !deleted) {
+        const { data: remainingProduct, error: verifyError } = await supabase.from('products')
+          .select('id').eq('id', product.id).eq('company_id', companyId).maybeSingle();
+        if (!verifyError && remainingProduct && imageRemoved && imageBackup && product.image_path) {
+          const { error: restoreError } = await supabase.storage.from('product-images').upload(
+            product.image_path, imageBackup,
+            { contentType: imageBackup.type || 'image/jpeg', cacheControl: '3600', upsert: true },
+          );
+          if (restoreError) {
+            setListError('O item não foi excluído e a foto não pôde ser restaurada automaticamente. Entre em contato com o suporte.');
+            return;
+          }
+        } else if (verifyError) {
+          setListError('Não foi possível confirmar a exclusão. Atualize a lista antes de tentar novamente.');
+          return;
+        } else if (!remainingProduct) {
+          // A request may have completed even if its response was interrupted.
+          setNotice('Item excluído com sucesso.');
+          if (products.length === 1 && page > 0) setPage((current) => current - 1);
+          setRefreshIndex((current) => current + 1);
+          return;
+        }
         setListError(error?.code === '23503'
           ? 'Não é possível excluir este item porque ele possui histórico de locações, estoque ou manutenção. Você pode deixá-lo inativo.'
           : 'Não foi possível excluir o item. Verifique se sua conta tem permissão de administrador ou proprietário.');
         return;
       }
-      let cleanupWarning = '';
-      if (product.image_path) {
-        const { error: imageDeleteError } = await supabase.storage.from('product-images').remove([product.image_path]);
-        if (imageDeleteError) cleanupWarning = ' A foto antiga não pôde ser removida do armazenamento; será necessário tentar a limpeza novamente.';
-      }
-      setNotice(cleanupWarning ? 'Item excluído com sucesso, mas' + cleanupWarning : 'Item excluído com sucesso.');
+      setNotice('Item excluído com sucesso.');
       if (products.length === 1 && page > 0) setPage((current) => current - 1);
       setRefreshIndex((current) => current + 1);
     } catch {
