@@ -14,6 +14,17 @@ const reply = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+async function fetchAllRows<T>(query: any, pageSize = 500): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows;
+  }
+}
+
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -155,11 +166,9 @@ async function sendFcmNotifications(
   body: string,
   targetUserId?: string,
 ) {
-  const listQuery = admin.from("fcm_device_tokens").select("id,token").eq("company_id", companyId);
-  const { data: deviceList, error: listError } = targetUserId
-    ? await listQuery.eq("user_id", targetUserId)
-    : await listQuery;
-  if (listError) throw listError;
+  let listQuery = admin.from("fcm_device_tokens").select("id,token").eq("company_id", companyId);
+  if (targetUserId) listQuery = listQuery.eq("user_id", targetUserId);
+  const deviceList = await fetchAllRows<any>(listQuery.order("id", { ascending: true }));
   const service = await getFirebaseAccessToken();
   if (!service) {
     return { sent: 0, total: deviceList?.length || 0, configured: false };
@@ -223,8 +232,7 @@ async function sendWebPushNotifications(
 ) {
   let query = admin.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("company_id", companyId);
   if (targetUserId) query = query.eq("user_id", targetUserId);
-  const { data: subscriptions, error } = await query;
-  if (error) throw error;
+  const subscriptions = await fetchAllRows<any>(query.order("id", { ascending: true }));
   if (!subscriptions?.length) return { sent: 0, total: 0 };
   const config = await getPushConfig(admin);
   const branding = await getCompanyBranding(admin, companyId);
@@ -401,9 +409,9 @@ Deno.serve(async (req: Request) => {
       }
       const config = await getPushConfig(admin);
       const branding = await getCompanyBranding(admin, companyId);
-      const { data: subscriptions, error: subscriptionsError } = await admin.from("push_subscriptions")
-        .select("id,endpoint,p256dh,auth").eq("company_id", companyId).eq("user_id", authData.user.id);
-      if (subscriptionsError) throw subscriptionsError;
+      const subscriptions = await fetchAllRows<any>(admin.from("push_subscriptions")
+        .select("id,endpoint,p256dh,auth").eq("company_id", companyId).eq("user_id", authData.user.id)
+        .order("id", { ascending: true }));
       const fcmResult = await sendFcmNotifications(
         admin, companyId, "Teste • " + branding.name,
         "As notificações de " + branding.name + " estão configuradas neste aparelho.",
@@ -482,34 +490,32 @@ Deno.serve(async (req: Request) => {
         .delete().eq("status", "processing")
         .lt("created_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
 
-      const [
-        { data: globalSettings, error: settingsError },
-        { data: overrides, error: overridesError },
-        { data: rentals, error: rentalsError },
-      ] = await Promise.all([
-        admin.from("company_event_reminder_settings").select("company_id,enabled,days_before,notifications_per_day"),
-        admin.from("rental_event_reminder_settings").select("rental_id,company_id,enabled,days_before,notifications_per_day"),
-        admin.from("rentals").select("id,company_id,start_date,status,customers!rentals_company_customer_fkey(name)")
+      const [globalSettings, overrides, rentals] = await Promise.all([
+        fetchAllRows<any>(admin.from("company_event_reminder_settings")
+          .select("company_id,enabled,days_before,notifications_per_day").order("company_id")),
+        fetchAllRows<any>(admin.from("rental_event_reminder_settings")
+          .select("rental_id,company_id,enabled,days_before,notifications_per_day").order("rental_id")),
+        fetchAllRows<any>(admin.from("rentals")
+          .select("id,company_id,start_date,status,customers!rentals_company_customer_fkey(name)")
           .in("status", ["confirmed", "ongoing"])
-          .gte("start_date", today).lte("start_date", maxDate),
+          .gte("start_date", today).lte("start_date", maxDate)
+          .order("start_date").order("id")),
       ]);
-      if (settingsError) throw settingsError;
-      if (overridesError) throw overridesError;
-      if (rentalsError) throw rentalsError;
 
-      const rentalIds = (rentals || []).map((rental) => rental.id);
-      const companyIds = [...new Set((rentals || []).map((rental) => rental.company_id))];
-      const [{ data: adminMembers, error: adminMembersError }, { data: responsibleRows, error: responsibleError }] =
-        rentalIds.length
-          ? await Promise.all([
-              admin.from("company_members").select("company_id,user_id")
-                .in("company_id", companyIds).in("role", ["admin"]),
-              admin.from("rental_responsibles").select("rental_id,user_id")
-                .in("rental_id", rentalIds).not("user_id", "is", null),
-            ])
-          : [{ data: [], error: null }, { data: [], error: null }];
-      if (adminMembersError) throw adminMembersError;
-      if (responsibleError) throw responsibleError;
+      const rentalIds = rentals.map((rental) => rental.id);
+      const companyIds = [...new Set(rentals.map((rental) => rental.company_id))];
+      const companyBatches = Array.from({ length: Math.ceil(companyIds.length / 300) }, (_, index) => companyIds.slice(index * 300, (index + 1) * 300));
+      const rentalBatches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
+      const [adminMemberParts, responsibleParts] = await Promise.all([
+        Promise.all(companyBatches.map((ids) => fetchAllRows<any>(admin.from("company_members")
+          .select("company_id,user_id").in("company_id", ids).in("role", ["admin"])
+          .order("company_id").order("user_id")))),
+        Promise.all(rentalBatches.map((ids) => fetchAllRows<any>(admin.from("rental_responsibles")
+          .select("rental_id,user_id").in("rental_id", ids).not("user_id", "is", null)
+          .order("rental_id").order("user_id")))),
+      ]);
+      const adminMembers = adminMemberParts.flat();
+      const responsibleRows = responsibleParts.flat();
       const adminsByCompany = new Map<string, Set<string>>();
       for (const member of adminMembers || []) {
         if (!adminsByCompany.has(member.company_id)) adminsByCompany.set(member.company_id, new Set());
@@ -627,11 +633,9 @@ Deno.serve(async (req: Request) => {
     }
     if (!["staff", "admin"].includes(record.role)) return reply({ received: true, ignored: true });
 
-    const { data: subscriptions, error: subscriptionsError } = await admin
-      .from("push_subscriptions")
-      .select("id,endpoint,p256dh,auth")
-      .eq("company_id", record.company_id);
-    if (subscriptionsError) throw subscriptionsError;
+    const subscriptions = await fetchAllRows<any>(admin.from("push_subscriptions")
+      .select("id,endpoint,p256dh,auth").eq("company_id", record.company_id)
+      .order("id", { ascending: true }));
     const branding = await getCompanyBranding(admin, record.company_id);
     const title = "Equipe • " + branding.name;
     const bodyText = "Um novo colaborador foi adicionado à equipe de " + branding.name + ".";
