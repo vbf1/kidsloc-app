@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useCompanyRealtimeRefresh } from '../lib/use-company-realtime';
 import { useResponsivePageSize } from '../lib/use-responsive-page-size';
@@ -40,7 +40,7 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
   const pageSize = useResponsivePageSize();
   const loadRequest = useRef(0);
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!supabase || !companyId) return;
     const requestId = ++loadRequest.current;
     await Promise.resolve();
@@ -62,14 +62,13 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
     } finally {
       if (requestId === loadRequest.current) setLoading(false);
     }
-  }
+  }, [companyId]);
 
   // Load the selected company's reporting data on entry and after realtime refreshes.
-  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
   useEffect(() => {
-    if (expanded) void load();
+    if (expanded) void Promise.resolve().then(load);
     return () => { loadRequest.current += 1; };
-  }, [companyId, refresh, expanded]);
+  }, [load, refresh, expanded]);
   useCompanyRealtimeRefresh(companyId, ['financial_transactions', 'payments', 'rentals', 'rental_items', 'products'], () => { if (expanded) setRefresh(v => v + 1); });
 
   const from = month + '-01';
