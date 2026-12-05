@@ -43,7 +43,12 @@ export default function FinancePage(){
   setCompanyId(workspaceCompanyId);setCompanyName(workspaceCompanyName);setRole(companyRole);if(companyRole!=='admin'){setError('O módulo Financeiro está disponível apenas para administradores.');setLoading(false);return;}
   const {data:companySettings}=await supabase.rpc('get_company_settings',{p_company_id:workspaceCompanyId});
   if(companySettings?.default_deposit_percentage!==undefined)setDefaultDepositPercentage(Number(companySettings.default_deposit_percentage));
-  const [tr,pr]=await Promise.all([supabase.from('financial_transactions').select('id,transaction_type,category,description,amount,due_date,paid_at,status,rental_id').eq('company_id',workspaceCompanyId).order('due_date',{ascending:false}).limit(500),supabase.from('payments').select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes,reversed_at,reversal_reason').eq('company_id',workspaceCompanyId).order('paid_at',{ascending:false}).limit(500)]);
+  // Load all matching rows in stable, bounded pages. A single .limit(500)
+  // silently hid older financial history from totals, charts and reports.
+  const [tr,pr]=await Promise.all([
+   (async()=>{const rows:Tx[]=[];for(let offset=0;;offset+=500){const {data,error}=await supabase.from('financial_transactions').select('id,transaction_type,category,description,amount,due_date,paid_at,status,rental_id').eq('company_id',workspaceCompanyId).order('due_date',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).range(offset,offset+499);if(error)return {data:null,error};const batch=(data??[]) as Tx[];rows.push(...batch);if(batch.length<500)break;}return {data:rows,error:null};})(),
+   (async()=>{const rows:Payment[]=[];for(let offset=0;;offset+=500){const {data,error}=await supabase.from('payments').select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes,reversed_at,reversal_reason').eq('company_id',workspaceCompanyId).order('paid_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);if(error)return {data:null,error};const batch=(data??[]) as Payment[];rows.push(...batch);if(batch.length<500)break;}return {data:rows,error:null};})(),
+  ]);
   if(tr.error||pr.error)setError('Não foi possível carregar o financeiro.');else{
    const txRows=(tr.data??[]) as Tx[];const paymentRows=(pr.data??[]) as Payment[];setModuleData('finance','transactions',`${user.id}:${workspaceCompanyId}`,txRows);setModuleData('finance','payments',`${user.id}:${workspaceCompanyId}`,paymentRows);
    const rentalIds=[...new Set([...txRows.map(x=>x.rental_id),...paymentRows.map(x=>x.rental_id)].filter((x):x is string=>Boolean(x)))];
