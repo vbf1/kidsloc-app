@@ -98,42 +98,56 @@ async function preloadRentals(client: NonNullable<typeof supabase>, companyId: s
 }
 
 async function preloadCalendar(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
-const [calendarRentals, calendarCustomers, calendarProducts] = await Promise.all([
-    client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount').eq('company_id', companyId).neq('status', 'cancelled').order('start_date').limit(1000),
-    client.from('customers').select('id,name').eq('company_id', companyId),
-    client.from('products').select('id,name,total_quantity').eq('company_id', companyId).eq('active', true).in('item_type', ['toy', 'machine']).order('name'),
+  const now = new Date();
+  const firstDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), '01'].join('-');
+  const lastDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const lastDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(lastDate).padStart(2, '0')].join('-');
+  const [calendarRentals, calendarCustomers, calendarProducts] = await Promise.all([
+    fetchAll<any>(client.from('rentals')
+      .select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount')
+      .eq('company_id', companyId).neq('status', 'cancelled')
+      .lte('start_date', lastDay).gte('end_date', firstDay).order('start_date').order('id')),
+    fetchAll<any>(client.from('customers').select('id,name')
+      .eq('company_id', companyId).order('id')),
+    fetchAll<any>(client.from('products').select('id,name,total_quantity')
+      .eq('company_id', companyId).eq('active', true)
+      .in('item_type', ['toy', 'machine']).order('name').order('id')),
   ]);
-  if (!calendarRentals.error && !calendarCustomers.error && !calendarProducts.error) {
-    const ids = (calendarRentals.data ?? []).map((r: any) => r.id);
-    const items = ids.length
-      ? await client.from('rental_items').select('rental_id,product_id,quantity').eq('company_id', companyId).in('rental_id', ids)
-      : { data: [], error: null };
-    if (!items.error) {
-      setModuleData('calendar', 'rentals', scope, calendarRentals.data ?? []);
-      setModuleData('calendar', 'customers', scope, Object.fromEntries((calendarCustomers.data ?? []).map((x: any) => [x.id, x.name])));
-      setModuleData('calendar', 'products', scope, calendarProducts.data ?? []);
-      setModuleData('calendar', 'rentalItems', scope, items.data ?? []);
-    }
-  }
+  const rentalIds = calendarRentals.map((r: any) => r.id);
+  const batches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
+  const itemParts = await Promise.all(batches.map(ids => fetchAll<any>(client.from('rental_items')
+    .select('rental_id,product_id,quantity').eq('company_id', companyId)
+    .in('rental_id', ids).order('rental_id').order('product_id'))));
+  setModuleData('calendar', 'rentals', scope, calendarRentals);
+  setModuleData('calendar', 'customers', scope, Object.fromEntries(calendarCustomers.map((x: any) => [x.id, x.name])));
+  setModuleData('calendar', 'products', scope, calendarProducts);
+  setModuleData('calendar', 'rentalItems', scope, itemParts.flat());
 }
 
 async function preloadQuotes(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
-const [quoteCustomers, quoteProducts, quoteRows] = await Promise.all([
-    client.from('customers').select('id,name,phone').eq('company_id', companyId).order('name'),
-    client.from('products').select('id,name,daily_price,event_price,item_type').eq('company_id', companyId).eq('active', true).order('name'),
-    client.from('rental_quotes').select('id,quote_number,customer_id,status,issue_date,valid_until,event_date,start_time,end_time,delivery_method,delivery_address,delivery_fee,discount,subtotal,total_amount,notes').eq('company_id', companyId).order('created_at', { ascending: false }).limit(200),
+  const [quoteCustomers, quoteProducts, quoteRows] = await Promise.all([
+    fetchAll<any>(client.from('customers').select('id,name,phone')
+      .eq('company_id', companyId).order('name').order('id')),
+    fetchAll<any>(client.from('products').select('id,name,daily_price,event_price,item_type')
+      .eq('company_id', companyId).eq('active', true).order('name').order('id')),
+    fetchAll<any>(client.from('rental_quotes')
+      .select('id,quote_number,customer_id,status,issue_date,valid_until,event_date,start_time,end_time,delivery_method,delivery_address,delivery_fee,discount,subtotal,total_amount,notes')
+      .eq('company_id', companyId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(200)),
   ]);
-  if (!quoteCustomers.error && !quoteProducts.error && !quoteRows.error) {
-    const ids = (quoteRows.data ?? []).map((q: any) => q.id);
-    const lineResult = ids.length ? await client.from('rental_quote_items').select('quote_id,description,quantity,unit_price,subtotal').eq('company_id', companyId).in('quote_id', ids) : { data: [], error: null };
-    const grouped: Record<string, any[]> = {};
-    for (const line of lineResult.data ?? []) (grouped[line.quote_id] ??= []).push(line);
-    setModuleData('quotes', 'customers', scope, quoteCustomers.data ?? []);
-    setModuleData('quotes', 'products', scope, quoteProducts.data ?? []);
-    setModuleData('quotes', 'quotes', scope, quoteRows.data ?? []);
-    setModuleData('quotes', 'quoteLines', scope, grouped);
-    setModuleData('quotes', 'names', scope, Object.fromEntries((quoteCustomers.data ?? []).map((x: any) => [x.id, x.name])));
-  }
+  const ids = quoteRows.map((q: any) => q.id);
+  const lineParts = ids.length
+    ? await Promise.all(Array.from({ length: Math.ceil(ids.length / 300) }, (_, index) => ids.slice(index * 300, (index + 1) * 300))
+      .map(batchIds => fetchAll<any>(client.from('rental_quote_items')
+        .select('quote_id,description,quantity,unit_price,subtotal')
+        .eq('company_id', companyId).in('quote_id', batchIds).order('quote_id').order('product_id'))))
+    : [];
+  const grouped: Record<string, any[]> = {};
+  for (const line of lineParts.flat()) (grouped[line.quote_id] ??= []).push(line);
+  setModuleData('quotes', 'customers', scope, quoteCustomers);
+  setModuleData('quotes', 'products', scope, quoteProducts);
+  setModuleData('quotes', 'quotes', scope, quoteRows);
+  setModuleData('quotes', 'quoteLines', scope, grouped);
+  setModuleData('quotes', 'names', scope, Object.fromEntries(quoteCustomers.map((x: any) => [x.id, x.name])));
 }
 
 async function preloadFinance(client: NonNullable<typeof supabase>, companyId: string, scope: string, role: Role): Promise<void> {
@@ -174,27 +188,34 @@ async function preloadFinance(client: NonNullable<typeof supabase>, companyId: s
 }
 
 async function preloadContracts(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
-const [contractRentals, contractCustomers, contracts] = await Promise.all([
-    client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,discount,delivery_fee').eq('company_id', companyId).neq('status', 'cancelled').order('start_date', { ascending: false }).limit(300),
-    client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state').eq('company_id', companyId),
-    client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg').eq('company_id', companyId).order('created_at', { ascending: false }).limit(300),
+  const [contractRentals, contractCustomers, contracts, products] = await Promise.all([
+    fetchAll<any>(client.from('rentals')
+      .select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,discount,delivery_fee')
+      .eq('company_id', companyId).neq('status', 'cancelled')
+      .order('start_date', { ascending: false }).order('id', { ascending: false }).limit(300)),
+    fetchAll<any>(client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state')
+      .eq('company_id', companyId).order('id')),
+    fetchAll<any>(client.from('rental_contracts')
+      .select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg')
+      .eq('company_id', companyId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(300)),
+    fetchAll<any>(client.from('products').select('id,name').eq('company_id', companyId).order('id')),
   ]);
-  if (!contractRentals.error && !contractCustomers.error && !contracts.error) {
-    const ids = (contractRentals.data ?? []).map((r: any) => r.id);
-    const [items, products] = ids.length ? await Promise.all([
-      client.from('rental_items').select('rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId).in('rental_id', ids),
-      client.from('products').select('id,name').eq('company_id', companyId),
-    ]) : [{ data: [], error: null }, { data: [], error: null }];
-    if (!items.error && !products.error) {
-      const productNames = new Map((products.data ?? []).map((x: any) => [x.id, x.name]));
-      const grouped: Record<string, any[]> = {};
-      for (const item of items.data ?? []) (grouped[item.rental_id] ??= []).push({ ...item, name: productNames.get(item.product_id) ?? 'Item removido' });
-      setModuleData('contracts', 'rentals', scope, contractRentals.data ?? []);
-      setModuleData('contracts', 'customers', scope, Object.fromEntries((contractCustomers.data ?? []).map((x: any) => [x.id, x])));
-      setModuleData('contracts', 'contracts', scope, contracts.data ?? []);
-      setModuleData('contracts', 'itemsByRental', scope, grouped);
-    }
-  }
+  const ids = contractRentals.map((r: any) => r.id);
+  const itemParts = ids.length
+    ? await Promise.all(Array.from({ length: Math.ceil(ids.length / 300) }, (_, index) => ids.slice(index * 300, (index + 1) * 300))
+      .map(batchIds => fetchAll<any>(client.from('rental_items')
+        .select('rental_id,product_id,quantity,unit_price,subtotal')
+        .eq('company_id', companyId).in('rental_id', batchIds).order('rental_id').order('product_id'))))
+    : [];
+  const productNames = new Map(products.map((x: any) => [x.id, x.name]));
+  const grouped: Record<string, any[]> = {};
+  for (const item of itemParts.flat()) (grouped[item.rental_id] ??= []).push({
+    ...item, name: productNames.get(item.product_id) ?? 'Item removido',
+  });
+  setModuleData('contracts', 'rentals', scope, contractRentals);
+  setModuleData('contracts', 'customers', scope, Object.fromEntries(contractCustomers.map((x: any) => [x.id, x])));
+  setModuleData('contracts', 'contracts', scope, contracts);
+  setModuleData('contracts', 'itemsByRental', scope, grouped);
 }
 
 async function preloadReports(client: NonNullable<typeof supabase>, companyId: string, scope: string, role: Role): Promise<void> {
