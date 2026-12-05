@@ -251,7 +251,7 @@ select set_config(
 );
 
 select lives_ok(
-  $ select public.update_rental_with_items(
+  $$ select public.update_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.status_rental_id')::uuid,
        'd3000000-0000-4000-8000-000000000001',
@@ -269,7 +269,7 @@ select lives_ok(
        array[]::uuid[],
        time '09:00',
        time '18:00'
-     ) $,
+     ) $$,
   'editing a rental to cancelled status succeeds'
 );
 select is(
