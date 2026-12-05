@@ -1,4 +1,7 @@
 name: Supabase migration checks
+concurrency:
+  group: supabase-migrations-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [main]
