@@ -222,7 +222,7 @@ async function preloadReports(client: NonNullable<typeof supabase>, companyId: s
 if (role === 'admin') {
     const reportResults = await Promise.all([
       fetchAll<any>(client.from('financial_transactions').select('id,transaction_type,amount,status,due_date,paid_at,category').eq('company_id', companyId).order('id', { ascending: true }).neq('status', 'cancelled')),
-      fetchAll<any>(client.from('payments').select('transaction_id,amount,paid_at').eq('company_id', companyId).order('id', { ascending: true })),
+      fetchAll<any>(client.from('payments').select('transaction_id,amount,paid_at,reversed_at').eq('company_id', companyId).order('id', { ascending: true })),
       fetchAll<any>(client.from('rentals').select('id,rental_number,start_date,end_date,status,total_amount').eq('company_id', companyId).order('id', { ascending: true }).neq('status', 'cancelled')),
       fetchAll<any>(client.from('products').select('id,name').eq('company_id', companyId).order('id', { ascending: true })),
       fetchAll<any>(client.from('rental_items').select('rental_id,product_id,quantity,subtotal').eq('company_id', companyId).order('id', { ascending: true })),
