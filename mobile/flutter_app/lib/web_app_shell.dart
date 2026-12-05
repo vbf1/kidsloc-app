@@ -11,6 +11,13 @@ import 'services/push_notifications.dart';
 
 const _kidsLocWebUrl = 'https://vbf1.github.io/kidsloc-app/login/';
 const _kidsLocWebHost = 'vbf1.github.io';
+const _kidsLocWebPath = '/kidsloc-app';
+
+bool _isKidsLocUrl(Uri uri) =>
+    uri.scheme == 'https' &&
+    uri.host == _kidsLocWebHost &&
+    (uri.path == _kidsLocWebPath ||
+        uri.path.startsWith('$_kidsLocWebPath/'));
 
 class KidsLocWebApp extends StatefulWidget {
   const KidsLocWebApp({super.key});
@@ -68,7 +75,10 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
           onNavigationRequest: (request) {
             final uri = Uri.tryParse(request.url);
             if (uri == null) return NavigationDecision.prevent;
-            if (uri.scheme == 'https' && uri.host == _kidsLocWebHost) {
+            // Keep the native JavaScript bridge scoped to this app's
+            // GitHub Pages path, not every project hosted on the shared
+            // vbf1.github.io origin.
+            if (_isKidsLocUrl(uri)) {
               return NavigationDecision.navigate;
             }
             if (uri.scheme == 'http' || uri.scheme == 'https' ||
