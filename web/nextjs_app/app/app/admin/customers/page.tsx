@@ -32,6 +32,7 @@ export default function PlatformCompanyCustomersPage() {
   const [customersLoading, setCustomersLoading] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [viewingCustomer, setViewingCustomer] = useState<CompanyCustomer | null>(null);
   const [editingCustomer, setEditingCustomer] = useState<CompanyCustomer | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -133,6 +134,7 @@ export default function PlatformCompanyCustomersPage() {
       setSaving(false);
       return;
     }
+    setViewingCustomer({ ...editingCustomer, ...values });
     await loadCustomers();
     setEditingCustomer(null);
     setSaving(false);
@@ -188,9 +190,9 @@ export default function PlatformCompanyCustomersPage() {
           </div>
         </section>
 
-        {selectedCompanyId && <section className={panelClass}>
+        {selectedCompanyId && !viewingCustomer && <section className={panelClass}>
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0"><h2 className="text-base font-bold text-[#29213b] sm:text-lg">Clientes cadastrados</h2><p className="mt-1 text-sm text-gray-500">{filteredCustomers.length} resultado(s) de até 500 registros carregados.</p></div>
+            <div className="min-w-0"><h2 className="text-base font-bold text-[#29213b] sm:text-lg">Clientes cadastrados</h2><p className="mt-1 text-sm text-gray-500">{filteredCustomers.length} cliente(s) encontrado(s).</p></div>
             <label className="w-full min-w-0 text-xs font-bold text-[#514a61] sm:max-w-sm">Buscar cliente
               <input value={search} onChange={(event) => { setSearch(event.target.value); setPagination({ page: 0, pageSize }); }} placeholder="Nome, telefone, CPF/CNPJ, endereço..." className="mt-1 min-h-11 w-full rounded-xl border border-gray-200 px-3 text-sm font-normal" />
             </label>
@@ -202,15 +204,49 @@ export default function PlatformCompanyCustomersPage() {
               <tbody>{visibleCustomers.map((customer) => <tr key={customer.id} className="border-b border-gray-50 align-top hover:bg-purple-50/30">
                 <td className="px-3 py-3"><p className="font-semibold text-gray-900">{customer.name}</p><p className="mt-1 text-xs text-gray-400">Cadastro: {formatDate(customer.created_at)}</p></td>
                 <td className="px-3 py-3 break-all">{customer.phone || '—'}</td><td className="px-3 py-3 break-all">{customer.email || '—'}</td><td className="px-3 py-3">{customer.city_state || '—'}</td>
-                <td className="px-3 py-3 text-right"><button type="button" onClick={() => { setEditingCustomer(customer); setFormError(''); }} className={buttonClass}>Editar</button></td>
+                <td className="px-3 py-3 text-right"><button type="button" onClick={() => { setViewingCustomer(customer); setEditingCustomer(null); setFormError(''); }} className={buttonClass}>Detalhes</button></td>
               </tr>)}</tbody>
             </table></div>
             <div className="mt-4 grid gap-3 md:hidden">{visibleCustomers.map((customer) => <article key={customer.id} className="min-w-0 rounded-2xl border border-[#ebe6f3] bg-white p-4 shadow-[0_4px_14px_rgba(39,24,70,0.04)]">
-              <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words text-sm font-bold text-[#29213b]">{customer.name}</h3><p className="mt-1 break-all text-xs text-[#625b70]">{customer.phone || 'Telefone não informado'}</p><p className="mt-1 break-all text-xs text-[#777187]">{customer.email || 'E-mail não informado'}</p></div><button type="button" onClick={() => { setEditingCustomer(customer); setFormError(''); }} className={buttonClass + " shrink-0"}>Editar</button></div>
+              <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words text-sm font-bold text-[#29213b]">{customer.name}</h3><p className="mt-1 break-all text-xs text-[#625b70]">{customer.phone || 'Telefone não informado'}</p><p className="mt-1 break-all text-xs text-[#777187]">{customer.email || 'E-mail não informado'}</p></div><button type="button" onClick={() => { setViewingCustomer(customer); setEditingCustomer(null); setFormError(''); }} className={buttonClass + " shrink-0"}>Detalhes</button></div>
               <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[#f0edf5] pt-3"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wide text-[#918a9e]">Cidade / UF</p><p className="mt-1 break-words text-xs text-[#40394f]">{customer.city_state || 'Não informada'}</p></div><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wide text-[#918a9e]">Cadastro</p><p className="mt-1 text-xs text-[#40394f]">{formatDate(customer.created_at)}</p></div></div>
             </article>)}</div>
             <div className="mt-5 flex flex-col gap-3 border-t border-[#f0edf5] pt-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-gray-500">Exibindo {visibleCustomers.length} de {filteredCustomers.length} cliente(s).</p><div className="flex items-center gap-2"><button type="button" disabled={currentPage===0} onClick={() => setPagination({page:currentPage-1,pageSize})} className={buttonClass}>Anterior</button><span className="whitespace-nowrap text-xs font-semibold text-gray-500">Página {currentPage+1} de {totalPages}</span><button type="button" disabled={currentPage+1>=totalPages} onClick={() => setPagination({page:currentPage+1,pageSize})} className={buttonClass}>Próxima</button></div></div>
           </> : <p className="mt-5 rounded-xl bg-[#faf8fd] px-4 py-8 text-center text-sm text-gray-500">{customers.length ? 'Nenhum cliente corresponde à pesquisa.' : 'Esta empresa ainda não possui clientes cadastrados.'}</p>}
+        </section>}
+
+        {viewingCustomer && <section className={panelClass}>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#8054d8]">Ficha do cliente</p>
+              <h2 className="mt-1 break-words text-xl font-extrabold text-[#29213b]">{viewingCustomer.name}</h2>
+              <p className="mt-1 text-sm text-gray-500">Cadastro em {formatDate(viewingCustomer.created_at)}</p>
+            </div>
+            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+              <button type="button" onClick={() => { setViewingCustomer(null); setEditingCustomer(null); setFormError(''); }} className={buttonClass}>Voltar para lista</button>
+              <button type="button" onClick={() => { setEditingCustomer(viewingCustomer); setFormError(''); }} className="rounded-xl bg-[#8054d8] px-4 py-2 text-sm font-bold text-white hover:bg-[#6840bd]">Editar cadastro</button>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ['Telefone', formatPhoneDisplay(viewingCustomer.phone) || 'Não informado'],
+              ['E-mail', viewingCustomer.email || 'Não informado'],
+              ['CPF', viewingCustomer.cpf || 'Não informado'],
+              ['CNPJ', viewingCustomer.cnpj || 'Não informado'],
+              ['RG', viewingCustomer.rg || 'Não informado'],
+              ['CEP', viewingCustomer.zip || 'Não informado'],
+              ['Endereço', viewingCustomer.address || 'Não informado'],
+              ['Bairro', viewingCustomer.neighborhood || 'Não informado'],
+              ['Cidade / UF', viewingCustomer.city_state || 'Não informado'],
+            ].map(([label, value]) => <div key={label} className="min-w-0 rounded-xl border border-[#f0edf5] bg-[#fcfbfe] p-3">
+              <p className="text-[10px] font-bold uppercase tracking-wide text-[#918a9e]">{label}</p>
+              <p className="mt-1 break-words text-sm font-medium text-[#40394f]">{value}</p>
+            </div>)}
+          </div>
+          <div className="mt-3 rounded-xl border border-[#f0edf5] bg-[#fcfbfe] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-[#918a9e]">Observações</p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#40394f]">{viewingCustomer.notes || 'Nenhuma observação cadastrada.'}</p>
+          </div>
         </section>}
 
         {editingCustomer && <section className={panelClass}>
