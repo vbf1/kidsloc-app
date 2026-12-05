@@ -4,6 +4,7 @@ import { useEffect,useRef,useState } from 'react';
 import type { PointerEvent, FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import { contractClauses, contractClausesV3, contractDate, contractTime } from '../../lib/contract-template';
+import { contractPaymentSplit } from '../../lib/contract-payment-split';
 import { formatCpfDisplay, formatCnpjDisplay, formatPhoneDisplay, formatCpfInput, formatPhoneInput, onlyCpfDigits } from '../../lib/formatting';
 
 type SignCustomer={name?:string;cpf?:string;cnpj?:string;rg?:string;phone?:string|null;email?:string|null;address?:string|null;neighborhood?:string|null;city_state?:string|null;zip?:string|null};
@@ -13,7 +14,6 @@ type SignSnapshot={template_version?:number;company?:{name?:string;legal_type?:s
 type PublicContract={id:string;contract_number:number;status:string;snapshot:SignSnapshot;signed_at:string|null;signer_name:string|null;signer_document?:string|null;signer_phone?:string|null;signature_svg?:string|null;consent_text?:string|null;owner_signed_at?:string|null;owner_signer_name?:string|null;owner_signer_document?:string|null;owner_signature_svg?:string|null;owner_consent_text?:string|null};
 const money=(v:number|string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v||0));
 const consent='Declaro que li e concordo com os termos deste contrato de locação. Reconheço esta assinatura eletrônica como manifestação da minha vontade e autorizo o registro dos meus dados, assinatura, data e hora para comprovação do aceite.';
-function contractPaymentSplit(snapshot:SignSnapshot){const rental=snapshot.rental??{};const total=Math.max(0,Number(rental.total_amount??0));const amount=rental.deposit_amount==null?null:Number(rental.deposit_amount);const percentage=rental.deposit_percentage==null?null:Number(rental.deposit_percentage);const candidate=snapshot.template_version===3?(amount!==null&&amount>0?amount:percentage!==null?total*percentage/100:amount!==null?amount:total*0.30):total*0.30;const signalAmount=Math.round(Math.min(total,Math.max(0,candidate))*100)/100;const balanceAmount=Math.round(Math.max(0,total-signalAmount)*100)/100;const signalPercentage=total>0?signalAmount/total*100:0;return {signalAmount,balanceAmount,signalPercentage,balancePercentage:Math.max(0,100-signalPercentage)};}
 export default function SignContractPage(){
  const [token,setToken]=useState('');const [tokenReady,setTokenReady]=useState(false);const [contract,setContract]=useState<PublicContract|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [success,setSuccess]=useState(false);const [name,setName]=useState('');const [document,setDocument]=useState('');const [phone,setPhone]=useState('');const [accepted,setAccepted]=useState(false);const [path,setPath]=useState('');const [drawing,setDrawing]=useState(false);const [pdfUrl,setPdfUrl]=useState('');const [pdfLoading,setPdfLoading]=useState(false);const [pdfError,setPdfError]=useState('');const svgRef=useRef<SVGSVGElement|null>(null);
  // Read the one-time public token after the page mounts; the page is static-export friendly.
