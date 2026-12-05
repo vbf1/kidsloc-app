@@ -7,6 +7,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'services/company_realtime.dart';
 import 'services/address_formatters.dart';
 import 'widgets/pagination_controls.dart';
+Future<List<Map<String, dynamic>>> _fetchAllRows(
+  Future<dynamic> Function(int from, int to) fetchPage,
+) async {
+  final rows = <Map<String, dynamic>>[];
+  for (var offset = 0;; offset += 500) {
+    final batch = await fetchPage(offset, offset + 499) as List<dynamic>;
+    rows.addAll(batch.map((row) => Map<String, dynamic>.from(row as Map)));
+    if (batch.length < 500) return rows;
+  }
+}
+
 Map<String, String> _parseContractAddress(String? value) {
   const labels = {'Rua': 'street', 'Número': 'number', 'Complemento': 'complement', 'Bairro': 'neighborhood', 'Cidade': 'city', 'Estado': 'state', 'CEP': 'zip', 'Referência': 'reference'};
   final parsed = <String, String>{};
@@ -119,9 +130,9 @@ class _ContractsPageState extends State<ContractsPage> {
     try {
       final client = Supabase.instance.client;
       final companyFuture = client.from('companies').select('name,contract_settings').eq('id', widget.companyId).maybeSingle();
-      final rentalsFuture = client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,deposit_amount,deposit_percentage,delivery_fee,discount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date', ascending: false).limit(200);
-      final customersFuture = client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state').eq('company_id', widget.companyId);
-      final contractsFuture = client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg').eq('company_id', widget.companyId).order('created_at', ascending: false).limit(200);
+      final rentalsFuture = _fetchAllRows((from, to) => client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,deposit_amount,deposit_percentage,delivery_fee,discount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date', ascending: false).order('id').range(from, to));
+      final customersFuture = _fetchAllRows((from, to) => client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state').eq('company_id', widget.companyId).order('id').range(from, to));
+      final contractsFuture = _fetchAllRows((from, to) => client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg').eq('company_id', widget.companyId).order('created_at', ascending: false).order('id').range(from, to));
       final results = await Future.wait<dynamic>([
         companyFuture,
         rentalsFuture,
@@ -129,14 +140,12 @@ class _ContractsPageState extends State<ContractsPage> {
         contractsFuture,
       ]);
       final company = results[0] as Map<String, dynamic>?;
-      final rentalRows = results[1] as List<dynamic>? ?? <dynamic>[];
-      final customerRows = results[2] as List<dynamic>? ?? <dynamic>[];
-      final contractRows = results[3] as List<dynamic>? ?? <dynamic>[];
-      final rentals = rentalRows.map((e) => Map<String, dynamic>.from(e)).toList();
+      final rentals = results[1] as List<Map<String, dynamic>>;
       final customers = <String, Map<String, dynamic>>{
-        for (final e in customerRows)
-          e['id'].toString(): Map<String, dynamic>.from(e),
+        for (final customer in results[2] as List<Map<String, dynamic>>)
+          customer['id'].toString(): customer,
       };
+      final contractRows = results[3] as List<Map<String, dynamic>>;
       final ids = rentals.map((e) => e['id'].toString()).toList();
       final Map<String, List<Map<String, dynamic>>> itemsByRental = {};
       if (ids.isNotEmpty) {
