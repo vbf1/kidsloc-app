@@ -119,7 +119,7 @@ class _ContractsPageState extends State<ContractsPage> {
     try {
       final client = Supabase.instance.client;
       final companyFuture = client.from('companies').select('name,contract_settings').eq('id', widget.companyId).maybeSingle();
-      final rentalsFuture = client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,delivery_fee,discount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date', ascending: false).limit(200);
+      final rentalsFuture = client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,deposit_amount,deposit_percentage,delivery_fee,discount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date', ascending: false).limit(200);
       final customersFuture = client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state').eq('company_id', widget.companyId);
       final contractsFuture = client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg').eq('company_id', widget.companyId).order('created_at', ascending: false).limit(200);
       final results = await Future.wait<dynamic>([
@@ -196,7 +196,7 @@ class _ContractsPageState extends State<ContractsPage> {
       return;
     }
     final snapshot = {
-      'template_version': 2,
+      'template_version': 3,
       'company': {'name': _companyName, ..._companySettings},
       'customer': customer,
       'rental': rental,
@@ -437,6 +437,14 @@ class _ContractsPageState extends State<ContractsPage> {
     final snapshot = Map<String, dynamic>.from(contract['contract_snapshot'] ?? {});
     final customer = Map<String, dynamic>.from(snapshot['customer'] ?? {});
     final rental = Map<String, dynamic>.from(snapshot['rental'] ?? {});
+    final totalAmount = (rental['total_amount'] is num ? rental['total_amount'] as num : num.tryParse(rental['total_amount']?.toString() ?? '') ?? 0).toDouble().clamp(0, double.infinity).toDouble();
+    final storedDeposit = rental['deposit_amount'] == null ? null : (rental['deposit_amount'] is num ? (rental['deposit_amount'] as num).toDouble() : double.tryParse(rental['deposit_amount'].toString()));
+    final storedPercentage = rental['deposit_percentage'] == null ? null : (rental['deposit_percentage'] is num ? (rental['deposit_percentage'] as num).toDouble() : double.tryParse(rental['deposit_percentage'].toString()));
+    final candidateDeposit = snapshot['template_version'] == 3 ? (storedDeposit != null && storedDeposit > 0 ? storedDeposit : storedPercentage != null ? totalAmount * storedPercentage / 100 : storedDeposit ?? totalAmount * 0.30) : totalAmount * 0.30;
+    final signalAmount = (candidateDeposit.clamp(0, totalAmount) * 100).roundToDouble() / 100;
+    final balanceAmount = ((totalAmount - signalAmount).clamp(0, double.infinity) * 100).roundToDouble() / 100;
+    final signalPercentage = totalAmount > 0 ? signalAmount / totalAmount * 100 : 0.0;
+    final balancePercentage = (100 - signalPercentage).clamp(0, 100).toDouble();
     final company = Map<String, dynamic>.from(snapshot['company'] ?? {});
     final items = (snapshot['items'] as List<dynamic>? ?? [])
         .map((item) => Map<String, dynamic>.from(item))
@@ -465,12 +473,14 @@ class _ContractsPageState extends State<ContractsPage> {
       'Endereço do evento: ${rental['delivery_method'] == 'delivery' ? rental['delivery_address'] ?? 'Não informado' : 'Retirada pelo cliente'}',
       'Taxa de entrega: ${_money(rental['delivery_fee'])}',
       'Desconto: ${_money(rental['discount'])}',
+      'Sinal (${signalPercentage.toStringAsFixed(2).replaceAll('.', ',')}%): ${_money(signalAmount)}',
+      'Saldo (${balancePercentage.toStringAsFixed(2).replaceAll('.', ',')}%): ${_money(balanceAmount)}',
       'Total: ${_money(rental['total_amount'])}',
       '',
       'ITENS',
       ...items.map((item) => '${item['quantity'] ?? 1}x ${item['name'] ?? 'Item'} · ${_money(item['subtotal'])}'),
       '',
-      if (snapshot['template_version'] == 2) ...[
+      if (snapshot['template_version'] == 2 || snapshot['template_version'] == 3) ...[
         'CLÁUSULA 1ª – DO OBJETO',
         'A LOCADORA disponibilizará os brinquedos, equipamentos e serviços descritos neste contrato para utilização no evento e período indicados.',
         '',
