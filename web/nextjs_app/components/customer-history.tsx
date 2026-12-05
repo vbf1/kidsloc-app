@@ -36,7 +36,7 @@ type TransactionHistoryRow = {
   transaction_type: string;
   due_date: string | null;
 };
-type PaymentHistoryRow = { transaction_id: string | null; amount: number | string };
+type PaymentHistoryRow = { transaction_id: string | null; amount: number | string; reversed_at: string | null };
 
 const currency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 const dateLabel = (value: string | null) => value ? new Date(value + 'T00:00:00').toLocaleDateString('pt-BR') : 'Data não informada';
@@ -96,22 +96,27 @@ export function CustomerHistory({ companyId, customerId, canViewFinance }: { com
           const incomeTransactions = transactions.filter((item) => item.transaction_type === 'income' && item.status !== 'cancelled');
           const transactionIds = incomeTransactions.map((item) => item.id);
           const paymentResult = transactionIds.length
-            ? await supabase.from('payments').select('transaction_id,amount').eq('company_id', companyId).in('transaction_id', transactionIds)
+            ? await supabase.from('payments').select('transaction_id,amount,reversed_at').eq('company_id', companyId).in('transaction_id', transactionIds)
             : { data: [], error: null };
           if (!active) return;
           if (paymentResult.error) setError('O histórico financeiro não pôde ser carregado. Os demais dados continuam disponíveis.');
           const payments = (paymentResult.data ?? []) as PaymentHistoryRow[];
           const paidByTransaction = new Map<string, number>();
+          const paymentHistoryIds = new Set<string>();
           for (const payment of payments) {
             if (!payment.transaction_id) continue;
-            paidByTransaction.set(payment.transaction_id, (paidByTransaction.get(payment.transaction_id) ?? 0) + Number(payment.amount || 0));
+            paymentHistoryIds.add(payment.transaction_id);
+            if (!payment.reversed_at) {
+              paidByTransaction.set(payment.transaction_id, (paidByTransaction.get(payment.transaction_id) ?? 0) + Number(payment.amount || 0));
+            }
           }
-          setReceived(incomeTransactions.reduce((sum, transaction) => {
-            const paymentsTotal = paidByTransaction.get(transaction.id);
-            return sum + (paymentsTotal ?? (transaction.status === 'paid' ? Number(transaction.amount || 0) : 0));
-          }, 0));
+          const paidFor = (transaction: TransactionHistoryRow) => paymentHistoryIds.has(transaction.id)
+            ? (paidByTransaction.get(transaction.id) ?? 0)
+            : (transaction.status === 'paid' ? Number(transaction.amount || 0) : 0);
+          setReceived(incomeTransactions.reduce((sum, transaction) =>
+            sum + paidFor(transaction), 0));
           setOpenBalance(incomeTransactions.reduce((sum, transaction) =>
-            sum + (transaction.status === 'paid' ? 0 : Math.max(0, Number(transaction.amount || 0) - (paidByTransaction.get(transaction.id) ?? 0))), 0));
+            sum + Math.max(0, Number(transaction.amount || 0) - paidFor(transaction)), 0));
         }
       } catch {
         if (active) setError('Não foi possível carregar o histórico deste cliente.');
