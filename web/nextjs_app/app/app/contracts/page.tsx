@@ -23,6 +23,7 @@ type ContractSnapshot={template_version?:number;company?:{name?:string;legal_typ
 type Contract={id:string;contract_number:number;rental_id:string|null;status:string;created_at:string;contract_snapshot:ContractSnapshot;token_expires_at:string|null;signed_at:string|null;signer_name:string|null;signer_document?:string|null;signature_svg?:string|null;signed_pdf_path?:string|null;owner_signed_at?:string|null;owner_signer_name?:string|null;owner_signer_document?:string|null;owner_signature_svg?:string|null;owner_consent_text?:string|null;owner_signer_user_id?:string|null};
 type Customer={id:string;name:string;phone:string|null;email:string|null;address:string|null;cpf?:string|null;cnpj?:string|null;rg?:string|null;zip?:string|null;neighborhood?:string|null;city_state?:string|null};
 type Item={product_id:string;quantity:number;unit_price:number|string;subtotal:number|string;name:string};
+type RentalItemRow={rental_id:string;product_id:string;quantity:number;unit_price:number|string;subtotal:number|string};
 const money=(v:number|string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v||0));
 function makeToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join('');}
 
@@ -37,23 +38,24 @@ export default function ContractsPage(){
  const load=useCallback(async()=>{
   await Promise.resolve();
   if(!supabase){setError('Banco não configurado.');setLoading(false);return;}
-  const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace('/login/');return;}setEmail(user.email??'');
-  const {data:m,error:e}=await supabase.from('company_members').select('company_id,role,companies(name,contract_settings)').eq('user_id',user.id).limit(1).maybeSingle();
+  const client=supabase;
+  const {data:{user}}=await client.auth.getUser();if(!user){router.replace('/login/');return;}setEmail(user.email??'');
+  const {data:m,error:e}=await client.from('company_members').select('company_id,role,companies(name,contract_settings)').eq('user_id',user.id).limit(1).maybeSingle();
   if(e||!m){setError('Não foi possível identificar a empresa.');setLoading(false);return;}
-  const c=Array.isArray(m.companies)?m.companies[0]:m.companies;const settings=(c?.contract_settings??{}) as Record<string,string>;setWorkspaceSessionCache({userId:user.id,email:user.email??'',companyName:c?.name??'Empresa',companyId:m.company_id,role:m.role as 'admin'|'staff'});setCompanyId(m.company_id);setCompanyName(c?.name??'Empresa');setRole(m.role as Role);setCompanySettings({...settings,legal_type:settings.legal_type??'individual'});if(settings.logo_path){const {data:logoData}=await supabase.storage.from('company-branding').createSignedUrl(settings.logo_path,3600);setLogoPreview(logoData?.signedUrl??'');}else{setLogoPreview('');}setCompanyForm({name:c?.name??'',legal_type:settings.legal_type??'individual',legal_name:settings.legal_name??'',document:settings.document??'',phone:formatPhoneInput(settings.phone??''),email:settings.email??'',street:settings.street??settings.address??'',number:settings.number??'',complement:settings.complement??'',neighborhood:settings.neighborhood??'',city:settings.city??'',state:settings.state??'',zip:settings.zip??''});
+  const c=Array.isArray(m.companies)?m.companies[0]:m.companies;const settings=(c?.contract_settings??{}) as Record<string,string>;setWorkspaceSessionCache({userId:user.id,email:user.email??'',companyName:c?.name??'Empresa',companyId:m.company_id,role:m.role as 'admin'|'staff'});setCompanyId(m.company_id);setCompanyName(c?.name??'Empresa');setRole(m.role as Role);setCompanySettings({...settings,legal_type:settings.legal_type??'individual'});if(settings.logo_path){const {data:logoData}=await client.storage.from('company-branding').createSignedUrl(settings.logo_path,3600);setLogoPreview(logoData?.signedUrl??'');}else{setLogoPreview('');}setCompanyForm({name:c?.name??'',legal_type:settings.legal_type??'individual',legal_name:settings.legal_name??'',document:settings.document??'',phone:formatPhoneInput(settings.phone??''),email:settings.email??'',street:settings.street??settings.address??'',number:settings.number??'',complement:settings.complement??'',neighborhood:settings.neighborhood??'',city:settings.city??'',state:settings.state??'',zip:settings.zip??''});
   const [rlist,customerList,contractRows,depositSettings]=await Promise.all([
-   fetchAllRows<Rental>(supabase.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,discount,delivery_fee,deposit_amount,deposit_percentage,notes').eq('company_id',m.company_id).neq('status','cancelled').order('start_date',{ascending:false}).order('id')),
-   fetchAllRows<Customer>(supabase.from('customers').select('id,name,phone,email,address,cpf,cnpj,rg,zip,neighborhood,city_state').eq('company_id',m.company_id).order('id')),
-   fetchAllRows<Contract>(supabase.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg,signed_pdf_path,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text,owner_signer_user_id').eq('company_id',m.company_id).order('created_at',{ascending:false}).order('id')),
-   supabase.rpc('get_company_settings',{p_company_id:m.company_id})
+   fetchAllRows<Rental>(client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,discount,delivery_fee,deposit_amount,deposit_percentage,notes').eq('company_id',m.company_id).neq('status','cancelled').order('start_date',{ascending:false}).order('id')),
+   fetchAllRows<Customer>(client.from('customers').select('id,name,phone,email,address,cpf,cnpj,rg,zip,neighborhood,city_state').eq('company_id',m.company_id).order('id')),
+   fetchAllRows<Contract>(client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg,signed_pdf_path,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text,owner_signer_user_id').eq('company_id',m.company_id).order('created_at',{ascending:false}).order('id')),
+   client.rpc('get_company_settings',{p_company_id:m.company_id})
   ]);
   const configuredDeposit=Number(depositSettings.data?.default_deposit_percentage??30);
   setDefaultDepositPercentage(Number.isFinite(configuredDeposit)&&configuredDeposit>=0&&configuredDeposit<=100?configuredDeposit:30);
   const rids=rlist.map(x=>x.id);
   const [itemParts,productList,responsibleParts]=rids.length?await Promise.all([
-   Promise.all(Array.from({length:Math.ceil(rids.length/300)},(_,i)=>fetchAllRows<Item & {rental_id:string;product_id:string}>(supabase.from('rental_items').select('rental_id,product_id,quantity,unit_price,subtotal').eq('company_id',m.company_id).in('rental_id',rids.slice(i*300,(i+1)*300)).order('rental_id').order('product_id')))),
-   fetchAllRows<{id:string;name:string}>(supabase.from('products').select('id,name').eq('company_id',m.company_id).order('id')),
-   Promise.all(Array.from({length:Math.ceil(rids.length/300)},(_,i)=>fetchAllRows<{rental_id:string;user_id:string;employee_name_snapshot:string|null}>(supabase.from('rental_responsibles').select('rental_id,user_id,employee_name_snapshot').eq('company_id',m.company_id).in('rental_id',rids.slice(i*300,(i+1)*300)).order('rental_id').order('user_id'))))
+   Promise.all(Array.from({length:Math.ceil(rids.length/300)},(_,i)=>fetchAllRows<RentalItemRow>(client.from('rental_items').select('rental_id,product_id,quantity,unit_price,subtotal').eq('company_id',m.company_id).in('rental_id',rids.slice(i*300,(i+1)*300)).order('rental_id').order('product_id')))),
+   fetchAllRows<{id:string;name:string}>(client.from('products').select('id,name').eq('company_id',m.company_id).order('id')),
+   Promise.all(Array.from({length:Math.ceil(rids.length/300)},(_,i)=>fetchAllRows<{rental_id:string;user_id:string;employee_name_snapshot:string|null}>(client.from('rental_responsibles').select('rental_id,user_id,employee_name_snapshot').eq('company_id',m.company_id).in('rental_id',rids.slice(i*300,(i+1)*300)).order('rental_id').order('user_id'))))
   ]):[[],[],[]];
   const itemRows=itemParts.flat();const responsibleRows=responsibleParts.flat();
   const pnames=Object.fromEntries(productList.map(p=>[p.id,p.name]));
