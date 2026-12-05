@@ -98,9 +98,9 @@ async function buildPdf(c: ContractRow) {
   const hasDepositPercentage = rental.deposit_percentage !== undefined && rental.deposit_percentage !== null;
   const storedDeposit = hasDepositAmount ? Number(rental.deposit_amount) : null;
   const storedPercentage = hasDepositPercentage ? Number(rental.deposit_percentage) : null;
-  const candidateDeposit = storedDeposit !== null && (storedDeposit > 0 || storedPercentage !== null)
+  const candidateDeposit = storedDeposit !== null && storedDeposit > 0
     ? storedDeposit
-    : storedPercentage !== null ? paymentTotal * storedPercentage / 100 : paymentTotal * 0.30;
+    : storedPercentage !== null ? paymentTotal * storedPercentage / 100 : storedDeposit !== null ? storedDeposit : paymentTotal * 0.30;
   const configuredSignal = Math.round(Math.min(paymentTotal, Math.max(0, candidateDeposit)) * 100) / 100;
   const signalAmount = dynamicDeposit ? configuredSignal : Math.round(paymentTotal * 0.30 * 100) / 100;
   const balanceAmount = Math.round(Math.max(0, paymentTotal - signalAmount) * 100) / 100;
