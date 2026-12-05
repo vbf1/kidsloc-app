@@ -117,22 +117,23 @@ export default function QuotesPage() {
   const load = useCallback(async () => {
     await Promise.resolve();
     if (!supabase) { setError('A conexão com o banco não está configurada.'); setLoading(false); return; }
-    const { data:{user}, error:authError } = await supabase.auth.getUser();
+    const client = supabase;
+    const { data:{user}, error:authError } = await client.auth.getUser();
     if (authError || !user) { clearWorkspaceSessionCache(); router.replace('/login/'); return; }
     setEmail(user.email ?? '');
     const cached=getWorkspaceSessionCache();let workspaceCompanyId:string;let workspaceCompanyName:string;let workspaceRole:Role;
     if(cached?.userId===user.id){workspaceCompanyId=cached.companyId;workspaceCompanyName=cached.companyName;workspaceRole=cached.role as Role;}
-    else {const { data:m, error:mError } = await supabase.from('company_members').select('company_id,role,companies(name,contract_logo_url,contract_settings)').eq('user_id',user.id).limit(1).maybeSingle();
+    else {const { data:m, error:mError } = await client.from('company_members').select('company_id,role,companies(name,contract_logo_url,contract_settings)').eq('user_id',user.id).limit(1).maybeSingle();
       if (mError || !m?.company_id) { setError('Não foi possível identificar a empresa da sua conta.'); setLoading(false); return; }
       const c = Array.isArray(m.companies) ? m.companies[0] : m.companies;
       workspaceCompanyId=m.company_id;workspaceCompanyName=c?.name ?? 'Minha empresa';workspaceRole=m.role as Role;setCompanyLogoUrl(c?.contract_logo_url??'');setCompanySettings((c?.contract_settings??{}) as Record<string, string>);
       setWorkspaceSessionCache({userId:user.id,email:user.email??'',companyName:workspaceCompanyName,companyId:workspaceCompanyId,role:workspaceRole});}
     setCompanyId(workspaceCompanyId); setCompanyName(workspaceCompanyName); setRole(workspaceRole);
     const [cr,pr,qr,companyResult] = await Promise.all([
-      fetchAllRows<Customer>(supabase.from('customers').select('id,name,phone,email,cpf,address').eq('company_id',workspaceCompanyId).order('name').order('id')),
-      fetchAllRows<Product>(supabase.from('products').select('id,name,daily_price,event_price,item_type').eq('company_id',workspaceCompanyId).eq('active',true).order('name').order('id')),
-      fetchAllRows<Quote>(supabase.from('rental_quotes').select('id,quote_number,customer_id,status,issue_date,valid_until,event_date,start_time,end_time,delivery_method,delivery_address,delivery_fee,discount,subtotal,total_amount,notes,quote_snapshot').eq('company_id',workspaceCompanyId).order('created_at',{ascending:false}).order('id',{ascending:false})),
-      supabase.from('companies').select('name,contract_logo_url,contract_settings').eq('id',workspaceCompanyId).maybeSingle()
+      fetchAllRows<Customer>(client.from('customers').select('id,name,phone,email,cpf,address').eq('company_id',workspaceCompanyId).order('name').order('id')),
+      fetchAllRows<Product>(client.from('products').select('id,name,daily_price,event_price,item_type').eq('company_id',workspaceCompanyId).eq('active',true).order('name').order('id')),
+      fetchAllRows<Quote>(client.from('rental_quotes').select('id,quote_number,customer_id,status,issue_date,valid_until,event_date,start_time,end_time,delivery_method,delivery_address,delivery_fee,discount,subtotal,total_amount,notes,quote_snapshot').eq('company_id',workspaceCompanyId).order('created_at',{ascending:false}).order('id',{ascending:false})),
+      client.from('companies').select('name,contract_logo_url,contract_settings').eq('id',workspaceCompanyId).maybeSingle()
     ]);
     if (cr.error || pr.error || qr.error || companyResult.error) setError('Não foi possível carregar os dados de orçamento.');
     else {
@@ -144,7 +145,7 @@ export default function QuotesPage() {
       const quoteIds = quoteData.map(q => q.id);
       const grouped: Record<string,QuoteLine[]> = {};
       const quoteBatches = Array.from({length:Math.ceil(quoteIds.length/300)},(_,index)=>quoteIds.slice(index*300,(index+1)*300));
-      const lineParts = await Promise.all(quoteBatches.map(ids=>fetchAllRows<QuoteLine>(supabase.from('rental_quote_items').select('quote_id,product_id,description,quantity,unit_price,subtotal').eq('company_id',workspaceCompanyId).in('quote_id',ids).order('quote_id').order('product_id'))));
+      const lineParts = await Promise.all(quoteBatches.map(ids=>fetchAllRows<QuoteLine>(client.from('rental_quote_items').select('quote_id,product_id,description,quantity,unit_price,subtotal').eq('company_id',workspaceCompanyId).in('quote_id',ids).order('quote_id').order('product_id'))));
       const linesError = lineParts.find(part=>part.error)?.error;
       if(linesError) setError('Não foi possível carregar os itens dos orçamentos.');
       else for (const line of lineParts.flatMap(part=>part.data??[])) (grouped[line.quote_id] ??= []).push(line);
@@ -164,7 +165,7 @@ export default function QuotesPage() {
       const loadedSettings=(companyResult.data?.contract_settings??{}) as Record<string,string>;
       setCompanySettings(loadedSettings);
       const logoPath=loadedSettings.logo_path;
-      if(logoPath){const {data:logoData}=await supabase.storage.from('company-branding').createSignedUrl(logoPath,3600);setCompanyLogoUrl(logoData?.signedUrl??'');}
+      if(logoPath){const {data:logoData}=await client.storage.from('company-branding').createSignedUrl(logoPath,3600);setCompanyLogoUrl(logoData?.signedUrl??'');}
       else setCompanyLogoUrl(companyResult.data?.contract_logo_url??'');
     }
     setLoading(false);
