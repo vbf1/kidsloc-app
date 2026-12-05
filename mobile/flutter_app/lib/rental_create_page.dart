@@ -105,6 +105,18 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
     _depositPercentage.text = (deposit / total * 100).clamp(0, 100).toStringAsFixed(2);
   }
 
+  Future<List<Map<String, dynamic>>> _fetchAllRows(
+    Future<List<Map<String, dynamic>>> Function(int start, int end) fetchPage,
+  ) async {
+    const pageSize = 500;
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final page = await fetchPage(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
+  }
+
   Future<void> _loadOptions() async {
     try {
       final client = Supabase.instance.client;
@@ -117,11 +129,29 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
         }
       }
       final results = await Future.wait([
-        client.from('customers').select('id,name,phone').eq('company_id', widget.companyId).order('name'),
-        client.from('products').select('id,name,daily_price,event_price').eq('company_id', widget.companyId).eq('active', true).order('name'),
-        client.from('company_members').select('user_id,role').eq('company_id', widget.companyId),
+        _fetchAllRows((start, end) => client
+            .from('customers')
+            .select('id,name,phone')
+            .eq('company_id', widget.companyId)
+            .order('name')
+            .order('id')
+            .range(start, end)),
+        _fetchAllRows((start, end) => client
+            .from('products')
+            .select('id,name,daily_price,event_price')
+            .eq('company_id', widget.companyId)
+            .eq('active', true)
+            .order('name')
+            .order('id')
+            .range(start, end)),
+        _fetchAllRows((start, end) => client
+            .from('company_members')
+            .select('user_id,role')
+            .eq('company_id', widget.companyId)
+            .order('user_id')
+            .range(start, end)),
       ]);
-      final members = results[2].map((e) => Map<String, dynamic>.from(e)).toList();
+      final members = results[2];
       try {
         final company = await client.from('companies').select('name')
             .eq('id', widget.companyId).maybeSingle();
@@ -132,15 +162,21 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
         // A confirmação continua disponível mesmo se o nome da empresa não carregar.
       }
       final ids = members.map((e) => e['user_id'].toString()).toList();
-      final profiles = ids.isEmpty
-          ? <Map<String, dynamic>>[]
-          : (await client.from('profiles').select('id,full_name').inFilter('id', ids))
-              .map((e) => Map<String, dynamic>.from(e)).toList();
+      final profiles = <Map<String, dynamic>>[];
+      for (var start = 0; start < ids.length; start += 300) {
+        final batchIds = ids.skip(start).take(300).toList();
+        profiles.addAll(await _fetchAllRows((from, to) => client
+            .from('profiles')
+            .select('id,full_name')
+            .inFilter('id', batchIds)
+            .order('id')
+            .range(from, to)));
+      }
       final names = {for (final p in profiles) p['id'].toString(): p['full_name']?.toString()};
       if (!mounted) return;
       setState(() {
-        _customers = results[0].map((e) => Map<String, dynamic>.from(e)).toList();
-        _products = results[1].map((e) => Map<String, dynamic>.from(e)).toList();
+        _customers = results[0];
+        _products = results[1];
         _members = members.map((m) => {
           ...m,
           'name': names[m['user_id'].toString()] ?? 'Funcionário',
