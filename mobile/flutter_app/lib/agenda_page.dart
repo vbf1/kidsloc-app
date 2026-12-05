@@ -69,10 +69,11 @@ class _AgendaPageState extends State<AgendaPage> {
       _loading = true;
       _error = null;
     });
+    final requestedMonth = DateTime(_month.year, _month.month);
     try {
       final client = Supabase.instance.client;
-      final firstDay = DateTime(_month.year, _month.month, 1);
-      final lastDay = DateTime(_month.year, _month.month + 1, 0);
+      final firstDay = DateTime(requestedMonth.year, requestedMonth.month, 1);
+      final lastDay = DateTime(requestedMonth.year, requestedMonth.month + 1, 0);
       final rentalsFuture = _fetchAllRows((start, end) => client
           .from('rentals')
           .select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount')
@@ -125,7 +126,9 @@ class _AgendaPageState extends State<AgendaPage> {
             .order('product_id')
             .range(start, end)));
       }
-      if (!mounted) return;
+      if (!mounted ||
+          _month.year != requestedMonth.year ||
+          _month.month != requestedMonth.month) return;
       final availableUnits = <String, int>{};
       for (final unit in units) {
         if (unit['status'] == 'available') {
@@ -142,12 +145,16 @@ class _AgendaPageState extends State<AgendaPage> {
         _loading = false;
       });
     } on PostgrestException catch (e) {
-      if (mounted) setState(() {
+      if (mounted &&
+          _month.year == requestedMonth.year &&
+          _month.month == requestedMonth.month) setState(() {
         _error = e.message;
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() {
+      if (mounted &&
+          _month.year == requestedMonth.year &&
+          _month.month == requestedMonth.month) setState(() {
         _error = 'Não foi possível carregar a agenda.';
         _loading = false;
       });
@@ -169,6 +176,7 @@ class _AgendaPageState extends State<AgendaPage> {
       _page = 0;
       _productPage = 0;
     });
+    _load();
   }
 
   String _status(String value) => switch (value) {
