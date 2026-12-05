@@ -21,6 +21,7 @@ class _FinancePageState extends State<FinancePage> {
   List<Map<String, dynamic>> _transactions = [];
   List<Map<String, dynamic>> _payments = [];
   Map<String, double> _paidByTransaction = {};
+  Set<String> _paymentHistoryIds = {};
   Map<String, Map<String, dynamic>> _rentalInfo = {};
   String _filter = 'all';
   String _search = '';
@@ -80,6 +81,7 @@ class _FinancePageState extends State<FinancePage> {
       final rows = results[0].map((e) => Map<String, dynamic>.from(e)).toList();
       final paymentRows = results[1].map((e) => Map<String, dynamic>.from(e)).toList();
       final paid = <String, double>{};
+      final paymentHistoryIds = paymentRows.map((item) => item['transaction_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
       for (final item in paymentRows) {
         // Estornos permanecem no histórico, mas não podem compor o total recebido.
         if (item['reversed_at'] != null) continue;
@@ -118,6 +120,7 @@ class _FinancePageState extends State<FinancePage> {
         _transactions = rows;
         _payments = paymentRows;
         _paidByTransaction = paid;
+        _paymentHistoryIds = paymentHistoryIds;
         _rentalInfo = rentalInfo;
         _canManage = role == 'admin';
         _loading = false;
@@ -135,8 +138,14 @@ class _FinancePageState extends State<FinancePage> {
     }
   }
 
+  double _paidForTransaction(Map<String, dynamic> row) {
+    final id = row['id']?.toString() ?? '';
+    if (_paymentHistoryIds.contains(id)) return _paidByTransaction[id] ?? 0.0;
+    return row['status'] == 'paid' ? _money(row['amount']) : 0.0;
+  }
+
   double get _income => _transactions.where((e) => e['transaction_type'] == 'income' && e['status'] != 'cancelled').fold<double>(0, (s, e) => s + _money(e['amount']));
-  double get _received => _transactions.where((e) => e['transaction_type'] == 'income' && e['status'] != 'cancelled').fold<double>(0, (s, e) { final amount = _money(e['amount']); final paid = _paidByTransaction[e['id'].toString()] ?? (e['status'] == 'paid' ? amount : 0.0); return s + paid.clamp(0, amount).toDouble(); });
+  double get _received => _transactions.where((e) => e['transaction_type'] == 'income' && e['status'] != 'cancelled').fold<double>(0, (s, e) { final amount = _money(e['amount']); final paid = _paidForTransaction(e); return s + paid.clamp(0, amount).toDouble(); });
   double get _expenses => _transactions.where((e) => e['transaction_type'] == 'expense' && e['status'] != 'cancelled').fold<double>(0, (s, e) => s + _money(e['amount']));
   double get _pending => _transactions.where((e) => e['transaction_type'] == 'income' && e['status'] != 'cancelled').fold<double>(0, (s, e) {
     final amount = _money(e['amount']);
@@ -306,7 +315,7 @@ class _FinancePageState extends State<FinancePage> {
   Future<void> _openReceive(Map<String, dynamic> row) async {
     final id = row['id'].toString();
     final amount = _money(row['amount']);
-    final paid = _paidByTransaction[id] ?? (row['status'] == 'paid' ? amount : 0.0);
+    final paid = _paidForTransaction(row);
     final balance = (amount - paid).clamp(0, double.infinity).toDouble();
     if (balance <= 0 || !_canManage || _saving) return;
     final result = await showDialog<_PaymentData>(
@@ -472,7 +481,7 @@ class _FinancePageState extends State<FinancePage> {
                         ...filteredTransactions.skip(currentPage * pageSize).take(pageSize).map((row) {
                           final id = row['id'].toString();
                           final amount = _money(row['amount']);
-                          final paid = _paidByTransaction[id] ?? (row['status'] == 'paid' ? amount : 0);
+                          final paid = _paidForTransaction(row);
                           final balance = row['status'] == 'cancelled' ? 0.0 : (amount - paid).clamp(0, double.infinity).toDouble();
                           final income = row['transaction_type'] == 'income';
                           final dueDateValue = row['due_date']?.toString() ?? '';
