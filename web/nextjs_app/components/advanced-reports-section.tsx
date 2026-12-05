@@ -29,7 +29,7 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
   const [expanded, setExpanded] = useState(false);
   const [month, setMonth] = useState(() => iso(new Date()).slice(0, 7));
   const [transactions, setTransactions] = useState<Tx[]>([]);
-  const [payments, setPayments] = useState<{ transaction_id: string | null; amount: number | string; paid_at: string }[]>([]);
+  const [payments, setPayments] = useState<{ transaction_id: string | null; amount: number | string; paid_at: string; reversed_at: string | null }[]>([]);
   const [rentals, setRentals] = useState<Rental[]>([]);
   const [items, setItems] = useState<RentalItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -46,7 +46,7 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
     try {
       const [txRows, paymentRows, rentalRows, productRows, itemRows] = await Promise.all([
         fetchAllRows<Tx>(supabase.from('financial_transactions').select('id,transaction_type,amount,status,due_date,paid_at').eq('company_id', companyId).neq('status', 'cancelled').order('id', { ascending: true })),
-        fetchAllRows<{ transaction_id: string | null; amount: number | string; paid_at: string }>(supabase.from('payments').select('transaction_id,amount,paid_at').eq('company_id', companyId).order('id', { ascending: true })),
+        fetchAllRows<{ transaction_id: string | null; amount: number | string; paid_at: string; reversed_at: string | null }>(supabase.from('payments').select('transaction_id,amount,paid_at,reversed_at').eq('company_id', companyId).order('id', { ascending: true })),
         fetchAllRows<Rental>(supabase.from('rentals').select('id,rental_number,start_date,end_date,status,total_amount').eq('company_id', companyId).neq('status', 'cancelled').order('id', { ascending: true })),
         fetchAllRows<Product>(supabase.from('products').select('id,name').eq('company_id', companyId).order('id', { ascending: true })),
         fetchAllRows<RentalItem>(supabase.from('rental_items').select('rental_id,product_id,quantity,subtotal').eq('company_id', companyId).order('id', { ascending: true })),
@@ -70,11 +70,11 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
     const tx = transactions.filter(t => (t.due_date ?? t.paid_at ?? '').slice(0, 7) === month);
     const income = tx.filter(t => t.transaction_type === 'income');
     const expenses = tx.filter(t => t.transaction_type === 'expense');
-    const received = payments.filter(p => p.paid_at.slice(0, 7) === month).reduce((s, p) => s + Number(p.amount), 0);
+    const received = payments.filter(p => !p.reversed_at && p.paid_at.slice(0, 7) === month).reduce((s, p) => s + Number(p.amount), 0);
     const revenue = income.reduce((s, t) => s + Number(t.amount), 0);
     const expense = expenses.reduce((s, t) => s + Number(t.amount), 0);
     const paidBy = new Map<string, number>();
-    for (const payment of payments) if (payment.transaction_id) paidBy.set(payment.transaction_id, (paidBy.get(payment.transaction_id) ?? 0) + Number(payment.amount));
+    for (const payment of payments) if (payment.transaction_id && !payment.reversed_at) paidBy.set(payment.transaction_id, (paidBy.get(payment.transaction_id) ?? 0) + Number(payment.amount));
     const pending = income.reduce((s, t) => s + Math.max(0, Number(t.amount) - (paidBy.get(t.id) ?? (t.status === 'paid' ? Number(t.amount) : 0))), 0);
     const activeRentals = rentals.filter(r => r.start_date <= until && r.end_date >= from);
     const activeIds = new Set(activeRentals.map(r => r.id));
