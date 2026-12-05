@@ -28,6 +28,22 @@ const OVERPASS_ENDPOINTS = [
   'https://overpass.kumi.systems/api/interpreter',
 ];
 
+async function fetchExistingLeads(companyId: string): Promise<ExistingLead[]> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const rows: ExistingLead[] = [];
+  for (let offset = 0;; offset += 500) {
+    const { data, error } = await supabase.from('leads')
+      .select('id,name,phone,contact_company')
+      .eq('company_id', companyId)
+      .order('id', { ascending: true })
+      .range(offset, offset + 499);
+    if (error) throw error;
+    const batch = (data ?? []) as ExistingLead[];
+    rows.push(...batch);
+    if (batch.length < 500) return rows;
+  }
+}
+
 export default function LeadProspectingPage() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [userId, setUserId] = useState('');
@@ -192,10 +208,13 @@ export default function LeadProspectingPage() {
           })
         : unique;
       const ordered = matching;
-      const { data: existing, error: existingError } = await supabase.from('leads')
-        .select('id,name,phone,contact_company').eq('company_id', workspace.companyId).limit(500);
-      if (existingError) throw new Error('A busca encontrou empresas, mas não foi possível conferir duplicados no seu CRM.');
-      setExistingLeads((existing ?? []) as ExistingLead[]);
+      let existing: ExistingLead[];
+      try {
+        existing = await fetchExistingLeads(workspace.companyId);
+      } catch {
+        throw new Error('A busca encontrou empresas, mas não foi possível conferir duplicados no seu CRM.');
+      }
+      setExistingLeads(existing);
       setResults(ordered); setPage(0);
       setSearchLabel(location.display_name);
       if (ordered.length === 0) {
@@ -234,9 +253,7 @@ export default function LeadProspectingPage() {
     setError('');
     setNotice('');
     try {
-      const { data: existing, error: existingError } = await supabase.from('leads')
-        .select('id,name,phone,contact_company').eq('company_id', workspace.companyId).limit(1000);
-      if (existingError) throw existingError;
+      const existing = await fetchExistingLeads(workspace.companyId);
       const candidate: ProspectResult = {
         id: 'public-intent/' + intentPostUrl.trim(),
         name: intentAuthor.trim(), category: intentService.trim(), phone: intentPhone.trim(),
@@ -244,7 +261,7 @@ export default function LeadProspectingPage() {
         linkedin: '', openingHours: '', description: '', brand: '', operator: '',
         address: intentLocation.trim(), osmUrl: intentPostUrl.trim(),
       };
-      if (isDuplicateProspect(candidate, (existing ?? []) as ExistingLead[])) {
+      if (isDuplicateProspect(candidate, existing)) {
         setNotice('Este contato parece já existir no funil desta empresa. Confira os leads antes de cadastrar novamente.');
         return;
       }
@@ -329,9 +346,11 @@ export default function LeadProspectingPage() {
     } else {
       setNotice(rows.length + ' empresa(s) importada(s) para o funil de ' + workspace.companyName + '.');
       setSelected([]);
-      const { data } = await supabase.from('leads').select('id,name,phone,contact_company')
-        .eq('company_id', workspace.companyId).limit(500);
-      if (data) setExistingLeads(data as ExistingLead[]);
+      try {
+        setExistingLeads(await fetchExistingLeads(workspace.companyId));
+      } catch {
+        setNotice('Importação concluída. A lista de duplicados será atualizada na próxima pesquisa.');
+      }
     }
     setSaving(false);
   }
