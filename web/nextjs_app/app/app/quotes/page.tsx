@@ -29,6 +29,18 @@ type QuoteSnapshot = {
   notes?: string;
 };
 type Quote = { id: string; quote_number: number; customer_id: string | null; status: string; issue_date: string; valid_until: string | null; event_date: string | null; start_time:string|null; end_time:string|null; delivery_method:'delivery'|'customer_pickup'; delivery_address:string|null; delivery_fee:number|string; discount:number|string; subtotal:number|string; total_amount: number | string; notes: string | null; quote_snapshot?: QuoteSnapshot | null };
+type PagedQuery<T> = { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> };
+async function fetchAllRows<T>(query: PagedQuery<T>): Promise<{ data: T[] | null; error: { message: string } | null }> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await query.range(offset, offset + 499);
+    if (error) return { data: null, error };
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < 500) return { data: rows, error: null };
+  }
+}
+
 
 const money = (value: number | string) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value || 0));
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-'); };
@@ -117,9 +129,9 @@ export default function QuotesPage() {
       setWorkspaceSessionCache({userId:user.id,email:user.email??'',companyName:workspaceCompanyName,companyId:workspaceCompanyId,role:workspaceRole});}
     setCompanyId(workspaceCompanyId); setCompanyName(workspaceCompanyName); setRole(workspaceRole);
     const [cr,pr,qr,companyResult] = await Promise.all([
-      supabase.from('customers').select('id,name,phone,email,cpf,address').eq('company_id',workspaceCompanyId).order('name'),
-      supabase.from('products').select('id,name,daily_price,event_price,item_type').eq('company_id',workspaceCompanyId).eq('active',true).order('name'),
-      supabase.from('rental_quotes').select('id,quote_number,customer_id,status,issue_date,valid_until,event_date,start_time,end_time,delivery_method,delivery_address,delivery_fee,discount,subtotal,total_amount,notes,quote_snapshot').eq('company_id',workspaceCompanyId).order('created_at',{ascending:false}).limit(200),
+      fetchAllRows<Customer>(supabase.from('customers').select('id,name,phone,email,cpf,address').eq('company_id',workspaceCompanyId).order('name').order('id')),
+      fetchAllRows<Product>(supabase.from('products').select('id,name,daily_price,event_price,item_type').eq('company_id',workspaceCompanyId).eq('active',true).order('name').order('id')),
+      fetchAllRows<Quote>(supabase.from('rental_quotes').select('id,quote_number,customer_id,status,issue_date,valid_until,event_date,start_time,end_time,delivery_method,delivery_address,delivery_fee,discount,subtotal,total_amount,notes,quote_snapshot').eq('company_id',workspaceCompanyId).order('created_at',{ascending:false}).order('id',{ascending:false})),
       supabase.from('companies').select('name,contract_logo_url,contract_settings').eq('id',workspaceCompanyId).maybeSingle()
     ]);
     if (cr.error || pr.error || qr.error || companyResult.error) setError('Não foi possível carregar os dados de orçamento.');
@@ -127,16 +139,15 @@ export default function QuotesPage() {
       const scope = `${user.id}:${workspaceCompanyId}`;
       const customerData = cr.data ?? [];
       const productData = pr.data ?? [];
-      const quoteData = (qr.data ?? []) as Quote[];
+      const quoteData = qr.data ?? [];
       const customerNames = Object.fromEntries(customerData.map(x=>[x.id,x.name]));
       const quoteIds = quoteData.map(q => q.id);
       const grouped: Record<string,QuoteLine[]> = {};
-      if (quoteIds.length) {
-        const { data: lines, error: linesError } = await supabase.from('rental_quote_items').select('quote_id,product_id,description,quantity,unit_price,subtotal').eq('company_id', workspaceCompanyId).in('quote_id', quoteIds);
-        if (!linesError) {
-          for (const line of lines ?? []) (grouped[line.quote_id] ??= []).push(line as QuoteLine);
-        }
-      }
+      const quoteBatches = Array.from({length:Math.ceil(quoteIds.length/300)},(_,index)=>quoteIds.slice(index*300,(index+1)*300));
+      const lineParts = await Promise.all(quoteBatches.map(ids=>fetchAllRows<QuoteLine>(supabase.from('rental_quote_items').select('quote_id,product_id,description,quantity,unit_price,subtotal').eq('company_id',workspaceCompanyId).in('quote_id',ids).order('quote_id').order('product_id'))));
+      const linesError = lineParts.find(part=>part.error)?.error;
+      if(linesError) setError('Não foi possível carregar os itens dos orçamentos.');
+      else for (const line of lineParts.flatMap(part=>part.data??[])) (grouped[line.quote_id] ??= []).push(line);
       // The first full-page load may start with an empty workspace scope. Seed
       // the verified user/company cache explicitly so the scope change caused
       // by setWorkspaceSessionCache cannot reset these freshly fetched values.
