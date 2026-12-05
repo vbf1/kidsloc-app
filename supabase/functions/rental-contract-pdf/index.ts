@@ -93,6 +93,7 @@ async function buildPdf(c: ContractRow) {
   const customer = snap.customer ?? {};
   const rental = snap.rental ?? {};
   const paymentTotal = Math.max(0, Number(rental.total_amount ?? 0));
+  const dynamicDeposit = Number(snap.template_version ?? 1) >= 3;
   const hasDepositAmount = rental.deposit_amount !== undefined && rental.deposit_amount !== null;
   const hasDepositPercentage = rental.deposit_percentage !== undefined && rental.deposit_percentage !== null;
   const storedDeposit = hasDepositAmount ? Number(rental.deposit_amount) : null;
@@ -100,7 +101,8 @@ async function buildPdf(c: ContractRow) {
   const candidateDeposit = storedDeposit !== null && (storedDeposit > 0 || storedPercentage !== null)
     ? storedDeposit
     : storedPercentage !== null ? paymentTotal * storedPercentage / 100 : paymentTotal * 0.30;
-  const signalAmount = Math.round(Math.min(paymentTotal, Math.max(0, candidateDeposit)) * 100) / 100;
+  const configuredSignal = Math.round(Math.min(paymentTotal, Math.max(0, candidateDeposit)) * 100) / 100;
+  const signalAmount = dynamicDeposit ? configuredSignal : Math.round(paymentTotal * 0.30 * 100) / 100;
   const balanceAmount = Math.round(Math.max(0, paymentTotal - signalAmount) * 100) / 100;
   const signalPercentage = paymentTotal > 0 ? signalAmount / paymentTotal * 100 : 0;
   const balancePercentage = Math.max(0, 100 - signalPercentage);
@@ -193,8 +195,8 @@ async function buildPdf(c: ContractRow) {
   ));
   field("Taxa de entrega", money(rental.delivery_fee));
   field("Desconto", money(rental.discount));
-  field("Sinal (" + percentLabel(signalPercentage) + " para reserva)", money(signalAmount));
-  field("Saldo (" + percentLabel(balancePercentage) + " na entrega, antes do uso)", money(balanceAmount));
+  field(dynamicDeposit ? "Sinal (" + percentLabel(signalPercentage) + " para reserva)" : "Sinal de 30% (reserva da data)", money(signalAmount));
+  field(dynamicDeposit ? "Saldo (" + percentLabel(balancePercentage) + " na entrega, antes do uso)" : "Saldo de 70% (no ato da entrega, antes do uso)", money(balanceAmount));
   if (Array.isArray(rental.responsible_names) && rental.responsible_names.length) field("Responsaveis pela locacao", rental.responsible_names.join(", "));
   if (clean(rental.notes, 5000)) { write("OBSERVACOES DA LOCACAO", { bold: true, size: 8.5, color: purple }); write(rental.notes, { size: 8 }); }
   write("VALOR TOTAL: " + money(rental.total_amount), { bold: true, size: 11, color: purple });
@@ -202,7 +204,7 @@ async function buildPdf(c: ContractRow) {
   heading("5. CLAUSULAS E CONDICOES");
   const clauses = [
     ["CLAUSULA 1 - DO OBJETO, DATA E LOCAL", "A LOCADORA aluga ao LOCATARIO os brinquedos, equipamentos e servicos identificados neste contrato, para utilizacao no evento, na data, horario e endereco informados. Qualquer alteracao de data, horario ou local depende de comunicacao previa e confirmacao da LOCADORA."],
-    ["CLAUSULA 2 - DO VALOR E DO PAGAMENTO", "O valor total e os itens contratados estao discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATARIO pagara antecipadamente o sinal no valor e percentual indicados no quadro financeiro deste contrato. O saldo restante sera pago a LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do inicio da utilizacao. Os valores correspondentes ao sinal e ao saldo deverao constar discriminados no quadro financeiro deste contrato. Qualquer valor pago devera ser registrado e abatido do total devido."],
+    ["CLAUSULA 2 - DO VALOR E DO PAGAMENTO", dynamicDeposit ? "O valor total e os itens contratados estao discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATORIO pagara antecipadamente o sinal no valor e percentual indicados no quadro financeiro deste contrato. O saldo restante sera pago a LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do inicio da utilizacao. Os valores correspondentes ao sinal e ao saldo deverao constar discriminados no quadro financeiro deste contrato. Qualquer valor pago devera ser registrado e abatido do total devido." : "O valor total e os itens contratados estao discriminados neste instrumento. Para confirmar e reservar a data do evento, o LOCATARIO pagara antecipadamente um sinal correspondente a 30% (trinta por cento) do valor total da locacao. Os 70% (setenta por cento) restantes serao pagos a LOCADORA no ato da entrega dos brinquedos e equipamentos, antes do inicio da utilizacao. Os valores correspondentes ao sinal e ao saldo deverao constar discriminados no quadro financeiro deste contrato. Qualquer valor pago devera ser registrado e abatido do total devido."],
     ["CLAUSULA 3 - DA ENTREGA, INSTALACAO E SEGURANCA", "A LOCADORA sera responsavel por fornecer os brinquedos, equipamentos, materiais, insumos e monitores necessarios a execucao dos servicos expressamente incluidos neste contrato, bem como pela equipe que disponibilizar. Tambem realizara a entrega, montagem, orientacao de uso e retirada dos equipamentos quando esses servicos estiverem incluidos na contratacao. O LOCATARIO devera disponibilizar espaco adequado e seguro, informar previamente restricoes de acesso e seguir as orientacoes recebidas. Os equipamentos deverao ser utilizados conforme sua finalidade e capacidade, sem alteracoes ou deslocamentos nao autorizados. Os monitores fornecidos pela LOCADORA acompanharao as atividades e executarao as funcoes contratadas, mas nao substituem a supervisao dos pais ou responsaveis legais pelas criancas."],
     ["CLAUSULA 4 - DAS RESPONSABILIDADES E DOS DANOS", "A LOCADORA devera entregar os equipamentos em condicoes adequadas de uso, realizar a instalacao contratada e orientar sobre sua utilizacao segura. O LOCATARIO devera zelar pelos bens durante a locacao e comunicar imediatamente falhas, acidentes ou danos. Danos materiais comprovadamente causados por uso inadequado ou por descumprimento das orientacoes poderao ser cobrados pelo prejuizo efetivo demonstrado. Nao serao imputados ao LOCATARIO defeitos preexistentes, falhas de manutencao ou desgaste natural. Cada parte respondera pelos danos que causar, conforme a legislacao aplicavel."],
     ["CLAUSULA 5 - DO CANCELAMENTO E DA REMARCACAO", "O pedido de cancelamento ou remarcacao devera ser comunicado a outra parte assim que possivel. A remarcacao dependera de disponibilidade de agenda e confirmacao da LOCADORA. Em caso de cancelamento, eventual devolucao ou retencao de valores observara a antecedencia do pedido, os servicos efetivamente prestados, os custos comprovados e os direitos assegurados ao consumidor por lei, inclusive o direito de arrependimento quando aplicavel. Nenhuma disposicao deste contrato afasta direitos previstos na legislacao."],
