@@ -149,12 +149,29 @@ class _ContractsPageState extends State<ContractsPage> {
       final ids = rentals.map((e) => e['id'].toString()).toList();
       final Map<String, List<Map<String, dynamic>>> itemsByRental = {};
       if (ids.isNotEmpty) {
-        final itemRows = await client.from('rental_items').select('rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', widget.companyId).inFilter('rental_id', ids);
-        final productRows = await client.from('products').select('id,name').eq('company_id', widget.companyId);
+        final itemParts = <List<Map<String, dynamic>>>[];
+        for (var start = 0; start < ids.length; start += 300) {
+          final batchIds = ids.skip(start).take(300).toList();
+          itemParts.add(await _fetchAllRows((from, to) => client
+              .from('rental_items')
+              .select('rental_id,product_id,quantity,unit_price,subtotal')
+              .eq('company_id', widget.companyId)
+              .inFilter('rental_id', batchIds)
+              .order('rental_id')
+              .order('product_id')
+              .range(from, to)));
+        }
+        final productRows = await _fetchAllRows((from, to) => client
+            .from('products')
+            .select('id,name')
+            .eq('company_id', widget.companyId)
+            .order('id')
+            .range(from, to));
         final productNames = {
-          for (final p in productRows) p['id'].toString(): p['name']?.toString() ?? 'Item',
+          for (final product in productRows)
+            product['id'].toString(): product['name']?.toString() ?? 'Item',
         };
-        for (final raw in itemRows) {
+        for (final raw in itemParts.expand((part) => part)) {
           final item = Map<String, dynamic>.from(raw);
           final id = item['rental_id'].toString();
           item['name'] = productNames[item['product_id'].toString()] ?? 'Item';
