@@ -1460,19 +1460,26 @@ class _RecordsPageState extends State<_RecordsPage> {
         final transactions = transactionResult.map((row) => Map<String, dynamic>.from(row)).toList();
         final transactionIds = transactions.map((row) => row['id'].toString()).toList();
         final paymentRows = transactionIds.isEmpty ? <dynamic>[] :
-          await client.from('payments').select('transaction_id,amount')
+          await client.from('payments').select('transaction_id,amount,reversed_at')
             .eq('company_id', widget.companyId).inFilter('transaction_id', transactionIds);
         final paidByTransaction = <String, double>{};
+        final paymentHistoryIds = <String>{};
         for (final payment in paymentRows) {
           final id = payment['transaction_id']?.toString();
-          if (id != null) paidByTransaction[id] = (paidByTransaction[id] ?? 0) + ((payment['amount'] as num?)?.toDouble() ?? 0);
+          if (id == null) continue;
+          paymentHistoryIds.add(id);
+          if (payment['reversed_at'] == null) {
+            paidByTransaction[id] = (paidByTransaction[id] ?? 0) + ((payment['amount'] as num?)?.toDouble() ?? 0);
+          }
         }
         for (final transaction in transactions) {
           final id = transaction['id'].toString();
           final amount = (transaction['amount'] as num?)?.toDouble() ?? 0;
-          final paid = paidByTransaction[id];
-          received += (paid ?? (transaction['status'] == 'paid' ? amount : 0)).toDouble();
-          if (transaction['status'] != 'paid') openBalance += (amount - (paid ?? 0)).clamp(0, double.infinity).toDouble();
+          final paid = paymentHistoryIds.contains(id)
+              ? (paidByTransaction[id] ?? 0)
+              : (transaction['status'] == 'paid' ? amount : 0);
+          received += paid;
+          openBalance += (amount - paid).clamp(0, double.infinity).toDouble();
         }
       }
     }
