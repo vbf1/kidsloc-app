@@ -132,28 +132,40 @@ const [quoteCustomers, quoteProducts, quoteRows] = await Promise.all([
 }
 
 async function preloadFinance(client: NonNullable<typeof supabase>, companyId: string, scope: string, role: Role): Promise<void> {
-if (role === 'admin') {
-    const [tx, payments] = await Promise.all([
-      client.from('financial_transactions').select('id,transaction_type,category,description,amount,due_date,paid_at,status,rental_id').eq('company_id', companyId).order('due_date', { ascending: false }).limit(500),
-      client.from('payments').select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes').eq('company_id', companyId).order('paid_at', { ascending: false }).limit(500),
-    ]);
-    if (!tx.error && !payments.error) {
-      const txRows = tx.data ?? [];
-      const paymentRows = payments.data ?? [];
-      const rentalIds = [...new Set([...txRows.map((x: any) => x.rental_id), ...paymentRows.map((x: any) => x.rental_id)].filter(Boolean))];
-      let rentalInfo: Record<string, { rentalNumber: number; customerName: string }> = {};
-      if (rentalIds.length) {
-        const rentals = await client.from('rentals').select('id,rental_number,customer_id').eq('company_id', companyId).in('id', rentalIds);
-        const customerIds = [...new Set((rentals.data ?? []).map((x: any) => x.customer_id).filter(Boolean))];
-        const linkedCustomers = customerIds.length ? await client.from('customers').select('id,name').eq('company_id', companyId).in('id', customerIds) : { data: [] };
-        const names = Object.fromEntries((linkedCustomers.data ?? []).map((x: any) => [x.id, x.name]));
-        rentalInfo = Object.fromEntries((rentals.data ?? []).map((x: any) => [x.id, { rentalNumber: x.rental_number, customerName: names[x.customer_id] ?? 'Cliente não identificado' }]));
-      }
-      setModuleData('finance', 'transactions', scope, txRows);
-      setModuleData('finance', 'payments', scope, paymentRows);
-      setModuleData('finance', 'rentalInfo', scope, rentalInfo);
-    }
+  if (role !== 'admin') return;
+  // Keep the warm cache consistent with the full Finance screen. Partial cache
+  // results can otherwise briefly replace complete totals/history after navigation.
+  const [txRows, paymentRows] = await Promise.all([
+    fetchAll<any>(client.from('financial_transactions')
+      .select('id,transaction_type,category,description,amount,due_date,paid_at,status,rental_id')
+      .eq('company_id', companyId).order('due_date', { ascending: false }).order('id', { ascending: false })),
+    fetchAll<any>(client.from('payments')
+      .select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes,reversed_at,reversal_reason')
+      .eq('company_id', companyId).order('paid_at', { ascending: false }).order('id', { ascending: false })),
+  ]);
+  const rentalIds = [...new Set([...txRows.map((x: any) => x.rental_id), ...paymentRows.map((x: any) => x.rental_id)].filter(Boolean))] as string[];
+  const rentalRows: any[] = [];
+  for (let offset = 0; offset < rentalIds.length; offset += 300) {
+    const batch = await client.from('rentals').select('id,rental_number,customer_id')
+      .eq('company_id', companyId).in('id', rentalIds.slice(offset, offset + 300));
+    if (batch.error) throw batch.error;
+    rentalRows.push(...(batch.data ?? []));
   }
+  const customerIds = [...new Set(rentalRows.map((x: any) => x.customer_id).filter(Boolean))] as string[];
+  const customerRows: any[] = [];
+  for (let offset = 0; offset < customerIds.length; offset += 300) {
+    const batch = await client.from('customers').select('id,name')
+      .eq('company_id', companyId).in('id', customerIds.slice(offset, offset + 300));
+    if (batch.error) throw batch.error;
+    customerRows.push(...(batch.data ?? []));
+  }
+  const names = Object.fromEntries(customerRows.map((x: any) => [x.id, x.name]));
+  const rentalInfo = Object.fromEntries(rentalRows.map((x: any) => [
+    x.id, { rentalNumber: x.rental_number, customerName: names[x.customer_id] ?? 'Cliente não identificado' },
+  ]));
+  setModuleData('finance', 'transactions', scope, txRows);
+  setModuleData('finance', 'payments', scope, paymentRows);
+  setModuleData('finance', 'rentalInfo', scope, rentalInfo);
 }
 
 async function preloadContracts(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
