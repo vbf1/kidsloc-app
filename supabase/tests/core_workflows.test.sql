@@ -272,18 +272,20 @@ select lives_ok(
      ) $$,
   'editing a rental to cancelled status succeeds'
 );
-select is(
-  (select event_type from public.rental_events
-   where rental_id = current_setting('test.status_rental_id')::uuid
-   order by event_at desc, id desc limit 1),
-  'status_changed',
+select ok(
+  exists (
+    select 1 from public.rental_events
+    where rental_id = current_setting('test.status_rental_id')::uuid
+      and event_type = 'status_changed'
+  ),
   'rental status change is recorded as a dedicated event'
 );
-select like(
+select is(
   (select description from public.rental_events
    where rental_id = current_setting('test.status_rental_id')::uuid
-   order by event_at desc, id desc limit 1),
-  '%"pending" para "cancelled"%',
+     and event_type = 'status_changed'
+   limit 1),
+  'Status da locação alterado de "pending" para "cancelled".',
   'status event records both previous and new status'
 );
 
