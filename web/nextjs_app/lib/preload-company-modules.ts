@@ -237,32 +237,31 @@ if (role === 'admin') {
 
 
 async function preloadTeam(client: NonNullable<typeof supabase>, userId: string, companyId: string, scope: string): Promise<void> {
-  const { data: memberships, error: membershipError } = await client
-    .from('company_members').select('company_id,role').eq('user_id', userId);
-  if (membershipError) return;
-  const companyIds = (memberships ?? []).map((item: any) => item.company_id);
+  const memberships = await fetchAll<any>(client.from('company_members')
+    .select('company_id,role').eq('user_id', userId).order('company_id'));
+  const companyIds = memberships.map((item: any) => item.company_id);
   if (!companyIds.length) {
     setModuleData('team', 'companies', scope, []);
     setModuleData('team', 'members', scope, []);
     return;
   }
   const [companies, members] = await Promise.all([
-    client.from('companies').select('id,name').in('id', companyIds).order('name'),
-    client.from('company_members').select('id,user_id,role,created_at').eq('company_id', companyId).order('created_at'),
+    fetchAll<any>(client.from('companies').select('id,name').in('id', companyIds).order('name').order('id')),
+    fetchAll<any>(client.from('company_members').select('id,user_id,role,created_at')
+      .eq('company_id', companyId).order('created_at').order('id')),
   ]);
-  if (companies.error || members.error) return;
-  const companyRows = (companies.data ?? []).map((company: any) => ({
+  const memberIds = [...new Set(members.map((item: any) => item.user_id).filter(Boolean))] as string[];
+  const profileParts = await Promise.all(
+    Array.from({ length: Math.ceil(memberIds.length / 300) }, (_, index) => memberIds.slice(index * 300, (index + 1) * 300))
+      .map(ids => fetchAll<any>(client.from('profiles').select('id,full_name,phone').in('id', ids).order('id'))),
+  );
+  const profileById = new Map(profileParts.flat().map((profile: any) => [profile.id, profile]));
+  const companyRows = companies.map((company: any) => ({
     id: company.id,
     name: company.name,
-    role: (memberships ?? []).find((item: any) => item.company_id === company.id)?.role as Role,
+    role: memberships.find((item: any) => item.company_id === company.id)?.role as Role,
   }));
-  const memberIds = (members.data ?? []).map((item: any) => item.user_id);
-  const { data: profiles, error: profilesError } = memberIds.length
-    ? await client.from('profiles').select('id,full_name,phone').in('id', memberIds)
-    : { data: [], error: null };
-  if (profilesError) return;
-  const profileById = new Map((profiles ?? []).map((profile: any) => [profile.id, profile]));
-  const memberRows = (members.data ?? []).map((member: any) => {
+  const memberRows = members.map((member: any) => {
     const profile = profileById.get(member.user_id);
     return {
       ...member,
