@@ -11,11 +11,11 @@ type ProductListProps = {
   onPageChange: (page: number) => void;
   onEdit: (product: ProductRecord) => void;
   onView: (product: ProductRecord) => void;
-  onDelete: (product: ProductRecord) => void;
+  onDelete?: (product: ProductRecord) => void;
 };
 function formatDate(value: string): string { return formatDateBR(value); }
-function ProductActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
-  return <div className="flex flex-wrap gap-2"><button type="button" onClick={onEdit} className="rounded-lg border border-purple-200 px-3 py-2 text-sm font-semibold text-[#6840bd] transition hover:bg-purple-50">Editar</button><button type="button" onClick={onDelete} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50">Excluir</button></div>;
+function ProductActions({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => void }) {
+  return <div className="flex flex-wrap gap-2"><button type="button" onClick={onEdit} className="rounded-lg border border-purple-200 px-3 py-2 text-sm font-semibold text-[#6840bd] transition hover:bg-purple-50">Editar</button>{onDelete && <button type="button" onClick={onDelete} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50">Excluir</button>}</div>;
 }
 function ProductStatus({ active }: { active: boolean }) {
   return <span className={active ? 'inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700' : 'inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600'}>{active ? 'Ativo' : 'Inativo'}</span>;
@@ -42,7 +42,7 @@ export function ProductList({ products, loading, totalCount, page, pageSize, onP
             <td className="px-4 py-4 font-semibold text-gray-900">{formatPrice(product.item_type === 'service' || (product.item_type === 'machine' && product.event_price !== null) ? product.event_price : product.daily_price)}<p className="mt-1 text-xs font-normal text-gray-500">{product.item_type === 'service' || (product.item_type === 'machine' && product.event_price !== null) ? 'por evento' : 'por diária'}</p></td>
             <td className="px-4 py-4 text-gray-600">{product.item_type === 'service' ? 'Não se aplica' : product.total_quantity + (product.total_quantity === 1 ? ' unidade' : ' unidades')}</td>
             <td className="px-4 py-4"><ProductStatus active={product.active} /></td>
-            <td className="px-5 py-4"><div className="flex justify-end"><span onClick={(event) => event.stopPropagation()}><ProductActions onEdit={() => onEdit(product)} onDelete={() => onDelete(product)} /></span></div></td>
+            <td className="px-5 py-4"><div className="flex justify-end"><span onClick={(event) => event.stopPropagation()}><ProductActions onEdit={() => onEdit(product)} onDelete={onDelete ? () => onDelete(product) : undefined} /></span></div></td>
           </tr>)}</tbody>
         </table></div>
       </div>
