@@ -188,11 +188,18 @@ async function buildPdf(c: ContractRow) {
   field("Entrega", rental.delivery_method === "delivery" ? rental.delivery_address : "Retirada pelo LOCATARIO");
 
   heading("4. ITENS E VALORES CONTRATADOS");
-  items.forEach((item: any) => write(
-    clean(item.name, 180) + " | Quantidade: " + Number(item.quantity ?? 0) +
-    " | Unitario: " + money(item.unit_price) + " | Subtotal: " + money(item.subtotal),
-    { size: 8.5, indent: 5 },
-  ));
+  items.forEach((item: any) => {
+    const unitPrice = Number(item.unit_price ?? 0);
+    const subtotal = Number(item.subtotal ?? 0);
+    const includedInCombo = unitPrice === 0 && subtotal === 0;
+    write(
+      clean(item.name, 180) + " | Quantidade: " + Number(item.quantity ?? 0) +
+      (includedInCombo
+        ? " | Incluido no valor total do combo"
+        : " | Unitario: " + money(unitPrice) + " | Subtotal: " + money(subtotal)),
+      { size: 8.5, indent: 5 },
+    );
+  });
   field("Taxa de entrega", money(rental.delivery_fee));
   field("Desconto", money(rental.discount));
   field(dynamicDeposit ? "Sinal (" + percentLabel(signalPercentage) + " para reserva)" : "Sinal de 30% (reserva da data)", money(signalAmount));
