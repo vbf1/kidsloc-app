@@ -43,6 +43,8 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
   async function load() {
     if (!supabase || !companyId) return;
     const requestId = ++loadRequest.current;
+    await Promise.resolve();
+    if (requestId !== loadRequest.current) return;
     setLoading(true);
     setError('');
     try {
