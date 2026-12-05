@@ -9,6 +9,17 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
+async function fetchAllRows<T>(query: any, pageSize = 500): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Método não permitido." }, 405);
@@ -49,33 +60,40 @@ Deno.serve(async (req) => {
     }
 
     if (action === "list_users") {
-      const { data: memberships, error: membershipsError } = isPlatformOwner
-        ? await admin.from("company_members").select("user_id,role,company_id,created_at")
-        : await admin.from("company_members").select("user_id,role,company_id,created_at").eq("company_id", companyId);
-      if (membershipsError) throw membershipsError;
+      let membershipQuery = admin.from("company_members")
+        .select("user_id,role,company_id,created_at");
+      if (!isPlatformOwner) membershipQuery = membershipQuery.eq("company_id", companyId);
+      const memberships = await fetchAllRows<any>(membershipQuery.order("company_id").order("user_id"));
 
       const authUsers: Array<any> = [];
-      for (let page = 1; page <= 20; page += 1) {
+      for (let page = 1; ; page += 1) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         if (error) throw error;
-        authUsers.push(...(data.users || []));
-        if (!data.users || data.users.length < 1000) break;
+        const batch = data.users || [];
+        authUsers.push(...batch);
+        if (batch.length < 1000) break;
       }
       const users = isPlatformOwner
         ? authUsers
-        : authUsers.filter(user => (memberships || []).some(member => member.user_id === user.id));
+        : authUsers.filter(user => memberships.some(member => member.user_id === user.id));
       const userIds = users.map(user => user.id);
-      const companyIds = [...new Set((memberships || []).map(member => member.company_id))];
-      const profileResult = userIds.length
-        ? await admin.from("profiles").select("id,full_name,phone").in("id", userIds)
-        : { data: [], error: null };
-      const companyResult = companyIds.length
-        ? await admin.from("companies").select("id,name").in("id", companyIds)
-        : { data: [], error: null };
-      if (profileResult.error) throw profileResult.error;
-      if (companyResult.error) throw companyResult.error;
-      const profileById = new Map((profileResult.data || []).map(profile => [profile.id, profile]));
-      const companyById = new Map((companyResult.data || []).map(company => [company.id, company.name]));
+      const companyIds = [...new Set(memberships.map(member => member.company_id))];
+      const userBatches = Array.from({ length: Math.ceil(userIds.length / 300) }, (_, index) => userIds.slice(index * 300, (index + 1) * 300));
+      const companyBatches = Array.from({ length: Math.ceil(companyIds.length / 300) }, (_, index) => companyIds.slice(index * 300, (index + 1) * 300));
+      const [profileParts, companyParts] = await Promise.all([
+        Promise.all(userBatches.map(ids => ids.length
+          ? admin.from("profiles").select("id,full_name,phone").in("id", ids).order("id")
+          : Promise.resolve({ data: [], error: null }))),
+        Promise.all(companyBatches.map(ids => ids.length
+          ? admin.from("companies").select("id,name").in("id", ids).order("id")
+          : Promise.resolve({ data: [], error: null }))),
+      ]);
+      const profileError = profileParts.find(result => result.error)?.error;
+      const companyError = companyParts.find(result => result.error)?.error;
+      if (profileError) throw profileError;
+      if (companyError) throw companyError;
+      const profileById = new Map(profileParts.flatMap(result => result.data || []).map(profile => [profile.id, profile]));
+      const companyById = new Map(companyParts.flatMap(result => result.data || []).map(company => [company.id, company.name]));
       return reply({ users: users.map(user => {
         const userMemberships = (memberships || []).filter(member => member.user_id === user.id);
         const selectedMembership = userMemberships.find(member => member.company_id === companyId);
@@ -103,20 +121,27 @@ Deno.serve(async (req) => {
     }
 
     if (action === "list") {
-      const { data: members, error } = await admin.from("company_members")
-        .select("id,user_id,role,created_at").eq("company_id", companyId).order("created_at", { ascending: true });
-      if (error) throw error;
-      const rows = await Promise.all((members || []).map(async (member) => {
-        const [userResult, profileResult] = await Promise.all([
-          admin.auth.admin.getUserById(member.user_id),
-          admin.from("profiles").select("full_name,phone").eq("id", member.user_id).maybeSingle(),
-        ]);
-        return {
-          id: member.id, user_id: member.user_id, role: member.role, created_at: member.created_at,
-          email: userResult.data.user?.email || "",
-          full_name: profileResult.data?.full_name || userResult.data.user?.user_metadata?.full_name || "",
-        };
-      }));
+      const members = await fetchAllRows<any>(admin.from("company_members")
+        .select("id,user_id,role,created_at").eq("company_id", companyId)
+        .order("created_at", { ascending: true }).order("id", { ascending: true }));
+      const rows: Array<any> = [];
+      for (let offset = 0; offset < members.length; offset += 50) {
+        const batch = members.slice(offset, offset + 50);
+        const batchRows = await Promise.all(batch.map(async (member) => {
+          const [userResult, profileResult] = await Promise.all([
+            admin.auth.admin.getUserById(member.user_id),
+            admin.from("profiles").select("full_name,phone").eq("id", member.user_id).maybeSingle(),
+          ]);
+          if (userResult.error) throw userResult.error;
+          if (profileResult.error) throw profileResult.error;
+          return {
+            id: member.id, user_id: member.user_id, role: member.role, created_at: member.created_at,
+            email: userResult.data.user?.email || "",
+            full_name: profileResult.data?.full_name || userResult.data.user?.user_metadata?.full_name || "",
+          };
+        }));
+        rows.push(...batchRows);
+      }
       return reply({ members: rows });
     }
 
