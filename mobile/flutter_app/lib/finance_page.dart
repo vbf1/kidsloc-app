@@ -74,12 +74,41 @@ class _FinancePageState extends State<FinancePage> {
         tables: const ['financial_transactions', 'payments', 'rentals'],
         onChange: () { if (mounted) _load(showLoading: false); },
       );
-      final results = await Future.wait([
-        client.from('financial_transactions').select('id,company_id,rental_id,transaction_type,category,description,amount,due_date,paid_at,payment_method,status,created_at').eq('company_id', widget.companyId).order('due_date', ascending: true),
-        client.from('payments').select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes,reversed_at,reversal_reason').eq('company_id', widget.companyId).order('paid_at', ascending: false),
-      ]);
-      final rows = results[0].map((e) => Map<String, dynamic>.from(e)).toList();
-      final paymentRows = results[1].map((e) => Map<String, dynamic>.from(e)).toList();
+      // Supabase/PostgREST may cap a response at 1,000 rows. Fetch every
+      // page so dashboard totals and payment history never silently omit older records.
+      Future<List<Map<String, dynamic>>> fetchTransactions() async {
+        final all = <Map<String, dynamic>>[];
+        for (var offset = 0;; offset += 500) {
+          final batch = await client
+              .from('financial_transactions')
+              .select('id,company_id,rental_id,transaction_type,category,description,amount,due_date,paid_at,payment_method,status,created_at')
+              .eq('company_id', widget.companyId)
+              .order('due_date', ascending: true)
+              .order('id', ascending: true)
+              .range(offset, offset + 499);
+          all.addAll(batch.map((e) => Map<String, dynamic>.from(e)));
+          if (batch.length < 500) return all;
+        }
+      }
+
+      Future<List<Map<String, dynamic>>> fetchPayments() async {
+        final all = <Map<String, dynamic>>[];
+        for (var offset = 0;; offset += 500) {
+          final batch = await client
+              .from('payments')
+              .select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes,reversed_at,reversal_reason')
+              .eq('company_id', widget.companyId)
+              .order('paid_at', ascending: false)
+              .order('id', ascending: false)
+              .range(offset, offset + 499);
+          all.addAll(batch.map((e) => Map<String, dynamic>.from(e)));
+          if (batch.length < 500) return all;
+        }
+      }
+
+      final results = await Future.wait([fetchTransactions(), fetchPayments()]);
+      final rows = results[0];
+      final paymentRows = results[1];
       final paid = <String, double>{};
       final paymentHistoryIds = paymentRows.map((item) => item['transaction_id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
       for (final item in paymentRows) {
