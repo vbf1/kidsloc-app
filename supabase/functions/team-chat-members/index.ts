@@ -10,6 +10,17 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
+async function fetchAllRows<T>(query: any, pageSize = 500): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < pageSize) return rows;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Método não permitido." }, 405);
@@ -50,23 +61,23 @@ Deno.serve(async (req) => {
     if (callerError) throw callerError;
     if (!caller) return reply({ error: "Você não faz parte desta equipe." }, 403);
 
-    const { data: rows, error: membersError } = await admin.from("company_members")
+    const rows = await fetchAllRows<any>(admin.from("company_members")
       .select("user_id, role")
       .eq("company_id", companyId)
-      .order("created_at", { ascending: true });
-    if (membersError) throw membersError;
-
-    const members = await Promise.all((rows || []).map(async (member) => {
-      const { data: profile, error: profileError } = await admin.from("profiles")
-        .select("full_name").eq("id", member.user_id).maybeSingle();
-      if (profileError) throw profileError;
-      const profileName = String(profile?.full_name || "").trim();
-      return {
-        user_id: member.user_id,
-        role: member.role,
-        // Do not expose Auth email addresses or private user metadata to peers.
-        name: profileName || "Membro da equipe",
-      };
+      .order("created_at", { ascending: true })
+      .order("user_id", { ascending: true }));
+    const userIds = [...new Set(rows.map((member) => member.user_id))];
+    const profileBatches = Array.from({ length: Math.ceil(userIds.length / 300) }, (_, index) => userIds.slice(index * 300, (index + 1) * 300));
+    const profileParts = await Promise.all(profileBatches.map((ids) => admin.from("profiles")
+      .select("id,full_name").in("id", ids).order("id")));
+    const profileError = profileParts.find((result) => result.error)?.error;
+    if (profileError) throw profileError;
+    const profileById = new Map(profileParts.flatMap((result) => result.data || []).map((profile) => [profile.id, profile.full_name]));
+    const members = rows.map((member) => ({
+      user_id: member.user_id,
+      role: member.role,
+      // Do not expose Auth email addresses or private user metadata to peers.
+      name: String(profileById.get(member.user_id) || "").trim() || "Membro da equipe",
     }));
 
     return reply({ members });
