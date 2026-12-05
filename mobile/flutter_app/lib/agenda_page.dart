@@ -46,6 +46,21 @@ class _AgendaPageState extends State<AgendaPage> {
     super.dispose();
   }
 
+  Future<List<Map<String, dynamic>>> _fetchAllRows(
+    Future<List<Map<String, dynamic>>> Function(int start, int end) fetchPage,
+  ) async {
+    const pageSize = 500;
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final page = await fetchPage(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
+  }
+
+  String _dateKey(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
   DateTime _parse(dynamic value) => DateTime.parse(value.toString().split('T').first);
   String _label(DateTime value) => '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
 
@@ -56,19 +71,73 @@ class _AgendaPageState extends State<AgendaPage> {
     });
     try {
       final client = Supabase.instance.client;
-      final rentals = await client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date').limit(500);
-      final customers = await client.from('customers').select('id,name').eq('company_id', widget.companyId);
-      final products = await client.from('products').select('id,name,total_quantity,inventory_mode').eq('company_id', widget.companyId).eq('active', true).inFilter('item_type', ['toy', 'machine']).order('name');
+      final firstDay = DateTime(_month.year, _month.month, 1);
+      final lastDay = DateTime(_month.year, _month.month + 1, 0);
+      final rentalsFuture = _fetchAllRows((start, end) => client
+          .from('rentals')
+          .select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount')
+          .eq('company_id', widget.companyId)
+          .neq('status', 'cancelled')
+          .lte('start_date', _dateKey(lastDay))
+          .gte('end_date', _dateKey(firstDay))
+          .order('start_date')
+          .order('id')
+          .range(start, end));
+      final customersFuture = _fetchAllRows((start, end) => client
+          .from('customers')
+          .select('id,name')
+          .eq('company_id', widget.companyId)
+          .order('id')
+          .range(start, end));
+      final productsFuture = _fetchAllRows((start, end) => client
+          .from('products')
+          .select('id,name,total_quantity,inventory_mode')
+          .eq('company_id', widget.companyId)
+          .eq('active', true)
+          .inFilter('item_type', ['toy', 'machine'])
+          .order('name')
+          .order('id')
+          .range(start, end));
+      final loaded = await Future.wait([rentalsFuture, customersFuture, productsFuture]);
+      final rentals = loaded[0];
+      final customers = loaded[1];
+      final products = loaded[2];
       final rentalIds = rentals.map((e) => e['id'].toString()).toList();
-      final rentalItems = rentalIds.isEmpty ? <dynamic>[] : await client.from('rental_items').select('rental_id,product_id,quantity').eq('company_id', widget.companyId).inFilter('rental_id', rentalIds);
+      final rentalItems = <Map<String, dynamic>>[];
+      for (var i = 0; i < rentalIds.length; i += 300) {
+        rentalItems.addAll(await _fetchAllRows((start, end) => client
+            .from('rental_items')
+            .select('rental_id,product_id,quantity')
+            .eq('company_id', widget.companyId)
+            .inFilter('rental_id', rentalIds.sublist(i, i + 300 > rentalIds.length ? rentalIds.length : i + 300))
+            .order('rental_id')
+            .order('product_id')
+            .range(start, end)));
+      }
       final individualIds = products.where((p) => p['inventory_mode'] == 'individual').map((p) => p['id'].toString()).toList();
-      final units = individualIds.isEmpty ? <dynamic>[] : await client.from('product_units').select('product_id,status').eq('company_id', widget.companyId).inFilter('product_id', individualIds);
+      final units = <Map<String, dynamic>>[];
+      for (var i = 0; i < individualIds.length; i += 300) {
+        units.addAll(await _fetchAllRows((start, end) => client
+            .from('product_units')
+            .select('product_id,status')
+            .eq('company_id', widget.companyId)
+            .inFilter('product_id', individualIds.sublist(i, i + 300 > individualIds.length ? individualIds.length : i + 300))
+            .order('product_id')
+            .range(start, end)));
+      }
       if (!mounted) return;
+      final availableUnits = <String, int>{};
+      for (final unit in units) {
+        if (unit['status'] == 'available') {
+          final id = unit['product_id'].toString();
+          availableUnits[id] = (availableUnits[id] ?? 0) + 1;
+        }
+      }
       setState(() {
-        _rentals = rentals.map((e) => Map<String, dynamic>.from(e)).toList();
-        _products = products.map((e) => Map<String, dynamic>.from(e)).toList();
-        _rentalItems = rentalItems.map((e) => Map<String, dynamic>.from(e)).toList();
-        _availableUnits = {for (final unit in units.where((u) => u['status'] == 'available')) unit['product_id'].toString(): units.where((u) => u['status'] == 'available' && u['product_id'].toString() == unit['product_id'].toString()).length};
+        _rentals = rentals;
+        _products = products;
+        _rentalItems = rentalItems;
+        _availableUnits = availableUnits;
         _customerNames = {for (final e in customers) e['id'].toString(): e['name']?.toString() ?? 'Cliente'};
         _loading = false;
       });
