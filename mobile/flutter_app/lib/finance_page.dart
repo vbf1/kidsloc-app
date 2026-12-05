@@ -149,7 +149,7 @@ class _FinancePageState extends State<FinancePage> {
   double get _expenses => _transactions.where((e) => e['transaction_type'] == 'expense' && e['status'] != 'cancelled').fold<double>(0, (s, e) => s + _money(e['amount']));
   double get _pending => _transactions.where((e) => e['transaction_type'] == 'income' && e['status'] != 'cancelled').fold<double>(0, (s, e) {
     final amount = _money(e['amount']);
-    final paid = _paidByTransaction[e['id'].toString()] ?? (e['status'] == 'paid' ? amount : 0.0);
+    final paid = _paidForTransaction(e);
     return s + (amount - paid).clamp(0, double.infinity).toDouble();
   });
 
@@ -334,7 +334,7 @@ class _FinancePageState extends State<FinancePage> {
     final filteredTransactions = _transactions.where((row) {
       final id = row['id'].toString();
       final amount = _money(row['amount']);
-      final paid = _paidByTransaction[id] ?? (row['status'] == 'paid' ? amount : 0.0);
+      final paid = _paidForTransaction(row);
       final cancelled = row['status'] == 'cancelled';
       final balance = cancelled ? 0.0 : (amount - paid).clamp(0, double.infinity).toDouble();
       final income = row['transaction_type'] == 'income';
