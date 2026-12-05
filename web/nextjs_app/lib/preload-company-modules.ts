@@ -279,14 +279,13 @@ async function preloadLeadFesta(client: NonNullable<typeof supabase>, companyId:
   const { data: available, error: accessError } = await client.rpc('leadfesta_is_available', { p_company_id: companyId });
   if (accessError || available !== true) return;
   const [stages, leads] = await Promise.all([
-    client.from('lead_pipeline_stages').select('id,company_id,name,color,position,is_won,is_lost')
-      .eq('company_id', companyId).order('position'),
-    client.from('leads').select('id,company_id,stage_id,name,phone,email,contact_company,source,estimated_value,expected_close_date,next_contact_at,notes,converted_customer_id,created_at,updated_at')
-      .eq('company_id', companyId).order('updated_at', { ascending: false }).limit(500),
+    fetchAll<any>(client.from('lead_pipeline_stages').select('id,company_id,name,color,position,is_won,is_lost')
+      .eq('company_id', companyId).order('position').order('id')),
+    fetchAll<any>(client.from('leads').select('id,company_id,stage_id,name,phone,email,contact_company,source,estimated_value,expected_close_date,next_contact_at,notes,converted_customer_id,created_at,updated_at')
+      .eq('company_id', companyId).order('updated_at', { ascending: false }).order('id', { ascending: false })),
   ]);
-  if (stages.error || leads.error) return;
-  setModuleData('leads', 'stages', scope, stages.data ?? []);
-  setModuleData('leads', 'records', scope, leads.data ?? []);
+  setModuleData('leads', 'stages', scope, stages);
+  setModuleData('leads', 'records', scope, leads);
 }
 
 export async function preloadCompanyModules(userId: string, companyId: string, role: Role): Promise<void> {
