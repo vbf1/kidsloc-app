@@ -313,7 +313,6 @@ class _FinancePageState extends State<FinancePage> {
   }
 
   Future<void> _openReceive(Map<String, dynamic> row) async {
-    final id = row['id'].toString();
     final amount = _money(row['amount']);
     final paid = _paidForTransaction(row);
     final balance = (amount - paid).clamp(0, double.infinity).toDouble();
@@ -332,7 +331,6 @@ class _FinancePageState extends State<FinancePage> {
     final fmt = _format;
     final pageSize = MediaQuery.sizeOf(context).width >= 1024 ? 21 : 6;
     final filteredTransactions = _transactions.where((row) {
-      final id = row['id'].toString();
       final amount = _money(row['amount']);
       final paid = _paidForTransaction(row);
       final cancelled = row['status'] == 'cancelled';
