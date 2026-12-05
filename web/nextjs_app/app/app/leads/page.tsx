@@ -16,6 +16,23 @@ type CompanyOption = { id: string; name: string };
 type Workspace = { email: string; companyName: string; companyId: string; role: 'admin' | 'platform_owner' };
 
 const panel = 'rounded-2xl border border-purple-100 bg-white p-5 shadow-sm';
+
+async function fetchAllLeadRows(companyId: string): Promise<LeadRecord[]> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const rows: LeadRecord[] = [];
+  for (let offset = 0;; offset += 500) {
+    const { data, error } = await supabase.from('leads')
+      .select('id,company_id,stage_id,name,phone,email,contact_company,source,estimated_value,expected_close_date,next_contact_at,notes,converted_customer_id,created_at,updated_at')
+      .eq('company_id', companyId)
+      .order('updated_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + 499);
+    if (error) throw error;
+    const batch = (data ?? []) as LeadRecord[];
+    rows.push(...batch);
+    if (batch.length < 500) return rows;
+  }
+}
 const primary = 'inline-flex min-h-11 items-center justify-center rounded-xl bg-[#8054d8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#6840bd] disabled:cursor-not-allowed disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-purple-200 px-3 py-2 text-sm font-semibold text-[#6840bd] transition hover:bg-purple-50 disabled:opacity-50';
 const field = 'mt-1 w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100';
@@ -133,20 +150,19 @@ export default function LeadFestaPage() {
       setLeads([]);
       return;
     }
-    const [stageResult, leadResult] = await Promise.all([
+    const [stageResult, leadRows] = await Promise.all([
       supabase.from('lead_pipeline_stages').select('id,company_id,name,color,position,is_won,is_lost')
         .eq('company_id', companyId).order('position'),
-      supabase.from('leads').select('id,company_id,stage_id,name,phone,email,contact_company,source,estimated_value,expected_close_date,next_contact_at,notes,converted_customer_id,created_at,updated_at')
-        .eq('company_id', companyId).order('updated_at', { ascending: false }).limit(500),
+      fetchAllLeadRows(companyId).catch(() => null),
     ]);
-    if (stageResult.error || leadResult.error) {
+    if (stageResult.error || leadRows === null) {
       setPageError('Não foi possível carregar os dados do funil. Confira se a atualização do LeadFesta foi aplicada.');
       setStages([]);
       setLeads([]);
       return;
     }
     const nextStages = (stageResult.data ?? []) as LeadStage[];
-    const nextLeads = (leadResult.data ?? []) as LeadRecord[];
+    const nextLeads = leadRows;
     setStages(nextStages);
     setLeads(nextLeads);
     setSelectedLeadId((current) => current && nextLeads.some((lead) => lead.id === current) ? current : nextLeads[0]?.id ?? '');
