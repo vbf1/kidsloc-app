@@ -882,10 +882,6 @@ class _HomePageState extends State<HomePage> {
             .order('start_date').limit(5),
         client.from('rental_quotes').select('id')
             .eq('company_id', companyId).inFilter('status', ['draft', 'sent']),
-        role == 'admin'
-            ? client.from('financial_transactions').select('amount,status,transaction_type')
-                .eq('company_id', companyId).eq('transaction_type', 'income').neq('status', 'cancelled')
-            : Future.value(<dynamic>[]),
       ]);
       final upcomingRows = (results[2] as List<dynamic>)
           .map((row) => Map<String, dynamic>.from(row)).toList();
@@ -904,11 +900,51 @@ class _HomePageState extends State<HomePage> {
         rental['customer_name'] = customerNames[rental['customer_id']?.toString()] ?? 'Cliente';
       }
       if (!mounted || requestToken != _dashboardRefreshToken || _companyId != companyId) return;
-      final financeRows = results[4] as List<dynamic>;
-      final pending = role == 'admin'
-          ? financeRows.where((row) => row['status'] == 'pending')
-              .fold<double>(0, (sum, row) => sum + ((row['amount'] as num?)?.toDouble() ?? 0))
-          : 0.0;
+      var pending = 0.0;
+      if (role == 'admin') {
+        final financeRows = <dynamic>[];
+        for (var offset = 0;; offset += 500) {
+          final batch = await client.from('financial_transactions')
+              .select('id,rental_id,amount,status,transaction_type')
+              .eq('company_id', companyId).eq('transaction_type', 'income')
+              .neq('status', 'cancelled').order('id').range(offset, offset + 499);
+          financeRows.addAll(batch);
+          if (batch.length < 500) break;
+        }
+        final transactionByRental = <String, String>{};
+        for (final row in financeRows) {
+          final rentalId = row['rental_id']?.toString();
+          if (rentalId != null && rentalId.isNotEmpty) {
+            transactionByRental.putIfAbsent(rentalId, () => row['id'].toString());
+          }
+        }
+        final paidByTransaction = <String, double>{};
+        final paymentHistory = <String>{};
+        for (var offset = 0;; offset += 500) {
+          final batch = await client.from('payments')
+              .select('transaction_id,rental_id,amount,reversed_at')
+              .eq('company_id', companyId).order('id').range(offset, offset + 499);
+          for (final payment in batch) {
+            final transactionId = payment['transaction_id']?.toString()
+                ?? transactionByRental[payment['rental_id']?.toString()];
+            if (transactionId == null || transactionId.isEmpty) continue;
+            paymentHistory.add(transactionId);
+            if (payment['reversed_at'] == null) {
+              paidByTransaction[transactionId] = (paidByTransaction[transactionId] ?? 0)
+                  + ((payment['amount'] as num?)?.toDouble() ?? 0);
+            }
+          }
+          if (batch.length < 500) break;
+        }
+        for (final row in financeRows) {
+          final id = row['id'].toString();
+          final amount = (row['amount'] as num?)?.toDouble() ?? 0;
+          final paid = paymentHistory.contains(id)
+              ? (paidByTransaction[id] ?? 0)
+              : (row['status'] == 'paid' ? amount : 0);
+          pending += (amount - paid).clamp(0, double.infinity).toDouble();
+        }
+      }
       setState(() {
         _rentalsToday = (results[0] as List<dynamic>).length;
         _rentalsNext7Days = (results[1] as List<dynamic>).length;
