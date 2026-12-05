@@ -520,12 +520,12 @@ export default function RentalsPage() {
               {rentalPaymentError && rentalPaymentSummary && <p role="alert" className="text-sm text-red-700">{rentalPaymentError}</p>}
               <div className="flex flex-wrap gap-2">
                 {rentalPaymentSummary?.deposit_registered ? (
-                  <button type="button" disabled={rentalPaymentSaving || rentalPaymentLoading || viewingRental.status === 'cancelled'} onClick={() => { setRentalPaymentReversal('deposit'); setRentalPaymentReversalReason(''); }} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 disabled:opacity-40">Desfazer pagamento do sinal</button>
+                  <button type="button" disabled={rentalPaymentSaving || rentalPaymentLoading} onClick={() => { setRentalPaymentReversal('deposit'); setRentalPaymentReversalReason(''); }} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 disabled:opacity-40">Desfazer pagamento do sinal</button>
                 ) : (
                   <button type="button" disabled={rentalPaymentSaving || rentalPaymentLoading || !rentalPaymentSummary || (rentalPaymentSummary.legacy_deposit_missing ? Math.max(0, Math.round(rentalPaymentSummary.total_amount * rentalPaymentSummary.default_deposit_percentage)/100*100)/100 - rentalPaymentSummary.paid_total <= 0 : rentalPaymentSummary.deposit_remaining <= 0) || viewingRental.status === 'cancelled'} onClick={() => openRentalPaymentStage('deposit', Boolean(rentalPaymentSummary?.legacy_deposit_missing))} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Pagou sinal</button>
                 )}
                 {rentalPaymentSummary?.balance_registered ? (
-                  <button type="button" disabled={rentalPaymentSaving || rentalPaymentLoading || viewingRental.status === 'cancelled'} onClick={() => { setRentalPaymentReversal('balance'); setRentalPaymentReversalReason(''); }} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 disabled:opacity-40">Desfazer quitação do saldo</button>
+                  <button type="button" disabled={rentalPaymentSaving || rentalPaymentLoading} onClick={() => { setRentalPaymentReversal('balance'); setRentalPaymentReversalReason(''); }} className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 disabled:opacity-40">Desfazer quitação do saldo</button>
                 ) : (
                   <button type="button" disabled={rentalPaymentSaving || rentalPaymentLoading || !rentalPaymentSummary || rentalPaymentSummary.balance_remaining <= 0 || viewingRental.status === 'cancelled'} onClick={() => openRentalPaymentStage('balance')} className="rounded-xl bg-[#8054d8] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Quitou saldo restante</button>
                 )}
