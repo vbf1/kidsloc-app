@@ -828,10 +828,19 @@ class _HomePageState extends State<HomePage> {
         .toList();
     try {
       final responses = await Future.wait(
-        tables.map((table) => Supabase.instance.client
-            .from(table)
-            .select('id')
-            .eq('company_id', companyId)),
+        tables.map((table) async {
+          var count = 0;
+          for (var offset = 0;; offset += 500) {
+            final batch = await Supabase.instance.client
+                .from(table)
+                .select('id')
+                .eq('company_id', companyId)
+                .order('id')
+                .range(offset, offset + 499);
+            count += batch.length;
+            if (batch.length < 500) return count;
+          }
+        }),
       );
       if (!mounted ||
           requestToken != _countsRefreshToken ||
@@ -844,7 +853,7 @@ class _HomePageState extends State<HomePage> {
           continue;
         }
         final index = tables.indexOf(module[1]);
-        counts[module[0]] = responses[index].length;
+        counts[module[0]] = responses[index];
       }
       setState(() {
         _counts
