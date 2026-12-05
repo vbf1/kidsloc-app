@@ -111,28 +111,41 @@ export default function CustomersPage() {
       if (!active) return;
       setListError('');
       try {
-        let request = supabaseClient.from('customers').select(CUSTOMER_COLUMNS, { count: 'exact' })
-          .eq('company_id', companyId).order('name', { ascending: true });
-        if (!searchTerm) request = request.range(page * pageSize, (page + 1) * pageSize - 1);
-        const { data, error, count } = await request;
+        let records: CustomerRecord[] = [];
+        let total = 0;
+        if (searchTerm) {
+          // Accent-insensitive matching is performed locally; paginate the
+          // complete company result so searches do not stop at row 1,000.
+          const allRows: CustomerRecord[] = [];
+          for (let offset = 0; ; offset += 500) {
+            const { data, error } = await supabaseClient.from('customers')
+              .select(CUSTOMER_COLUMNS).eq('company_id', companyId)
+              .order('name', { ascending: true }).order('id', { ascending: true })
+              .range(offset, offset + 499);
+            if (error) { setListError('Não foi possível carregar os clientes. Tente novamente.'); return; }
+            const batch = (data ?? []) as CustomerRecord[];
+            allRows.push(...batch);
+            if (batch.length < 500) break;
+          }
+          const matches = allRows.filter((customer) => matchesCustomerSearch(customer, searchTerm));
+          total = matches.length;
+          records = matches.slice(page * pageSize, (page + 1) * pageSize);
+        } else {
+          const { data, error, count } = await supabaseClient.from('customers')
+            .select(CUSTOMER_COLUMNS, { count: 'exact' }).eq('company_id', companyId)
+            .order('name', { ascending: true })
+            .range(page * pageSize, (page + 1) * pageSize - 1);
+          if (error) { setListError('Não foi possível carregar os clientes. Tente novamente.'); return; }
+          records = (data ?? []) as CustomerRecord[];
+          total = count ?? 0;
+        }
         if (!active) return;
-        if (error) { setListError('Não foi possível carregar os clientes. Tente novamente.'); return; }
-        const records = (data ?? []) as CustomerRecord[];
         const cached = getWorkspaceSessionCache();
         const scope = cached?.companyId === companyId ? `${cached.userId}:${cached.companyId}` : '';
-        if (searchTerm) {
-          const matches = records.filter((customer) => matchesCustomerSearch(customer, searchTerm));
-          const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
-          setModuleData('customers','records',scope,visible);
-          setModuleData('customers','totalCount',scope,matches.length);
-          setTotalCount(matches.length);
-          setCustomers(visible);
-        } else {
-          setModuleData('customers','records',scope,records);
-          setModuleData('customers','totalCount',scope,count ?? 0);
-          setCustomers(records);
-          setTotalCount(count ?? 0);
-        }
+        setModuleData('customers','records',scope,records);
+        setModuleData('customers','totalCount',scope,total);
+        setTotalCount(total);
+        setCustomers(records);
       } catch {
         if (active) setListError('Ocorreu um erro ao carregar os clientes. Confira sua conexão.');
       } finally {
