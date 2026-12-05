@@ -163,20 +163,30 @@ export default function PlatformAdminPage() {
       return;
     }
     setConversationsLoading(true);
-    const { data, error: queryError } = await supabase.from('team_conversations')
-      .select('id,company_id,conversation_type,title,created_by,created_at')
-      .eq('company_id', selectedCompanyId).order('created_at', { ascending: false });
-    if (requestId !== conversationsRequest.current) return;
-    if (queryError) {
-      setError('Não foi possível carregar as conversas desta empresa.');
-      setConversations([]);
-      setSelectedConversationId('');
-    } else {
-      const rows = (data ?? []) as Conversation[];
-      setConversations(rows);
-      setSelectedConversationId((current) => current && rows.some((item) => item.id === current) ? current : rows[0]?.id ?? '');
-      setError('');
+    const rows: Conversation[] = [];
+    for (let offset = 0;; offset += 500) {
+      const { data, error: queryError } = await supabase.from('team_conversations')
+        .select('id,company_id,conversation_type,title,created_by,created_at')
+        .eq('company_id', selectedCompanyId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + 499);
+      if (requestId !== conversationsRequest.current) return;
+      if (queryError) {
+        setError('Não foi possível carregar as conversas desta empresa.');
+        setConversations([]);
+        setSelectedConversationId('');
+        setConversationsLoading(false);
+        return;
+      }
+      const batch = (data ?? []) as Conversation[];
+      rows.push(...batch);
+      if (batch.length < 500) break;
     }
+    if (requestId !== conversationsRequest.current) return;
+    setConversations(rows);
+    setSelectedConversationId((current) => current && rows.some((item) => item.id === current) ? current : rows[0]?.id ?? '');
+    setError('');
     setConversationsLoading(false);
   }, [selectedCompanyId]);
 
