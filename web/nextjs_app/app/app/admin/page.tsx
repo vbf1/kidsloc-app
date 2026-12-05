@@ -56,13 +56,21 @@ export default function PlatformAdminPage() {
       router.replace('/app/');
       return;
     }
-    const { data, error: companiesError } = await supabase.from('companies')
-      .select('id,name,created_at').order('created_at', { ascending: false });
-    if (companiesError) {
-      setError('Não foi possível carregar as empresas cadastradas.');
-      return;
+    const rows: Company[] = [];
+    for (let offset = 0;; offset += 500) {
+      const { data, error: companiesError } = await supabase.from('companies')
+        .select('id,name,created_at')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(offset, offset + 499);
+      if (companiesError) {
+        setError('Não foi possível carregar as empresas cadastradas.');
+        return;
+      }
+      const batch = (data ?? []) as Company[];
+      rows.push(...batch);
+      if (batch.length < 500) break;
     }
-    const rows = (data ?? []) as Company[];
     setCompanies(rows);
     setSelectedCompanyId((current) => current && rows.some((company) => company.id === current) ? current : '');
     setError('');
