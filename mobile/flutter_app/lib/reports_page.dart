@@ -171,19 +171,23 @@ class _ReportsPageState extends State<ReportsPage> {
     final expense =
         expenses.fold<double>(0, (s, t) => s + _number(t['amount']));
     final paidBy = <String, double>{};
+    final paymentHistoryIds = <String>{};
     for (final p in _payments) {
       final id = p['transaction_id']?.toString();
-      if (id != null && p['reversed_at'] == null) paidBy[id] = (paidBy[id] ?? 0) + _number(p['amount']);
+      if (id == null) continue;
+      paymentHistoryIds.add(id);
+      if (p['reversed_at'] == null) {
+        paidBy[id] = (paidBy[id] ?? 0) + _number(p['amount']);
+      }
     }
-    final pending = income.fold<double>(
-        0,
-        (s, t) =>
-            s +
-            (_number(t['amount']) -
-                    (paidBy[t['id']?.toString()] ??
-                        (t['status'] == 'paid' ? _number(t['amount']) : 0)))
-                .clamp(0, double.infinity)
-                .toDouble());
+    final pending = income.fold<double>(0, (s, t) {
+      final id = t['id']?.toString();
+      final paid = id != null && paymentHistoryIds.contains(id)
+          ? (paidBy[id] ?? 0)
+          : (t['status'] == 'paid' ? _number(t['amount']) : 0);
+      return s + (_number(t['amount']) - paid)
+          .clamp(0, double.infinity).toDouble();
+    });
     final activeRentals = _rentals.where((r) {
       final rentalStart = r['start_date']?.toString() ?? '9999';
       final rentalEnd = r['end_date']?.toString() ?? '';
