@@ -75,12 +75,14 @@ class _FinancePageState extends State<FinancePage> {
       );
       final results = await Future.wait([
         client.from('financial_transactions').select('id,company_id,rental_id,transaction_type,category,description,amount,due_date,paid_at,payment_method,status,created_at').eq('company_id', widget.companyId).order('due_date', ascending: true),
-        client.from('payments').select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes').eq('company_id', widget.companyId).order('paid_at', ascending: false),
+        client.from('payments').select('id,transaction_id,rental_id,amount,paid_at,payment_method,notes,reversed_at,reversal_reason').eq('company_id', widget.companyId).order('paid_at', ascending: false),
       ]);
       final rows = results[0].map((e) => Map<String, dynamic>.from(e)).toList();
       final paymentRows = results[1].map((e) => Map<String, dynamic>.from(e)).toList();
       final paid = <String, double>{};
       for (final item in paymentRows) {
+        // Estornos permanecem no histórico, mas não podem compor o total recebido.
+        if (item['reversed_at'] != null) continue;
         final id = item['transaction_id']?.toString();
         if (id != null) paid[id] = (paid[id] ?? 0) + _money(item['amount']);
       }
@@ -534,15 +536,18 @@ class _FinancePageState extends State<FinancePage> {
                                 const SizedBox(height: 12),
                                 const Text('HISTÓRICO DE RECEBIMENTOS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: .8, color: Color(0xFF64748B))),
                                 const SizedBox(height: 7),
-                                ...linkedPayments.map((payment) => Container(
-                                  margin: const EdgeInsets.only(bottom: 6),
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFF1F5F9))),
-                                  child: Row(children: [
-                                    Expanded(child: Text('${fmt(_money(payment['amount']))} · ${_labelDate(payment['paid_at'].toString().split('T').first)} · ${payment['payment_method'] ?? 'Sem forma'}', style: const TextStyle(fontSize: 11, color: Color(0xFF475569)))),
-                                    TextButton.icon(onPressed: () => _showReceipt(row, payment), icon: const Icon(Icons.receipt_long_outlined, size: 16), label: const Text('Comprovante', style: TextStyle(fontSize: 11))),
-                                  ]),
-                                )),
+                                ...linkedPayments.map((payment) {
+                                  final reversed = payment['reversed_at'] != null;
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(11), border: Border.all(color: const Color(0xFFF1F5F9))),
+                                    child: Row(children: [
+                                      Expanded(child: Text('${fmt(_money(payment['amount']))} · ${_labelDate(payment['paid_at'].toString().split('T').first)} · ${payment['payment_method'] ?? 'Sem forma'}${reversed ? ' · ESTORNADO' : ''}', style: TextStyle(fontSize: 11, color: reversed ? const Color(0xFFB91C1C) : const Color(0xFF475569), fontWeight: reversed ? FontWeight.w700 : FontWeight.normal))),
+                                      if (!reversed) TextButton.icon(onPressed: () => _showReceipt(row, payment), icon: const Icon(Icons.receipt_long_outlined, size: 16), label: const Text('Comprovante', style: TextStyle(fontSize: 11))),
+                                    ]),
+                                  );
+                                }),
                               ],
                               if (income && balance > 0 && _canManage && row['status'] != 'cancelled') ...[
                                 const SizedBox(height: 8),
