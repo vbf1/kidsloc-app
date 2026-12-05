@@ -23,6 +23,19 @@ type CompanyRole = 'admin' | 'staff';
 type RentalPaymentSummary = { total_amount: number; deposit_amount: number; paid_total: number; deposit_paid: number; deposit_remaining: number; balance_remaining: number; legacy_deposit_missing: boolean; default_deposit_percentage: number; has_financial_transaction: boolean; deposit_registered: boolean; balance_registered: boolean };
 
 const RENTAL_COLUMNS = 'id,company_id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,notes,created_by,created_at,updated_at';
+type PagedQuery<T> = { range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }> };
+async function fetchAllRows<T>(query: PagedQuery<T>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await query.range(offset, offset + 499);
+    if (error) throw error;
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < 500) return rows;
+  }
+}
+type CompanyMemberRow = { user_id: string; role: string };
+
 function localDateValue() {
   const now = new Date();
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
@@ -134,39 +147,31 @@ export default function RentalsPage() {
     async function loadRentals() {
       setListError('');
       try {
-        const [rentalResult, customerResult, productResult, memberResult] = await Promise.all([
-          client.from('rentals').select(RENTAL_COLUMNS).eq('company_id', companyId).order('start_date', { ascending: false }).limit(1000),
-          client.from('customers').select('id,name,phone').eq('company_id', companyId).order('name', { ascending: true }).limit(1000),
-          client.from('products').select('id,name,item_type,inventory_mode,total_quantity,daily_price,event_price').eq('company_id', companyId).eq('active', true).order('name', { ascending: true }).limit(1000),
-          client.from('company_members').select('user_id,role').eq('company_id', companyId),
+        const [baseRentals, customerRows, productRows, memberRows] = await Promise.all([
+          fetchAllRows<RentalRecord>(client.from('rentals').select(RENTAL_COLUMNS).eq('company_id', companyId).order('start_date', { ascending: false }).order('id', { ascending: false })),
+          fetchAllRows<RentalCustomer>(client.from('customers').select('id,name,phone').eq('company_id', companyId).order('name', { ascending: true }).order('id', { ascending: true })),
+          fetchAllRows<RentalProduct>(client.from('products').select('id,name,item_type,inventory_mode,total_quantity,daily_price,event_price').eq('company_id', companyId).eq('active', true).order('name', { ascending: true }).order('id', { ascending: true })),
+          fetchAllRows<CompanyMemberRow>(client.from('company_members').select('user_id,role').eq('company_id', companyId).order('user_id', { ascending: true })),
         ]);
         if (!active) return;
-        if (rentalResult.error || customerResult.error || productResult.error || memberResult.error) {
-          setListError('Não foi possível carregar as locações e os dados necessários. Confira suas permissões e tente novamente.');
-          return;
-        }
-        const baseRentals = rentalResult.data ?? [];
         const rentalIds = baseRentals.map((rental) => rental.id);
-        const [itemResult, responsibleResult, profileResult] = rentalIds.length
-          ? await Promise.all([
-              client.from('rental_items').select('id,rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId).in('rental_id', rentalIds),
-              client.from('rental_responsibles').select('rental_id,user_id,employee_name_snapshot').eq('company_id', companyId).in('rental_id', rentalIds),
-              client.from('profiles').select('id,full_name').in('id', (memberResult.data ?? []).map((member) => member.user_id)),
-            ])
-          : [
-              { data: [], error: null }, { data: [], error: null },
-              await client.from('profiles').select('id,full_name').in('id', (memberResult.data ?? []).map((member) => member.user_id)),
-            ];
+        const memberIds = memberRows.map((member) => member.user_id);
+        const rentalBatches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
+        const memberBatches = Array.from({ length: Math.ceil(memberIds.length / 300) }, (_, index) => memberIds.slice(index * 300, (index + 1) * 300));
+        const [itemParts, responsibleParts, profileParts] = await Promise.all([
+          Promise.all(rentalBatches.map((ids) => fetchAllRows<RentalItemRecord>(client.from('rental_items').select('id,rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId).in('rental_id', ids).order('rental_id').order('id')))),
+          Promise.all(rentalBatches.map((ids) => fetchAllRows<{ rental_id: string; user_id: string | null; employee_name_snapshot: string | null }>(client.from('rental_responsibles').select('rental_id,user_id,employee_name_snapshot').eq('company_id', companyId).in('rental_id', ids).order('rental_id').order('user_id')))),
+          Promise.all(memberBatches.map((ids) => fetchAllRows<{ id: string; full_name: string | null }>(client.from('profiles').select('id,full_name').in('id', ids).order('id')))),
+        ]);
         if (!active) return;
-        if (itemResult.error || responsibleResult.error || profileResult.error) {
-          setListError('Não foi possível carregar os itens ou responsáveis das locações. Tente novamente.');
-          return;
-        }
-        const customerById = new Map((customerResult.data ?? []).map((customer) => [customer.id, customer]));
-        const productById = new Map((productResult.data ?? []).map((product) => [product.id, product]));
-        const profileById = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile.full_name]));
+        const itemRows = itemParts.flat();
+        const responsibleRows = responsibleParts.flat();
+        const profileRows = profileParts.flat();
+        const customerById = new Map(customerRows.map((customer) => [customer.id, customer]));
+        const productById = new Map(productRows.map((product) => [product.id, product]));
+        const profileById = new Map(profileRows.map((profile) => [profile.id, profile.full_name]));
         const itemsByRental = new Map<string, RentalItemRecord[]>();
-        for (const item of itemResult.data ?? []) {
+        for (const item of itemRows) {
           const product = productById.get(item.product_id);
           const next = itemsByRental.get(item.rental_id) ?? [];
           next.push({
@@ -176,7 +181,7 @@ export default function RentalsPage() {
           itemsByRental.set(item.rental_id, next);
         }
         const responsibleNamesByRental = new Map<string, string[]>();
-        for (const responsible of responsibleResult.data ?? []) {
+        for (const responsible of responsibleRows) {
           const next = responsibleNamesByRental.get(responsible.rental_id) ?? [];
           next.push(responsible.employee_name_snapshot || (responsible.user_id ? profileById.get(responsible.user_id) : undefined) || 'Funcionário');
           responsibleNamesByRental.set(responsible.rental_id, next);
@@ -187,23 +192,23 @@ export default function RentalsPage() {
           customer_name: rental.customer_id ? (customerById.get(rental.customer_id)?.name ?? 'Cliente não disponível') : 'Cliente não disponível',
           items: itemsByRental.get(rental.id) ?? [],
           responsible_names: responsibleNamesByRental.get(rental.id) ?? [],
-          responsible_user_ids: (responsibleResult.data ?? []).filter((responsible) => responsible.rental_id === rental.id && responsible.user_id).map((responsible) => responsible.user_id as string),
+          responsible_user_ids: responsibleRows.filter((responsible) => responsible.rental_id === rental.id && responsible.user_id).map((responsible) => responsible.user_id as string),
         })) as RentalRecord[];
-        const customerRows = (customerResult.data ?? []) as RentalCustomer[];
-        const productRows = (productResult.data ?? []) as RentalProduct[];
-        const membersData = (memberResult.data ?? []).map((member) => ({
+        const customerData = customerRows;
+        const productData = productRows;
+        const membersData = memberRows.map((member) => ({
           user_id: member.user_id, role: member.role,
           full_name: profileById.get(member.user_id) || (member.user_id === currentUserId ? email : 'Funcionário'),
         })) as RentalMember[];
         const cached = getWorkspaceSessionCache();
         const scope = cached?.companyId === companyId ? `${cached.userId}:${cached.companyId}` : '';
         setModuleData('rentals','records',scope,rentalRecords);
-        setModuleData('rentals','customers',scope,customerRows);
-        setModuleData('rentals','products',scope,productRows);
+        setModuleData('rentals','customers',scope,customerData);
+        setModuleData('rentals','products',scope,productData);
         setModuleData('rentals','members',scope,membersData);
         setRentals(rentalRecords);
-        setCustomers(customerRows);
-        setProducts(productRows);
+        setCustomers(customerData);
+        setProducts(productData);
         setMembers(membersData);
       } catch {
         if (active) setListError('Ocorreu um erro ao carregar as locações. Confira sua conexão e tente novamente.');
