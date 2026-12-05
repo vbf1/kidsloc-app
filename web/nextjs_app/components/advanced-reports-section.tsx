@@ -74,8 +74,16 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
     const revenue = income.reduce((s, t) => s + Number(t.amount), 0);
     const expense = expenses.reduce((s, t) => s + Number(t.amount), 0);
     const paidBy = new Map<string, number>();
-    for (const payment of payments) if (payment.transaction_id && !payment.reversed_at) paidBy.set(payment.transaction_id, (paidBy.get(payment.transaction_id) ?? 0) + Number(payment.amount));
-    const pending = income.reduce((s, t) => s + Math.max(0, Number(t.amount) - (paidBy.get(t.id) ?? (t.status === 'paid' ? Number(t.amount) : 0))), 0);
+    const paymentHistoryIds = new Set<string>();
+    for (const payment of payments) {
+      if (!payment.transaction_id) continue;
+      paymentHistoryIds.add(payment.transaction_id);
+      if (!payment.reversed_at) paidBy.set(payment.transaction_id, (paidBy.get(payment.transaction_id) ?? 0) + Number(payment.amount));
+    }
+    const pending = income.reduce((s, t) => {
+      const paid = paymentHistoryIds.has(t.id) ? (paidBy.get(t.id) ?? 0) : (t.status === 'paid' ? Number(t.amount) : 0);
+      return s + Math.max(0, Number(t.amount) - paid);
+    }, 0);
     const activeRentals = rentals.filter(r => r.start_date <= until && r.end_date >= from);
     const activeIds = new Set(activeRentals.map(r => r.id));
     const booked = activeRentals.reduce((s, r) => s + Number(r.total_amount), 0);
