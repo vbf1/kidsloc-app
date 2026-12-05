@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useCompanyRealtimeRefresh } from '../lib/use-company-realtime';
 import { useResponsivePageSize } from '../lib/use-responsive-page-size';
@@ -38,10 +38,12 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [topPage, setTopPage] = useState(0);
   const pageSize = useResponsivePageSize();
+  const loadRequest = useRef(0);
 
   async function load() {
     if (!supabase || !companyId) return;
-    await Promise.resolve();
+    const requestId = ++loadRequest.current;
+    setLoading(true);
     setError('');
     try {
       const [txRows, paymentRows, rentalRows, productRows, itemRows] = await Promise.all([
@@ -51,17 +53,21 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
         fetchAllRows<Product>(supabase.from('products').select('id,name').eq('company_id', companyId).order('id', { ascending: true })),
         fetchAllRows<RentalItem>(supabase.from('rental_items').select('rental_id,product_id,quantity,subtotal').eq('company_id', companyId).order('id', { ascending: true })),
       ]);
+      if (requestId !== loadRequest.current) return;
       setTransactions(txRows); setPayments(paymentRows); setRentals(rentalRows); setProducts(productRows); setItems(itemRows);
     } catch {
-      setError('Não foi possível carregar os indicadores avançados deste período.');
+      if (requestId === loadRequest.current) setError('Não foi possível carregar os indicadores avançados deste período.');
     } finally {
-      setLoading(false);
+      if (requestId === loadRequest.current) setLoading(false);
     }
   }
 
   // Load the selected company's reporting data on entry and after realtime refreshes.
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
-  useEffect(() => { if (expanded) void load(); }, [companyId, refresh, expanded]);
+  useEffect(() => {
+    if (expanded) void load();
+    return () => { loadRequest.current += 1; };
+  }, [companyId, refresh, expanded]);
   useCompanyRealtimeRefresh(companyId, ['financial_transactions', 'payments', 'rentals', 'rental_items', 'products'], () => { if (expanded) setRefresh(v => v + 1); });
 
   const from = month + '-01';
