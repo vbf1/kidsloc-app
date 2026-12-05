@@ -290,6 +290,45 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
       if (mounted) setState(() => _paymentActionLoading = false);
     }
   }
+  Future<void> _reverseRentalPaymentStage(String stage) async {
+    if (widget.rentalId == null || _paymentActionLoading || !_canManageRentalPayments) return;
+    final label = stage == 'deposit' ? 'pagamento do sinal' : 'quitação do saldo';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Desfazer recebimento?'),
+        content: Text('Confirma o estorno do $label? O valor será retirado dos recebimentos ativos e voltará ao saldo a receber.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Manter pagamento')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirmar estorno')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() { _paymentActionLoading = true; _paymentSummaryError = null; });
+    try {
+      await Supabase.instance.client.rpc('reverse_rental_payment_stage', params: {
+        'p_company_id': widget.companyId,
+        'p_rental_id': widget.rentalId,
+        'p_stage': stage,
+        'p_reason': null,
+      });
+      await _loadRentalPaymentSummary();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(stage == 'deposit'
+          ? 'Pagamento do sinal estornado. O valor voltou ao saldo a receber.'
+          : 'Quitação estornada. O saldo voltou ao financeiro.')),
+      );
+    } on PostgrestException catch (e) {
+      if (mounted) setState(() => _paymentSummaryError = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _paymentSummaryError = 'Não foi possível estornar o recebimento.');
+    } finally {
+      if (mounted) setState(() => _paymentActionLoading = false);
+    }
+  }
+
   void _restoreAddress(String? value) {
     final raw = (value ?? '').trim();
     if (raw.isEmpty) return;
@@ -828,6 +867,18 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
                         if (_paymentSummaryError != null) Text(_paymentSummaryError!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12)),
                         const SizedBox(height: 10),
                         Wrap(spacing: 8, runSpacing: 8, children: [
+                          if (_paymentSummary?['deposit_registered'] == true)
+                            OutlinedButton.icon(
+                              onPressed: _paymentActionLoading || _paymentSummaryLoading ? null : () => _reverseRentalPaymentStage('deposit'),
+                              icon: const Icon(Icons.undo),
+                              label: const Text('Estornar sinal'),
+                            ),
+                          if (_paymentSummary?['balance_registered'] == true)
+                            OutlinedButton.icon(
+                              onPressed: _paymentActionLoading || _paymentSummaryLoading ? null : () => _reverseRentalPaymentStage('balance'),
+                              icon: const Icon(Icons.undo),
+                              label: const Text('Estornar saldo'),
+                            ),
                           OutlinedButton.icon(
                             onPressed: _paymentActionLoading || _paymentSummaryLoading || _paymentSummary == null || ((_paymentSummary!['legacy_deposit_missing'] == true) ? _legacyDepositRemaining <= 0 : (((_paymentSummary!['deposit_remaining'] as num?)?.toDouble() ?? 0) <= 0)) || _status == 'cancelled' ? null : () => _registerRentalPaymentStage('deposit'),
                             icon: const Icon(Icons.payments_outlined),
