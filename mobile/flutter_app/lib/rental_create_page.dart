@@ -204,7 +204,7 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
     // A falha na consulta do histórico não deve impedir a edição da locação.
     try {
       final events = await client.from('rental_events')
-          .select('event_type,description,created_at')
+          .select('event_type,description,event_at')
           .eq('rental_id', widget.rentalId!)
           .eq('company_id', widget.companyId)
           .order('created_at', ascending: false)
@@ -851,7 +851,7 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
                   const Text('Nenhum evento registrado ou histórico indisponível.')
                 else
                   ..._events.map((event) {
-                    final rawDate = event['created_at']?.toString();
+                    final rawDate = event['event_at']?.toString();
                     final parsed = rawDate == null ? null : DateTime.tryParse(rawDate)?.toLocal();
                     final stamp = parsed == null ? '' :
                       '${parsed.day.toString().padLeft(2, '0')}/${parsed.month.toString().padLeft(2, '0')}/${parsed.year} às ${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
