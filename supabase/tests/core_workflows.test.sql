@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(35);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -224,6 +224,67 @@ select throws_ok(
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'overlapping rental cannot exceed available quantity'
+);
+
+
+select set_config(
+  'test.status_rental_id',
+  public.create_rental_with_items(
+    'd2000000-0000-4000-8000-000000000001',
+    'd3000000-0000-4000-8000-000000000001',
+    current_date + 20,
+    current_date + 21,
+    'pending',
+    'delivery',
+    50,
+    jsonb_build_array(jsonb_build_object(
+      'product_id', 'd4000000-0000-4000-8000-000000000001',
+      'quantity', 1,
+      'unit_price', 50
+    )),
+    'Rua QA, 100',
+    array[]::uuid[],
+    time '09:00',
+    time '18:00'
+  )::text,
+  true
+);
+
+select lives_ok(
+  $ select public.update_rental_with_items(
+       'd2000000-0000-4000-8000-000000000001',
+       current_setting('test.status_rental_id')::uuid,
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 20,
+       current_date + 21,
+       'cancelled',
+       'delivery',
+       50,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1,
+         'unit_price', 50
+       )),
+       'Rua QA, 100',
+       array[]::uuid[],
+       time '09:00',
+       time '18:00'
+     ) $,
+  'editing a rental to cancelled status succeeds'
+);
+select is(
+  (select event_type from public.rental_events
+   where rental_id = current_setting('test.status_rental_id')::uuid
+   order by event_at desc, id desc limit 1),
+  'status_changed',
+  'rental status change is recorded as a dedicated event'
+);
+select like(
+  (select description from public.rental_events
+   where rental_id = current_setting('test.status_rental_id')::uuid
+   order by event_at desc, id desc limit 1),
+  '%"pending" para "cancelled"%',
+  'status event records both previous and new status'
 );
 
 select set_config('request.jwt.claim.sub', 'd1000000-0000-4000-8000-000000000002', true);
