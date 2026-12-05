@@ -35,6 +35,9 @@ async function fetchAllRows<T>(query: PagedQuery<T>): Promise<T[]> {
   }
 }
 type CompanyMemberRow = { user_id: string; role: string };
+type RentalBaseRow = Omit<RentalRecord, 'customer_name' | 'items' | 'responsible_names' | 'responsible_user_ids'>;
+type RentalItemBaseRow = Omit<RentalItemRecord, 'product_name' | 'item_type'>;
+
 
 function localDateValue() {
   const now = new Date();
@@ -148,7 +151,7 @@ export default function RentalsPage() {
       setListError('');
       try {
         const [baseRentals, customerRows, productRows, memberRows] = await Promise.all([
-          fetchAllRows<RentalRecord>(client.from('rentals').select(RENTAL_COLUMNS).eq('company_id', companyId).order('start_date', { ascending: false }).order('id', { ascending: false })),
+          fetchAllRows<RentalBaseRow>(client.from('rentals').select(RENTAL_COLUMNS).eq('company_id', companyId).order('start_date', { ascending: false }).order('id', { ascending: false })),
           fetchAllRows<RentalCustomer>(client.from('customers').select('id,name,phone').eq('company_id', companyId).order('name', { ascending: true }).order('id', { ascending: true })),
           fetchAllRows<RentalProduct>(client.from('products').select('id,name,item_type,inventory_mode,total_quantity,daily_price,event_price').eq('company_id', companyId).eq('active', true).order('name', { ascending: true }).order('id', { ascending: true })),
           fetchAllRows<CompanyMemberRow>(client.from('company_members').select('user_id,role').eq('company_id', companyId).order('user_id', { ascending: true })),
@@ -159,7 +162,7 @@ export default function RentalsPage() {
         const rentalBatches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
         const memberBatches = Array.from({ length: Math.ceil(memberIds.length / 300) }, (_, index) => memberIds.slice(index * 300, (index + 1) * 300));
         const [itemParts, responsibleParts, profileParts] = await Promise.all([
-          Promise.all(rentalBatches.map((ids) => fetchAllRows<RentalItemRecord>(client.from('rental_items').select('id,rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId).in('rental_id', ids).order('rental_id').order('id')))),
+          Promise.all(rentalBatches.map((ids) => fetchAllRows<RentalItemBaseRow>(client.from('rental_items').select('id,rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId).in('rental_id', ids).order('rental_id').order('id')))),
           Promise.all(rentalBatches.map((ids) => fetchAllRows<{ rental_id: string; user_id: string | null; employee_name_snapshot: string | null }>(client.from('rental_responsibles').select('rental_id,user_id,employee_name_snapshot').eq('company_id', companyId).in('rental_id', ids).order('rental_id').order('user_id')))),
           Promise.all(memberBatches.map((ids) => fetchAllRows<{ id: string; full_name: string | null }>(client.from('profiles').select('id,full_name').in('id', ids).order('id')))),
         ]);
