@@ -26,70 +26,75 @@ async function fetchAll<T>(query: any): Promise<T[]> {
  * enforcement intact; cache keys remain isolated by user + company.
  */
 async function preloadCoreData(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
-const core = await Promise.all([
-    client.from('customers')
-      .select('id,company_id,name,phone,email,address,notes,created_at,updated_at,cpf,rg,zip,neighborhood,city_state', { count: 'exact' })
-      .eq('company_id', companyId).order('name', { ascending: true }).limit(1000),
-    client.from('products')
-      .select('id,company_id,name,description,item_type,inventory_mode,total_quantity,daily_price,event_price,active,notes,image_path,created_at,updated_at', { count: 'exact' })
-      .eq('company_id', companyId).order('name', { ascending: true }).limit(1000),
+  const [customers, products] = await Promise.all([
+    fetchAll<any>(client.from('customers')
+      .select('id,company_id,name,phone,email,address,notes,created_at,updated_at,cpf,rg,zip,neighborhood,city_state')
+      .eq('company_id', companyId).order('name', { ascending: true }).order('id', { ascending: true })),
+    fetchAll<any>(client.from('products')
+      .select('id,company_id,name,description,item_type,inventory_mode,total_quantity,daily_price,event_price,active,notes,image_path,created_at,updated_at')
+      .eq('company_id', companyId).order('name', { ascending: true }).order('id', { ascending: true })),
   ]);
-  if (!core[0].error) {
-    setModuleData('customers', 'records', scope, core[0].data ?? []);
-    setModuleData('customers', 'totalCount', scope, core[0].count ?? (core[0].data ?? []).length);
-  }
-  if (!core[1].error) {
-    setModuleData('products', 'records', scope, core[1].data ?? []);
-    setModuleData('products', 'totalCount', scope, core[1].count ?? (core[1].data ?? []).length);
-  }
+  setModuleData('customers', 'records', scope, customers);
+  setModuleData('customers', 'totalCount', scope, customers.length);
+  setModuleData('products', 'records', scope, products);
+  setModuleData('products', 'totalCount', scope, products.length);
 }
 
 async function preloadRentals(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
-const rentalResult = await client.from('rentals')
-    .select('id,company_id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,notes,created_by,created_at,updated_at')
-    .eq('company_id', companyId).order('start_date', { ascending: false }).limit(1000);
-  const [rentalCustomers, rentalProducts, members] = await Promise.all([
-    client.from('customers').select('id,name,phone').eq('company_id', companyId).order('name').limit(1000),
-    client.from('products').select('id,name,item_type,inventory_mode,total_quantity,daily_price,event_price').eq('company_id', companyId).eq('active', true).order('name').limit(1000),
-    client.from('company_members').select('user_id,role').eq('company_id', companyId),
+  const [rentalRows, rentalCustomers, rentalProducts, members] = await Promise.all([
+    fetchAll<any>(client.from('rentals')
+      .select('id,company_id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,notes,created_by,created_at,updated_at')
+      .eq('company_id', companyId).order('start_date', { ascending: false }).order('id', { ascending: false })),
+    fetchAll<any>(client.from('customers').select('id,name,phone')
+      .eq('company_id', companyId).order('name').order('id')),
+    fetchAll<any>(client.from('products').select('id,name,item_type,inventory_mode,total_quantity,daily_price,event_price')
+      .eq('company_id', companyId).eq('active', true).order('name').order('id')),
+    fetchAll<any>(client.from('company_members').select('user_id,role')
+      .eq('company_id', companyId).order('user_id')),
   ]);
-  if (!rentalResult.error && !rentalCustomers.error && !rentalProducts.error && !members.error) {
-    const rentalRows = rentalResult.data ?? [];
-    const ids = rentalRows.map((r: any) => r.id);
-    const [items, responsibles, profiles] = ids.length ? await Promise.all([
-      client.from('rental_items').select('id,rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId).in('rental_id', ids),
-      client.from('rental_responsibles').select('rental_id,user_id,employee_name_snapshot').eq('company_id', companyId).in('rental_id', ids),
-      client.from('profiles').select('id,full_name').in('id', (members.data ?? []).map((m: any) => m.user_id)),
-    ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-    if (!items.error && !responsibles.error && !profiles.error) {
-      const customerMap = new Map((rentalCustomers.data ?? []).map((x: any) => [x.id, x]));
-      const productMap = new Map((rentalProducts.data ?? []).map((x: any) => [x.id, x]));
-      const profileMap = new Map((profiles.data ?? []).map((x: any) => [x.id, x.full_name]));
-      const itemsByRental = new Map<string, any[]>();
-      for (const item of items.data ?? []) {
-        const product = productMap.get(item.product_id);
-        const grouped = itemsByRental.get(item.rental_id) ?? [];
-        grouped.push({ ...item, product_name: product?.name ?? 'Item do catálogo', item_type: product?.item_type ?? 'toy' });
-        itemsByRental.set(item.rental_id, grouped);
-      }
-      const responsibleByRental = new Map<string, string[]>();
-      for (const responsible of responsibles.data ?? []) {
-        const grouped = responsibleByRental.get(responsible.rental_id) ?? [];
-        grouped.push(responsible.employee_name_snapshot || (responsible.user_id ? profileMap.get(responsible.user_id) : undefined) || 'Funcionário');
-        responsibleByRental.set(responsible.rental_id, grouped);
-      }
-      setModuleData('rentals', 'records', scope, rentalRows.map((r: any) => ({
-        ...r, rental_number: Number(r.rental_number),
-        customer_name: r.customer_id ? (customerMap.get(r.customer_id)?.name ?? 'Cliente não disponível') : 'Cliente não disponível',
-        items: itemsByRental.get(r.id) ?? [],
-        responsible_names: responsibleByRental.get(r.id) ?? [],
-        responsible_user_ids: (responsibles.data ?? []).filter((x: any) => x.rental_id === r.id && x.user_id).map((x: any) => x.user_id),
-      })));
-      setModuleData('rentals', 'customers', scope, rentalCustomers.data ?? []);
-      setModuleData('rentals', 'products', scope, rentalProducts.data ?? []);
-      setModuleData('rentals', 'members', scope, members.data ?? []);
-    }
+  const rentalIds = rentalRows.map((r: any) => r.id);
+  const memberIds = members.map((m: any) => m.user_id).filter(Boolean);
+  const rentalBatches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
+  const memberBatches = Array.from({ length: Math.ceil(memberIds.length / 300) }, (_, index) => memberIds.slice(index * 300, (index + 1) * 300));
+  const [itemParts, responsibleParts, profileParts] = await Promise.all([
+    Promise.all(rentalBatches.map(ids => fetchAll<any>(client.from('rental_items')
+      .select('id,rental_id,product_id,quantity,unit_price,subtotal').eq('company_id', companyId)
+      .in('rental_id', ids).order('rental_id').order('id')))),
+    Promise.all(rentalBatches.map(ids => fetchAll<any>(client.from('rental_responsibles')
+      .select('rental_id,user_id,employee_name_snapshot').eq('company_id', companyId)
+      .in('rental_id', ids).order('rental_id').order('user_id')))),
+    Promise.all(memberBatches.map(ids => fetchAll<any>(client.from('profiles')
+      .select('id,full_name').in('id', ids).order('id')))),
+  ]);
+  const itemRows = itemParts.flat();
+  const responsibleRows = responsibleParts.flat();
+  const profileRows = profileParts.flat();
+  const customerMap = new Map(rentalCustomers.map((x: any) => [x.id, x]));
+  const productMap = new Map(rentalProducts.map((x: any) => [x.id, x]));
+  const profileMap = new Map(profileRows.map((x: any) => [x.id, x.full_name]));
+  const itemsByRental = new Map<string, any[]>();
+  for (const item of itemRows) {
+    const product = productMap.get(item.product_id);
+    const grouped = itemsByRental.get(item.rental_id) ?? [];
+    grouped.push({ ...item, product_name: product?.name ?? 'Item do catálogo', item_type: product?.item_type ?? 'toy' });
+    itemsByRental.set(item.rental_id, grouped);
   }
+  const responsibleByRental = new Map<string, string[]>();
+  for (const responsible of responsibleRows) {
+    const grouped = responsibleByRental.get(responsible.rental_id) ?? [];
+    grouped.push(responsible.employee_name_snapshot || (responsible.user_id ? profileMap.get(responsible.user_id) : undefined) || 'Funcionário');
+    responsibleByRental.set(responsible.rental_id, grouped);
+  }
+  setModuleData('rentals', 'records', scope, rentalRows.map((r: any) => ({
+    ...r, rental_number: Number(r.rental_number),
+    customer_name: r.customer_id ? (customerMap.get(r.customer_id)?.name ?? 'Cliente não disponível') : 'Cliente não disponível',
+    items: itemsByRental.get(r.id) ?? [],
+    responsible_names: responsibleByRental.get(r.id) ?? [],
+    responsible_user_ids: responsibleRows.filter((x: any) => x.rental_id === r.id && x.user_id).map((x: any) => x.user_id),
+  })));
+  setModuleData('rentals', 'customers', scope, rentalCustomers);
+  setModuleData('rentals', 'products', scope, rentalProducts);
+  setModuleData('rentals', 'members', scope, members);
 }
 
 async function preloadCalendar(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
