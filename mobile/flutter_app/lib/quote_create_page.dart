@@ -56,17 +56,42 @@ class _QuoteCreatePageState extends State<QuoteCreatePage> {
     super.dispose();
   }
 
+  Future<List<Map<String, dynamic>>> _fetchAllRows(
+    Future<List<Map<String, dynamic>>> Function(int start, int end) fetchPage,
+  ) async {
+    const pageSize = 500;
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final page = await fetchPage(offset, offset + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
+  }
+
   Future<void> _loadOptions() async {
     try {
       final client = Supabase.instance.client;
       final results = await Future.wait([
-        client.from('customers').select('id,name').eq('company_id', widget.companyId).order('name'),
-        client.from('products').select('id,name,event_price,daily_price').eq('company_id', widget.companyId).eq('active', true).order('name'),
+        _fetchAllRows((start, end) => client
+            .from('customers')
+            .select('id,name')
+            .eq('company_id', widget.companyId)
+            .order('name')
+            .order('id')
+            .range(start, end)),
+        _fetchAllRows((start, end) => client
+            .from('products')
+            .select('id,name,event_price,daily_price')
+            .eq('company_id', widget.companyId)
+            .eq('active', true)
+            .order('name')
+            .order('id')
+            .range(start, end)),
       ]);
       if (!mounted) return;
       setState(() {
-        _customers = results[0].map((e) => Map<String, dynamic>.from(e)).toList();
-        _products = results[1].map((e) => Map<String, dynamic>.from(e)).toList();
+        _customers = results[0];
+        _products = results[1];
         _loading = false;
       });
     } catch (_) {
