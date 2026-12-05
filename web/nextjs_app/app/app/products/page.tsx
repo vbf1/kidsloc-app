@@ -134,15 +134,40 @@ export default function ProductsPage() {
     async function loadProducts() {
       setListError('');
       try {
-        let request = client.from('products').select(PRODUCT_COLUMNS, { count: 'exact' })
-          .eq('company_id', companyId).order('name', { ascending: true });
-        if (typeFilter !== 'all') request = request.eq('item_type', typeFilter);
-        if (statusFilter !== 'all') request = request.eq('active', statusFilter === 'active');
-        if (!searchTerm) request = request.range(page * pageSize, (page + 1) * pageSize - 1);
-        const { data, error, count } = await request;
+        let rows: ProductRecord[] = [];
+        let total: number | null = null;
+        if (searchTerm) {
+          // Search is accent-insensitive on the client, so load all filtered
+          // rows in stable pages rather than silently stopping at PostgREST's
+          // default 1,000-row response cap.
+          for (let offset = 0; ; offset += 500) {
+            let query = client.from('products').select(PRODUCT_COLUMNS)
+              .eq('company_id', companyId);
+            if (typeFilter !== 'all') query = query.eq('item_type', typeFilter);
+            if (statusFilter !== 'all') query = query.eq('active', statusFilter === 'active');
+            const { data: batch, error: pageError } = await query
+              .order('name', { ascending: true }).order('id', { ascending: true })
+              .range(offset, offset + 499);
+            if (pageError) { setListError('Não foi possível carregar o catálogo. Tente novamente.'); return; }
+            const pageRows = (batch ?? []) as ProductRecord[];
+            rows.push(...pageRows);
+            if (pageRows.length < 500) break;
+          }
+          total = rows.filter((product) => matchesProductSearch(product, searchTerm)).length;
+          rows = rows.filter((product) => matchesProductSearch(product, searchTerm))
+            .slice(page * pageSize, (page + 1) * pageSize);
+        } else {
+          let query = client.from('products').select(PRODUCT_COLUMNS, { count: 'exact' })
+            .eq('company_id', companyId).order('name', { ascending: true });
+          if (typeFilter !== 'all') query = query.eq('item_type', typeFilter);
+          if (statusFilter !== 'all') query = query.eq('active', statusFilter === 'active');
+          const { data, error, count } = await query.range(page * pageSize, (page + 1) * pageSize - 1);
+          if (error) { setListError('Não foi possível carregar o catálogo. Tente novamente.'); return; }
+          rows = (data ?? []) as ProductRecord[];
+          total = count ?? 0;
+        }
         if (!active) return;
-        if (error) { setListError('Não foi possível carregar o catálogo. Tente novamente.'); return; }
-        const records = await Promise.all(((data ?? []) as ProductRecord[]).map(async (product) => {
+        const records = await Promise.all(rows.map(async (product) => {
           if (!product.image_path) return { ...product, image_url: null };
           const { data: signedImage } = await client.storage.from('product-images').createSignedUrl(product.image_path, 3600);
           return { ...product, image_url: signedImage?.signedUrl ?? null };
@@ -150,19 +175,10 @@ export default function ProductsPage() {
         if (!active) return;
         const cached = getWorkspaceSessionCache();
         const scope = cached?.companyId === companyId ? `${cached.userId}:${cached.companyId}` : '';
-        if (searchTerm) {
-          const matches = records.filter((product) => matchesProductSearch(product, searchTerm));
-          const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
-          setModuleData('products','records',scope,visible);
-          setModuleData('products','totalCount',scope,matches.length);
-          setTotalCount(matches.length);
-          setProducts(visible);
-        } else {
-          setModuleData('products','records',scope,records);
-          setModuleData('products','totalCount',scope,count ?? 0);
-          setProducts(records);
-          setTotalCount(count ?? 0);
-        }
+        setModuleData('products','records',scope,records);
+        setModuleData('products','totalCount',scope,total ?? 0);
+        setTotalCount(total ?? 0);
+        setProducts(records);
       } catch {
         if (active) setListError('Ocorreu um erro ao carregar o catálogo. Confira sua conexão.');
       } finally { if (active) setListLoading(false); }
