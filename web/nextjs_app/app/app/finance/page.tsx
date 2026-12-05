@@ -53,7 +53,21 @@ export default function FinancePage(){
    const txRows=(tr.data??[]) as Tx[];const paymentRows=(pr.data??[]) as Payment[];setModuleData('finance','transactions',`${user.id}:${workspaceCompanyId}`,txRows);setModuleData('finance','payments',`${user.id}:${workspaceCompanyId}`,paymentRows);
    const rentalIds=[...new Set([...txRows.map(x=>x.rental_id),...paymentRows.map(x=>x.rental_id)].filter((x):x is string=>Boolean(x)))];
    let nextRentalInfo:Record<string,{rentalNumber:number;customerName:string;depositAmount:number}>={};
-   if(rentalIds.length){const {data:rentals}=await supabase.from('rentals').select('id,rental_number,customer_id,deposit_amount,deposit_percentage').eq('company_id',workspaceCompanyId).in('id',rentalIds);const customerIds=[...new Set((rentals??[]).map(x=>x.customer_id).filter((x):x is string=>Boolean(x)))];const {data:customers}=customerIds.length?await supabase.from('customers').select('id,name').eq('company_id',workspaceCompanyId).in('id',customerIds):{data:[]};const names=Object.fromEntries((customers??[]).map(x=>[x.id,x.name]));nextRentalInfo=Object.fromEntries((rentals??[]).map(x=>[x.id,{rentalNumber:x.rental_number,customerName:names[x.customer_id]??'Cliente não identificado',depositAmount:Number(x.deposit_amount??0),depositPercentage:x.deposit_percentage==null?null:Number(x.deposit_percentage)}]));}
+   if(rentalIds.length){
+    const rentals:Array<{id:string;rental_number:number;customer_id:string|null;deposit_amount:number|null;deposit_percentage:number|null}>=[];
+    for(let offset=0;offset<rentalIds.length;offset+=300){
+     const {data}=await supabase.from('rentals').select('id,rental_number,customer_id,deposit_amount,deposit_percentage').eq('company_id',workspaceCompanyId).in('id',rentalIds.slice(offset,offset+300)).order('id');
+     rentals.push(...(data??[]));
+    }
+    const customerIds=[...new Set(rentals.map(x=>x.customer_id).filter((x):x is string=>Boolean(x)))];
+    const customers:Array<{id:string;name:string}>=[];
+    for(let offset=0;offset<customerIds.length;offset+=300){
+     const {data}=await supabase.from('customers').select('id,name').eq('company_id',workspaceCompanyId).in('id',customerIds.slice(offset,offset+300)).order('id');
+     customers.push(...(data??[]));
+    }
+    const names=Object.fromEntries(customers.map(x=>[x.id,x.name]));
+    nextRentalInfo=Object.fromEntries(rentals.map(x=>[x.id,{rentalNumber:x.rental_number,customerName:names[x.customer_id??'']??'Cliente não identificado',depositAmount:Number(x.deposit_amount??0),depositPercentage:x.deposit_percentage==null?null:Number(x.deposit_percentage)}]));
+   }
    setModuleData('finance','rentalInfo',`${user.id}:${workspaceCompanyId}`,nextRentalInfo);
   }
   setLoading(false);
