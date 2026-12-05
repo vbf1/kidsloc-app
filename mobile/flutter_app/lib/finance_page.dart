@@ -124,20 +124,41 @@ class _FinancePageState extends State<FinancePage> {
       final rentalInfo = <String, Map<String, dynamic>>{};
       if (rentalIds.isNotEmpty) {
         try {
-          final rentals = await client.from('rentals').select('id,rental_number,customer_id').eq('company_id', widget.companyId).inFilter('id', rentalIds.toList());
           final customerIds = <String>{};
-          for (final item in rentals) {
-            final rental = Map<String, dynamic>.from(item);
-            final id = rental['id']?.toString();
-            if (id != null) rentalInfo[id] = rental;
-            final customerId = rental['customer_id']?.toString();
-            if (customerId != null && customerId.isNotEmpty) customerIds.add(customerId);
+          final orderedRentalIds = rentalIds.toList()..sort();
+          for (var start = 0; start < orderedRentalIds.length; start += 300) {
+            final batchIds = orderedRentalIds.skip(start).take(300).toList();
+            final rentals = await client
+                .from('rentals')
+                .select('id,rental_number,customer_id')
+                .eq('company_id', widget.companyId)
+                .inFilter('id', batchIds)
+                .order('id');
+            for (final item in rentals) {
+              final rental = Map<String, dynamic>.from(item);
+              final id = rental['id']?.toString();
+              if (id != null) rentalInfo[id] = rental;
+              final customerId = rental['customer_id']?.toString();
+              if (customerId != null && customerId.isNotEmpty) customerIds.add(customerId);
+            }
           }
-          if (customerIds.isNotEmpty) {
-            final customers = await client.from('customers').select('id,name').eq('company_id', widget.companyId).inFilter('id', customerIds.toList());
-            final names = {for (final item in customers) item['id'].toString(): item['name']?.toString() ?? ''};
+          final orderedCustomerIds = customerIds.toList()..sort();
+          for (var start = 0; start < orderedCustomerIds.length; start += 300) {
+            final batchIds = orderedCustomerIds.skip(start).take(300).toList();
+            final customers = await client
+                .from('customers')
+                .select('id,name')
+                .eq('company_id', widget.companyId)
+                .inFilter('id', batchIds)
+                .order('id');
+            final names = {
+              for (final item in customers)
+                item['id'].toString(): item['name']?.toString() ?? ''
+            };
             for (final rental in rentalInfo.values) {
-              rental['customer_name'] = names[rental['customer_id']?.toString()] ?? '';
+              if (batchIds.contains(rental['customer_id']?.toString())) {
+                rental['customer_name'] = names[rental['customer_id']?.toString()] ?? '';
+              }
             }
           }
         } catch (_) {
