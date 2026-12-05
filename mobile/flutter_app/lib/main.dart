@@ -872,16 +872,31 @@ class _HomePageState extends State<HomePage> {
     final nextWeek = _dateKey(now.add(const Duration(days: 7)));
     try {
       final client = Supabase.instance.client;
+      Future<int> countRows(
+        Future<List<Map<String, dynamic>>> Function(int start, int end) fetchPage,
+      ) async {
+        var count = 0;
+        for (var offset = 0;; offset += 500) {
+          final batch = await fetchPage(offset, offset + 499);
+          count += batch.length;
+          if (batch.length < 500) return count;
+        }
+      }
+
       final results = await Future.wait<dynamic>([
-        client.from('rentals').select('id')
-            .eq('company_id', companyId).eq('start_date', today).neq('status', 'cancelled'),
-        client.from('rentals').select('id')
-            .eq('company_id', companyId).gte('start_date', today).lte('start_date', nextWeek).neq('status', 'cancelled'),
+        countRows((start, end) => client.from('rentals').select('id')
+            .eq('company_id', companyId).eq('start_date', today)
+            .neq('status', 'cancelled').order('id').range(start, end)),
+        countRows((start, end) => client.from('rentals').select('id')
+            .eq('company_id', companyId).gte('start_date', today)
+            .lte('start_date', nextWeek).neq('status', 'cancelled')
+            .order('id').range(start, end)),
         client.from('rentals').select('id,rental_number,customer_id,start_date,status,total_amount')
             .eq('company_id', companyId).gte('start_date', today).neq('status', 'cancelled')
-            .order('start_date').limit(5),
-        client.from('rental_quotes').select('id')
-            .eq('company_id', companyId).inFilter('status', ['draft', 'sent']),
+            .order('start_date').order('id').limit(5),
+        countRows((start, end) => client.from('rental_quotes').select('id')
+            .eq('company_id', companyId).inFilter('status', ['draft', 'sent'])
+            .order('id').range(start, end)),
       ]);
       final upcomingRows = (results[2] as List<dynamic>)
           .map((row) => Map<String, dynamic>.from(row)).toList();
@@ -946,10 +961,10 @@ class _HomePageState extends State<HomePage> {
         }
       }
       setState(() {
-        _rentalsToday = (results[0] as List<dynamic>).length;
-        _rentalsNext7Days = (results[1] as List<dynamic>).length;
+        _rentalsToday = results[0] as int;
+        _rentalsNext7Days = results[1] as int;
         _upcomingRentals = upcomingRows;
-        _pendingQuotes = (results[3] as List<dynamic>).length;
+        _pendingQuotes = results[3] as int;
         _pendingReceivables = pending;
         _dashboardError = null;
         _dashboardLoading = false;
