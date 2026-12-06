@@ -135,11 +135,11 @@ export function AppShell({
   return (
     <div className="app-shell-root min-h-screen bg-[#f8f7fc] text-gray-900">
       <header className="border-b border-purple-100 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
-          <Link href="/app/" className="flex min-w-0 items-center gap-3" aria-label="KidsLoc, página inicial">
-            <Image src={logoSrc} alt="KidsLoc App" width={88} height={88} priority className="size-14 shrink-0 rounded-xl object-contain" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
+          <Link href="/app/" className="flex min-w-0 flex-1 items-center gap-3" aria-label="KidsLoc, página inicial">
+            <Image src={logoSrc} alt="KidsLoc App" width={64} height={64} priority className="size-12 shrink-0 rounded-xl object-contain sm:size-14" />
+            <span className="min-w-0 truncate text-sm font-semibold leading-tight text-gray-700 sm:text-base" aria-label="Empresa atual">{companyName}</span>
           </Link>
-          <p className="order-3 w-full truncate text-xs font-medium text-gray-500 sm:hidden" aria-label="Empresa atual">{companyName}</p>
           <button type="button" onClick={() => {
               (window as Window & { KidsLocNative?: { postMessage: (message: string) => void } })
                 .KidsLocNative?.postMessage(JSON.stringify({ type: 'logout' }));
