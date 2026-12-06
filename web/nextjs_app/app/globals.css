@@ -444,8 +444,20 @@ body { overflow-x: clip; }
   .kl-admin-stat p { margin-top: 0; }
   .kl-admin-stat strong { font-size: 25px; }
   .kl-admin-stat small { margin-top: 2px; }
-  .kl-admin-module-link { flex-wrap: wrap; }
-  .kl-admin-module-action { margin-left: 56px; }
+  .kl-admin-module-link {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+    padding: 13px 14px;
+  }
+  .kl-admin-module-link > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+  .kl-admin-module-action {
+    grid-column: 2;
+    margin-left: 0;
+    white-space: normal;
+    line-height: 1.4;
+  }
 }
 
 
