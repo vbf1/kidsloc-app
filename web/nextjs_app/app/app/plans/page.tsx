@@ -7,6 +7,13 @@ import { supabase } from '../../../lib/supabase';
 import { getWorkspaceSessionCache, setWorkspaceSessionCache, clearWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Workspace = { email: string; companyName: string; companyId: string; role: 'admin' | 'staff' };
+type SubscriptionView = {
+  plan: 'free' | 'premium';
+  status: 'pending' | 'trialing' | 'active' | 'past_due' | 'cancelled' | 'expired';
+  current_period_start: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+};
 
 const freeFeatures = [
   'Cadastro de clientes, brinquedos e serviços',
@@ -31,6 +38,9 @@ export default function PlansPage() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [subscription, setSubscription] = useState<SubscriptionView | null>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [subscriptionUnavailable, setSubscriptionUnavailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +73,29 @@ export default function PlansPage() {
     return () => { active = false; };
   }, [router]);
 
+  useEffect(() => {
+    if (!workspace || !supabase) return;
+    let active = true;
+    setSubscriptionLoading(true);
+    setSubscriptionUnavailable(false);
+    async function loadSubscription() {
+      const { data, error: subscriptionError } = await supabase.rpc('get_company_subscription_status', {
+        p_company_id: workspace.companyId,
+      });
+      if (!active) return;
+      if (subscriptionError) {
+        setSubscription(null);
+        setSubscriptionUnavailable(true);
+      } else {
+        const row = Array.isArray(data) ? data[0] : data;
+        setSubscription(row ? row as SubscriptionView : null);
+      }
+      setSubscriptionLoading(false);
+    }
+    void loadSubscription();
+    return () => { active = false; };
+  }, [workspace]);
+
   async function signOut() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -82,6 +115,21 @@ export default function PlansPage() {
           <p className="mt-3 max-w-2xl text-sm leading-6 text-purple-50 sm:text-base">O plano gratuito oferece o essencial para organizar suas locações. O Premium foi pensado para profissionalizar o atendimento, economizar tempo e dar mais visibilidade aos resultados.</p>
           <span className="mt-5 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">Comparação de benefícios — proposta em planejamento</span>
         </header>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Assinatura da empresa</p><h2 className="mt-1 text-lg font-extrabold text-slate-900">Situação atual</h2></div>
+            {subscription && <span className={subscription.plan === 'premium' && subscription.status === 'active' ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700' : 'rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700'}>{subscription.plan === 'premium' ? 'Premium' : 'Gratuito'}</span>}
+          </div>
+          {subscriptionLoading ? <p className="mt-3 text-sm text-slate-500">Consultando a assinatura...</p>
+            : subscriptionUnavailable ? <p className="mt-3 text-sm leading-6 text-amber-800">A consulta de assinatura ainda não está disponível nesta versão. Nenhum plano foi alterado e nenhuma cobrança foi realizada.</p>
+            : subscription ? <div className="mt-3 space-y-1 text-sm text-slate-600">
+              <p>{subscription.plan === 'premium' ? 'Sua empresa possui uma assinatura Premium.' : 'Sua empresa está no plano Gratuito.'}</p>
+              <p>Situação: <strong className="text-slate-800">{({ pending: 'Pendente', trialing: 'Em teste', active: 'Ativa', past_due: 'Pagamento pendente', cancelled: 'Cancelada', expired: 'Expirada' } as Record<string, string>)[subscription.status] ?? 'Em atualização'}</strong></p>
+              {subscription.current_period_end && <p>Período atual até {new Intl.DateTimeFormat('pt-BR').format(new Date(subscription.current_period_end))}{subscription.cancel_at_period_end ? ' · cancelamento programado' : ''}.</p>}
+            </div>
+            : <p className="mt-3 text-sm text-slate-500">Ainda não há uma assinatura cadastrada para esta empresa. O plano Gratuito permanece disponível.</p>}
+        </section>
 
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
