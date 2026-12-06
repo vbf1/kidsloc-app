@@ -34,6 +34,11 @@ export default function QuoteFollowupsPage() {
   const [followUpAt, setFollowUpAt] = useState(() => localInput(new Date(Date.now() + 24 * 60 * 60 * 1000)));
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const [nowIso, setNowIso] = useState('');
+
+  // Capture the clock after mount so render stays deterministic.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setNowIso(new Date().toISOString()); }, []);
 
   const load = useCallback(async (companyId: string) => {
     if (!supabase) throw new Error('Banco de dados não configurado.');
@@ -137,7 +142,7 @@ export default function QuoteFollowupsPage() {
           {pending.length ? pending.map((item) => {
             const quote = quotes.find((row) => row.id === item.quote_id);
             const customer = quote?.customer_id ? customers[quote.customer_id] : undefined;
-            const overdue = new Date(item.follow_up_at).getTime() < Date.now();
+            const overdue = Boolean(nowIso) && new Date(item.follow_up_at).getTime() < new Date(nowIso).getTime();
             const link = whatsappLink(item);
             return <article key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-purple-100 bg-white p-4 shadow-sm"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-purple-600">ORÇAMENTO #{quote?.quote_number ?? '—'}</span><span className={'rounded-full px-2 py-1 text-[10px] font-bold ' + (overdue ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-700')}>{overdue ? 'Retorno atrasado' : 'Agendado'}</span></div><h3 className="mt-1 font-semibold text-gray-900">{customer?.name ?? 'Cliente'}</h3><p className="mt-1 text-sm text-gray-600">{followupLabel(item.follow_up_at)} · {quote ? brl(quote.total_amount) : ''}</p>{item.note && <p className="mt-1 text-xs text-gray-500">{item.note}</p>}</div><div className="flex flex-wrap gap-2">{link ? <a className={secondary} href={link} target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a> : <span className="self-center text-xs text-gray-400">Sem telefone cadastrado</span>}<button type="button" className={primary} onClick={() => void complete(item)}>Concluir</button></div></article>;
           }) : <div className="rounded-2xl border border-dashed border-purple-200 bg-white p-8 text-center text-sm text-gray-500">Nenhum retorno pendente. Você pode agendar um contato para os orçamentos enviados acima.</div>}
