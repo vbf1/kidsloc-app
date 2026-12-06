@@ -25,6 +25,9 @@ create table if not exists public.company_subscriptions (
 create unique index if not exists company_subscriptions_provider_subscription_uidx
   on public.company_subscriptions(billing_provider, provider_subscription_id)
   where provider_subscription_id is not null;
+create unique index if not exists company_subscriptions_provider_customer_uidx
+  on public.company_subscriptions(billing_provider, provider_customer_id)
+  where provider_customer_id is not null;
 
 create index if not exists company_subscriptions_status_period_idx
   on public.company_subscriptions(status, current_period_end);
@@ -43,6 +46,10 @@ create table if not exists public.company_subscription_events (
   payload_sha256 text not null check (payload_sha256 ~ '^[0-9a-f]{64}
 comment on table public.company_subscriptions is
   'Company-level KidsLoc plan and subscription state. Managed only by trusted billing/admin server code.';
+
+create trigger company_subscriptions_updated_at
+before update on public.company_subscriptions
+for each row execute function public.set_updated_at();
 
 
 -- Safe read API: a signed-in member can see only their own company's plan.
