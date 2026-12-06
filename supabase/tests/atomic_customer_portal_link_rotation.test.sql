@@ -17,7 +17,7 @@ select ok(
   'token rotation runs with controlled definer privileges'
 );
 select ok(
-  (select proconfig @> array['search_path='] from pg_proc where oid='public.rotate_rental_customer_portal_token(uuid,uuid,text,timestamp with time zone,uuid)'::regprocedure),
+  (select proconfig @> array['search_path=""'] from pg_proc where oid='public.rotate_rental_customer_portal_token(uuid,uuid,text,timestamp with time zone,uuid)'::regprocedure),
   'token rotation uses an empty search path'
 );
 
