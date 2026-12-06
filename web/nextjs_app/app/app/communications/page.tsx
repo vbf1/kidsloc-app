@@ -143,11 +143,35 @@ export default function CommunicationsPage() {
     if (!supabase || !companyId || saving) return;
     setSaving(true); setError(''); setNotice('');
     const payload = { company_id: companyId, title: customTitle.trim(), category: 'general', body: customBody.trim(), is_active: true, created_by: userId, updated_at: new Date().toISOString(), builtin_key: editingBuiltinId };
-    const result = editingId
-      ? await supabase.from('customer_message_templates').update(payload).eq('id', editingId).eq('company_id', companyId)
-      : await supabase.from('customer_message_templates').insert(payload);
+    // A edição de um modelo pronto começa sem um ID próprio. Se já existir
+    // uma personalização anterior, atualiza essa linha em vez de tentar inserir
+    // outra e esbarrar no índice único (empresa + modelo pronto).
+    let targetId = editingId;
+    if (!targetId && editingBuiltinId) {
+      const { data: existing, error: lookupError } = await supabase
+        .from('customer_message_templates').select('id')
+        .eq('company_id', companyId).eq('builtin_key', editingBuiltinId)
+        .maybeSingle();
+      if (lookupError) {
+        setSaving(false);
+        setError('Não foi possível localizar a personalização deste modelo. Tente novamente.');
+        return;
+      }
+      targetId = existing?.id ?? null;
+    }
+    const result = targetId
+      ? await supabase.from('customer_message_templates').update({
+          title: payload.title, category: payload.category, body: payload.body,
+          is_active: true, updated_at: payload.updated_at,
+        }).eq('id', targetId).eq('company_id', companyId).select('id').maybeSingle()
+      : await supabase.from('customer_message_templates').insert(payload).select('id').maybeSingle();
     setSaving(false);
-    if (result.error) { setError('Não foi possível salvar o modelo. Verifique se sua função permite gerenciar modelos.'); return; }
+    if (result.error || !result.data) {
+      setError(result.error?.code === '42501'
+        ? 'Seu usuário não tem permissão para editar modelos de mensagem. Peça ao administrador da empresa para liberar essa permissão.'
+        : 'Não foi possível salvar o modelo. Confira sua conexão e tente novamente.');
+      return;
+    }
     setCustomTitle(''); setCustomBody(''); setEditingId(null); setEditingBuiltinId(null); setNotice('Modelo salvo com sucesso.'); await load();
   }
 
