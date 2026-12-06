@@ -269,7 +269,7 @@ begin
 end;
 $function$;
 
--- Regression coverage for sequential and truly simultaneous reservations lives in core_workflows.test.sql.
+-- Regression coverage for sequential peak occupancy and direct Data API writes lives in core_workflows.test.sql.
 
 
 -- Enforce stock availability for direct Data API writes as well as validated RPCs.
