@@ -12,7 +12,6 @@ create table if not exists public.company_subscriptions (
   currency text check (currency is null or currency ~ '^[A-Z]{3}$'),
   amount_minor bigint check (amount_minor is null or amount_minor >= 0),
   billing_interval text check (billing_interval is null or billing_interval in ('monthly', 'yearly')),
-  grace_period_ends_at timestamptz,
   current_period_start timestamptz,
   current_period_end timestamptz,
   grace_period_ends_at timestamptz,
