@@ -10,6 +10,7 @@ type WorkspaceRole = 'platform_owner' | 'admin' | 'staff';
 type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean };
 type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null; items?: { quantity: number; product: { name: string } | null }[] };
 type RentalQueryRow = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: NonNullable<Rental['customer']> | NonNullable<Rental['customer']>[] | null; items?: { quantity: number; product: { name: string } | { name: string }[] | null }[] };
+type Customer = { id: string; name: string; phone: string | null };
 type MessageLog = { id: string; recipient_name: string; recipient_phone: string; message_body: string; status: 'prepared' | 'sent'; created_at: string; sent_at: string | null; rental_id: string | null };
 
 const BUILT_INS: Template[] = [
@@ -27,9 +28,9 @@ function dateLabel(value: string) {
   return new Date(year, month - 1, day).toLocaleDateString('pt-BR');
 }
 function normalizePhone(value: string) { return value.replace(/\D/g, ''); }
-function fillTemplate(body: string, rental: Rental | null) {
+function fillTemplate(body: string, rental: Rental | null, customer: Customer | null = rental?.customer ?? null) {
   const values: Record<string, string> = {
-    nome_cliente: rental?.customer?.name || 'cliente',
+    nome_cliente: customer?.name || 'cliente',
     data_evento: rental ? dateLabel(rental.start_date) : '[data do evento]',
     horario: rental?.start_time?.slice(0, 5) || '[horário]',
     endereco: rental?.delivery_address || '[endereço]',
@@ -48,6 +49,8 @@ export default function CommunicationsPage() {
   const [userId, setUserId] = useState(cached?.userId ?? '');
   const [templates, setTemplates] = useState<Template[]>(BUILT_INS);
   const [rentals, setRentals] = useState<Rental[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState('');
   const [logs, setLogs] = useState<MessageLog[]>([]);
   const [selectedRental, setSelectedRental] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState(BUILT_INS[0].id);
@@ -77,15 +80,18 @@ export default function CommunicationsPage() {
       setWorkspaceSessionCache(workspace);
     }
     setCompanyId(workspace.companyId); setCompanyName(workspace.companyName); setEmail(workspace.email); setRole(workspace.role);
-    const [templateResult, rentalResult, logResult] = await Promise.all([
+    const [templateResult, rentalResult, customerResult, logResult] = await Promise.all([
       supabase.from('customer_message_templates').select('id,title,category,body,is_active').eq('company_id', workspace.companyId).eq('is_active', true).order('created_at', { ascending: false }),
       supabase.from('rentals').select('id,rental_number,start_date,start_time,status,delivery_address,customer:customers!rentals_company_customer_fkey(id,name,phone),items:rental_items(quantity,product:products(name))').eq('company_id', workspace.companyId).gte('start_date', new Date().toISOString().slice(0,10)).not('status','in','("cancelled","canceled","completed")').order('start_date').limit(100),
+      supabase.from('customers').select('id,name,phone').eq('company_id', workspace.companyId).order('name').limit(500),
       supabase.from('customer_message_logs').select('id,recipient_name,recipient_phone,message_body,status,created_at,sent_at,rental_id').eq('company_id', workspace.companyId).order('created_at', { ascending: false }).limit(100),
     ]);
     if (templateResult.error) setError('Não foi possível carregar os modelos salvos. Os modelos de exemplo continuam disponíveis.');
     else { const savedTemplates = (templateResult.data ?? []) as Omit<Template, 'builtin'>[]; setTemplates([...BUILT_INS, ...savedTemplates.map((item) => ({ ...item, builtin: false }))]); }
     if (rentalResult.error) setError('Não foi possível carregar as próximas locações.');
     else { const rentalRows = (rentalResult.data ?? []) as RentalQueryRow[]; setRentals(rentalRows.map((item) => ({ ...item, customer: Array.isArray(item.customer) ? item.customer[0] ?? null : item.customer, items: (item.items ?? []).map((line) => ({ ...line, product: Array.isArray(line.product) ? line.product[0] ?? null : line.product })) }))); }
+    if (customerResult.error) setError('Não foi possível carregar a lista de clientes.');
+    else { setCustomers((customerResult.data ?? []) as Customer[]); }
     if (logResult.error) setError('Não foi possível carregar o histórico de mensagens.');
     else setLogs((logResult.data ?? []) as MessageLog[]);
     setLoading(false);
@@ -94,10 +100,11 @@ export default function CommunicationsPage() {
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
   const chosenRental = rentals.find((item) => item.id === selectedRental) ?? rentals[0] ?? null;
+  const chosenCustomer = customers.find((item) => item.id === selectedCustomer) ?? chosenRental?.customer ?? customers[0] ?? null;
   const chosenTemplate = templates.find((item) => item.id === selectedTemplate) ?? templates[0];
-  const preview = useMemo(() => chosenTemplate ? fillTemplate(chosenTemplate.body, chosenRental) : '', [chosenTemplate, chosenRental]);
-  const waUrl = chosenRental?.customer?.phone
-    ? 'https://wa.me/' + normalizePhone(chosenRental.customer.phone).replace(/^0+/, '').replace(/^/, normalizePhone(chosenRental.customer.phone).startsWith('55') ? '' : '55') + '?text=' + encodeURIComponent(preview)
+  const preview = useMemo(() => chosenTemplate ? fillTemplate(chosenTemplate.body, chosenRental, chosenCustomer) : '', [chosenTemplate, chosenRental, chosenCustomer]);
+  const waUrl = chosenCustomer?.phone
+    ? 'https://wa.me/' + normalizePhone(chosenCustomer.phone).replace(/^0+/, '').replace(/^/, normalizePhone(chosenCustomer.phone).startsWith('55') ? '' : '55') + '?text=' + encodeURIComponent(preview)
     : '';
 
   async function signOut() {
@@ -109,11 +116,11 @@ export default function CommunicationsPage() {
   }
 
   async function savePreparedMessage() {
-    if (!supabase || !companyId || !chosenRental?.customer?.phone) return;
+    if (!supabase || !companyId || !chosenCustomer?.phone) return;
     const { error: saveError } = await supabase.from('customer_message_logs').insert({
-      company_id: companyId, customer_id: chosenRental.customer.id, rental_id: chosenRental.id,
+      company_id: companyId, customer_id: chosenCustomer.id, rental_id: chosenRental?.customer?.id === chosenCustomer.id ? chosenRental.id : null,
       template_id: chosenTemplate?.builtin ? null : chosenTemplate?.id ?? null,
-      recipient_name: chosenRental.customer.name, recipient_phone: chosenRental.customer.phone,
+      recipient_name: chosenCustomer.name, recipient_phone: chosenCustomer.phone,
       message_body: preview, status: 'prepared', created_by: userId,
     });
     if (saveError) { setError('Não foi possível registrar a mensagem. Verifique as permissões e tente novamente.'); return; }
@@ -172,11 +179,13 @@ export default function CommunicationsPage() {
         {activeTab === 'messages' && <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="space-y-4 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
             <h2 className="text-lg font-bold text-gray-900">Preparar mensagem</h2>
-            <div><label htmlFor="message-rental" className="mb-1.5 block text-sm font-semibold text-gray-700">Locação / cliente</label><select id="message-rental" value={chosenRental?.id ?? ''} onChange={(e) => setSelectedRental(e.target.value)} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{rentals.map((r) => <option key={r.id} value={r.id}>#{r.rental_number} · {r.customer?.name ?? 'Cliente'} · {dateLabel(r.start_date)}</option>)}</select></div>
+            <div><label htmlFor="message-customer" className="mb-1.5 block text-sm font-semibold text-gray-700">Cliente / telefone</label><select id="message-customer" value={chosenCustomer?.id ?? ''} onChange={(e) => { setSelectedCustomer(e.target.value); setSelectedRental(''); }} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{customers.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone || 'Sem telefone'}</option>)}</select></div>
+            <div><label htmlFor="message-rental" className="mb-1.5 block text-sm font-semibold text-gray-700">Locação / cliente</label><select id="message-rental" value={chosenRental?.id ?? ''} onChange={(e) => { setSelectedRental(e.target.value); const rental = rentals.find((item) => item.id === e.target.value); if (rental?.customer) setSelectedCustomer(rental.customer.id); }} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{rentals.map((r) => <option key={r.id} value={r.id}>#{r.rental_number} · {r.customer?.name ?? 'Cliente'} · {dateLabel(r.start_date)}</option>)}</select></div>
             <div><label htmlFor="message-template" className="mb-1.5 block text-sm font-semibold text-gray-700">Modelo de mensagem</label><select id="message-template" value={chosenTemplate?.id ?? ''} onChange={(e) => setSelectedTemplate(e.target.value)} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{templates.map((t) => <option key={t.id} value={t.id}>{t.title}{t.builtin ? ' · exemplo' : ''}</option>)}</select></div>
             <div className="rounded-xl bg-purple-50 p-3"><p className="text-xs font-bold uppercase tracking-wide text-purple-700">Prévia preenchida</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-800">{preview}</p></div>
             {!chosenRental && <p className="text-sm text-amber-700">Nenhuma locação futura encontrada.</p>}
-            {chosenRental && !chosenRental.customer?.phone && <p className="text-sm text-amber-700">Este cliente não possui telefone cadastrado.</p>}
+            {chosenCustomer && !chosenCustomer.phone && <p className="text-sm text-amber-700">Este cliente não possui telefone cadastrado.</p>}
+            {!chosenCustomer && <p className="text-sm text-amber-700">Cadastre um cliente para preparar uma mensagem.</p>}
             <div className="flex flex-col gap-2 sm:flex-row">
               {waUrl && <a href={waUrl} target="_blank" rel="noopener noreferrer" onClick={() => { void savePreparedMessage(); }} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#16a765] px-4 py-3 text-sm font-semibold text-white hover:bg-[#128653]">Abrir WhatsApp com mensagem</a>}
               <button type="button" onClick={() => navigator.clipboard?.writeText(preview)} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Copiar texto</button>
@@ -185,7 +194,7 @@ export default function CommunicationsPage() {
           <div className="space-y-4 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
             <h2 className="text-lg font-bold text-gray-900">Próximas locações</h2>
             <p className="text-sm text-gray-500">Use esta lista para lembrar quais clientes precisam receber orientações. O KidsLoc não dispara mensagens nem cria envios automáticos.</p>
-            {rentals.length === 0 ? <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Nenhuma locação futura encontrada.</p> : rentals.slice(0,8).map((r) => <button type="button" key={r.id} onClick={() => setSelectedRental(r.id)} className={'flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left ' + (chosenRental?.id === r.id ? 'border-purple-300 bg-purple-50' : 'border-gray-100 hover:bg-gray-50')}><span className="min-w-0"><span className="block truncate text-sm font-semibold text-gray-900">{r.customer?.name ?? 'Cliente'} · #{r.rental_number}</span><span className="mt-1 block text-xs text-gray-500">{dateLabel(r.start_date)}{r.start_time ? ' às ' + r.start_time.slice(0,5) : ''}</span></span><span className="text-xs font-semibold text-[#8054d8]">Selecionar</span></button>)}
+            {rentals.length === 0 ? <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-500">Nenhuma locação futura encontrada.</p> : rentals.slice(0,8).map((r) => <button type="button" key={r.id} onClick={() => { setSelectedRental(r.id); if (r.customer) setSelectedCustomer(r.customer.id); }} className={'flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left ' + (chosenRental?.id === r.id ? 'border-purple-300 bg-purple-50' : 'border-gray-100 hover:bg-gray-50')}><span className="min-w-0"><span className="block truncate text-sm font-semibold text-gray-900">{r.customer?.name ?? 'Cliente'} · #{r.rental_number}</span><span className="mt-1 block text-xs text-gray-500">{dateLabel(r.start_date)}{r.start_time ? ' às ' + r.start_time.slice(0,5) : ''}</span></span><span className="text-xs font-semibold text-[#8054d8]">Selecionar</span></button>)}
           </div>
         </div>}
 
