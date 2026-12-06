@@ -31,7 +31,7 @@ Inclui tudo do Gratuito e acrescenta:
 - Estados previstos: pending, trialing, active, past_due, cancelled e expired.
 - Somente confirmação confiável do provedor de pagamento (webhook assinado) ou ação administrativa auditada pode ativar ou alterar a assinatura.
 - Cancelamento deve respeitar o fim do período pago; inadimplência deve seguir período de tolerância definido antes do lançamento.
-- Ao encerrar Premium, dados já cadastrados não serão apagados. Apenas funções Premium deixam de aceitar novas operações; o portal já emitido deve seguir uma política explícita de validade/revogação.
+- Ao encerrar Premium, dados já cadastrados não serão apagados. Novos links deixam de ser emitidos; links já enviados continuam válidos até o próprio vencimento, a menos que o administrador os desative ou gere outro link.
 
 ## Decisões pendentes antes da cobrança real
 
