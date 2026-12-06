@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(18);
 
 select ok(
   exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscriptions'),
@@ -56,6 +56,19 @@ select ok(
       and column_name='cancel_at_period_end' and is_nullable='NO'
   ),
   'cancellation-at-period-end state is explicit'
+);
+select ok(
+  exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='company_subscriptions'
+      and column_name='grace_period_ends_at'
+  )
+  and exists (
+    select 1 from pg_constraint
+    where conrelid='public.company_subscriptions'::regclass
+      and conname='company_subscriptions_premium_requires_provider'
+  ),
+  'Premium access has a bounded grace period and requires trusted billing provenance'
 );
 select ok(
   to_regprocedure('public.get_company_subscription_status(uuid)') is not null,
