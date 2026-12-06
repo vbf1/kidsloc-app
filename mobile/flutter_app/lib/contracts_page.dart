@@ -429,11 +429,14 @@ class _ContractsPageState extends State<ContractsPage> {
         rental.addAll({'start_date':date.text.trim(),'end_date':date.text.trim(),'start_time':start.text.trim().isEmpty?null:start.text.trim(),'end_time':end.text.trim().isEmpty?null:end.text.trim(),'delivery_address':_formatContractAddress({'street':street.text,'number':number.text,'complement':complement.text,'neighborhood':neighborhood.text,'city':city.text,'state':state.text.toUpperCase(),'zip':zip.text,'reference':reference.text}).isEmpty?null:_formatContractAddress({'street':street.text,'number':number.text,'complement':complement.text,'neighborhood':neighborhood.text,'city':city.text,'state':state.text.toUpperCase(),'zip':zip.text,'reference':reference.text}),'delivery_fee':fee,'discount':discountValue,'total_amount':total<0?0:total});
         snapshot.addAll({'company':{'name':_companyName,..._companySettings},'customer':customer,'rental':rental,'items':editedItems,'terms':terms.text.trim()});
         final invalidate = ['sent','viewed','expired'].contains(_contractStatus(contract));
-        await Supabase.instance.client.rpc('update_rental_contract_snapshot', params: {
+        final updated = await Supabase.instance.client.rpc('update_rental_contract_snapshot', params: {
           'p_contract_id': contract['id'],
           'p_snapshot': snapshot,
           'p_invalidate_link': invalidate,
         });
+        if (updated != true) {
+          throw PostgrestException(message: 'Este contrato não foi alterado. Ele pode ter sido assinado ou atualizado em outra sessão. Atualize a lista e tente novamente.');
+        }
         setState(() => _notice='Contrato atualizado. Gere um novo link se o anterior já havia sido enviado.');
         await _load();
       } on PostgrestException catch (e) {setState(() => _error=e.message);}
