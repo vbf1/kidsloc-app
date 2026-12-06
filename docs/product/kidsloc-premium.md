@@ -1,6 +1,6 @@
 # KidsLoc Premium — especificação de produto
 
-Status: estrutura técnica em implementação; cobrança automática desativada.
+Status: recursos principais implementados; validação automatizada concluída. Teste ponta a ponta com uma empresa Premium ativa ainda pendente. Cobrança automática desativada.
 
 ## Plano Gratuito
 - Cadastro de clientes, brinquedos e serviços.
@@ -18,7 +18,14 @@ Inclui tudo do Gratuito e acrescenta:
 - Acompanhamento da reserva, datas, horários, endereço, valores, sinal, pagamentos, saldo e contrato.
 - Relatórios gerenciais avançados.
 - Personalização de documentos e do portal com a identidade visual da empresa (logo, cores e mensagem de boas-vindas).
-- Ferramentas avançadas de gestão de equipe.
+- Gestão avançada da equipe com permissões individuais por módulo e ação, sujeitas às regras de acesso existentes; visualização financeira delegável, enquanto alterações financeiras permanecem restritas a administradores.
+
+### Permissões avançadas da equipe
+- Disponível apenas para administradores de empresas com Premium ativo.
+- Permissões por funcionário nos módulos de clientes, estoque/brinquedos, locações/agenda, orçamentos/documentos, financeiro e manutenção.
+- Ações configuráveis: visualizar, cadastrar, editar e excluir, respeitando as políticas de acesso existentes.
+- As permissões funcionam como bloqueios adicionais; não elevam um funcionário a administrador nem concedem acesso a operações administrativas exclusivas.
+- Alterações registradas em auditoria no banco de dados.
 
 ## Operação inicial: Pix com ativação manual
 - O cliente paga por Pix diretamente ao responsável pela plataforma; não existe checkout ou cobrança automática nesta fase.
