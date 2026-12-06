@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(11);
 
 select ok(
   exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscriptions'),
@@ -43,6 +43,20 @@ select ok(
       and column_name='cancel_at_period_end' and is_nullable='NO'
   ),
   'cancellation-at-period-end state is explicit'
+);
+select ok(
+  to_regprocedure('public.get_company_subscription_status(uuid)') is not null,
+  'scoped subscription status RPC exists'
+);
+select ok(
+  not has_function_privilege('anon','public.get_company_subscription_status(uuid)','EXECUTE')
+  and has_function_privilege('authenticated','public.get_company_subscription_status(uuid)','EXECUTE'),
+  'only authenticated users can call the subscription status RPC'
+);
+select ok(
+  (select prosecdef from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure)
+  and (select proconfig @> array['search_path='] from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure),
+  'subscription status RPC is security definer with an empty search path'
 );
 
 select * from finish();
