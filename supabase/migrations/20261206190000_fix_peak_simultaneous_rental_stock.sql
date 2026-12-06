@@ -314,13 +314,15 @@ begin
   end if;
 
   if tg_op = 'UPDATE' then
-    v_excluded_rental := new.rental_id;
-    select coalesce(sum(ri.quantity), 0)::integer into v_same_rental
-    from public.rental_items ri
-    where ri.rental_id = new.rental_id
-      and ri.company_id = new.company_id
-      and ri.product_id = new.product_id
-      and ri.id <> old.id;
+    v_excluded_rental := old.rental_id;
+    if old.rental_id = new.rental_id then
+      select coalesce(sum(ri.quantity), 0)::integer into v_same_rental
+      from public.rental_items ri
+      where ri.rental_id = new.rental_id
+        and ri.company_id = new.company_id
+        and ri.product_id = new.product_id
+        and ri.id <> old.id;
+    end if;
   end if;
 
   v_used := public.max_reserved_quantity(
