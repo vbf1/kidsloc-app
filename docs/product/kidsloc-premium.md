@@ -17,7 +17,7 @@ Inclui tudo do Gratuito e acrescenta:
 - Galeria dos brinquedos/serviços incluídos em cada reserva.
 - Acompanhamento da reserva, datas, horários, endereço, valores, sinal, pagamentos, saldo e contrato.
 - Relatórios gerenciais avançados.
-- Personalização de documentos e do portal com a identidade visual da empresa.
+- Personalização de documentos e do portal com a identidade visual da empresa (logo, cores e mensagem de boas-vindas).
 - Ferramentas avançadas de gestão de equipe.
 
 ## Operação inicial: Pix com ativação manual
