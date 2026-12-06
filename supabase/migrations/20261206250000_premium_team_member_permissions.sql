@@ -47,7 +47,7 @@ begin
   from public.company_member_permissions cmp
   where cmp.company_id = p_company_id and cmp.user_id = auth.uid();
   -- Preserve current staff access until an administrator configures this member.
-  if not found then return true; end if;
+  if not found then return p_module <> 'finance'; end if;
   if p_module not in ('customers','inventory','rentals','quotes','finance','maintenance')
      or p_action not in ('view','create','update','delete') then return false; end if;
   return coalesce((v_permissions -> p_module ->> p_action)::boolean, false);
