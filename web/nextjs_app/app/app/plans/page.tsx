@@ -14,6 +14,7 @@ type SubscriptionView = {
   current_period_end: string | null;
   grace_period_ends_at: string | null;
   cancel_at_period_end: boolean;
+  premium_access: boolean;
 };
 
 const freeFeatures = [
@@ -103,10 +104,7 @@ export default function PlansPage() {
     router.push('/login/');
   }
 
-  const premiumAccess = Boolean(subscription && subscription.plan === 'premium' && (
-    (['active', 'trialing'].includes(subscription.status) && Boolean(subscription.current_period_end) && new Date(subscription.current_period_end).getTime() > Date.now()) ||
-    (subscription.status === 'past_due' && Boolean(subscription.grace_period_ends_at) && new Date(subscription.grace_period_ends_at).getTime() > Date.now())
-  ));
+  const premiumAccess = Boolean(subscription?.premium_access);
 
   if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando planos...</main>;
   if (error || !workspace) return <main className="mx-auto max-w-xl p-6"><p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error || 'Não foi possível carregar sua empresa.'}</p></main>;
