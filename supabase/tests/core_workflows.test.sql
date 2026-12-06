@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(45);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -281,6 +281,80 @@ select throws_ok(
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'truly overlapping rental is rejected when peak concurrent stock is exceeded'
+);
+
+-- Atomic rental + deposit writes: a deposit validation failure must roll back
+-- the rental creation or edit performed earlier in the same RPC transaction.
+select throws_ok(
+  $$ select public.create_rental_with_items_and_deposit(
+       'd2000000-0000-4000-8000-000000000001',
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 60, current_date + 60, 'pending', 'customer_pickup', 100,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1, 'unit_price', 100
+       )),
+       null, array[]::uuid[], time '09:00', time '10:00', 101
+     ) $$,
+  'P0001',
+  'O sinal não pode ser maior que o valor total da locação.',
+  'invalid deposit rejects the entire rental creation'
+);
+select is(
+  (select count(*)::integer from public.rentals
+   where company_id = 'd2000000-0000-4000-8000-000000000001'
+     and customer_id = 'd3000000-0000-4000-8000-000000000001'
+     and start_date = current_date + 60),
+  0,
+  'failed atomic creation leaves no partial rental'
+);
+select set_config(
+  'test.atomic_rental_id',
+  public.create_rental_with_items_and_deposit(
+    'd2000000-0000-4000-8000-000000000001',
+    'd3000000-0000-4000-8000-000000000001',
+    current_date + 60, current_date + 60, 'pending', 'customer_pickup', 100,
+    jsonb_build_array(jsonb_build_object(
+      'product_id', 'd4000000-0000-4000-8000-000000000001',
+      'quantity', 1, 'unit_price', 100
+    )),
+    null, array[]::uuid[], time '09:00', time '10:00', 25
+  )::text,
+  true
+);
+select is(
+  (select deposit_amount from public.rentals
+   where id = current_setting('test.atomic_rental_id')::uuid),
+  25::numeric,
+  'atomic creation persists rental and deposit together'
+);
+select throws_ok(
+  $$ select public.update_rental_with_items_and_deposit(
+       'd2000000-0000-4000-8000-000000000001',
+       current_setting('test.atomic_rental_id')::uuid,
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 60, current_date + 60, 'pending', 'customer_pickup', 120,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1, 'unit_price', 120
+       )),
+       null, array[]::uuid[], time '09:00', time '10:00', 121
+     ) $$,
+  'P0001',
+  'O sinal não pode ser maior que o valor total da locação.',
+  'invalid deposit rejects the entire rental update'
+);
+select is(
+  (select total_amount from public.rentals
+   where id = current_setting('test.atomic_rental_id')::uuid),
+  100::numeric,
+  'failed atomic update rolls back the changed rental total'
+);
+select is(
+  (select deposit_amount from public.rentals
+   where id = current_setting('test.atomic_rental_id')::uuid),
+  25::numeric,
+  'failed atomic update preserves the previous deposit'
 );
 
 select set_config(
