@@ -100,7 +100,7 @@ export default function PlansPage() {
     }
     void loadSubscription();
     return () => { active = false; };
-  }, [workspace]);
+  }, [workspace, router]);
 
   async function signOut() {
     if (!supabase) return;
@@ -112,6 +112,14 @@ export default function PlansPage() {
 
   if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando Plano Premium...</main>;
   if (error || !workspace) return <main className="mx-auto max-w-xl p-6"><p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error || 'Não foi possível carregar sua empresa.'}</p></main>;
+  if (subscriptionUnavailable) return (
+    <AppShell companyName={workspace.companyName} email={workspace.email} role="admin" companyId={workspace.companyId}
+      basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
+      <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900" role="alert">
+        Não foi possível confirmar o status da assinatura agora. Por segurança, os detalhes de contratação estão temporariamente indisponíveis. Atualize a página para tentar novamente.
+      </div>
+    </AppShell>
+  );
 
   return (
     <AppShell companyName={workspace.companyName} email={workspace.email} role="admin" companyId={workspace.companyId}
