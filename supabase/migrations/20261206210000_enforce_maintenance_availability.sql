@@ -83,7 +83,8 @@ begin
       into v_company_id, v_start_date, v_end_date, v_status
       from public.rentals r
      where r.id = new.rental_id
-       and r.company_id = new.company_id;
+       and r.company_id = new.company_id
+     for share;
 
     if not found or v_status not in ('pending', 'confirmed', 'ongoing') then
       return new;
