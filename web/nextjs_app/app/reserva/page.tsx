@@ -110,12 +110,13 @@ export default function CustomerRentalPortalPage() {
 
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-base font-extrabold text-slate-900">Pagamentos registrados</h2>
-          {(data.payments ?? []).length > 0 ? <div className="mt-4 divide-y divide-slate-100">
-            {(data.payments ?? []).map((payment, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
-              <div><p className="text-sm font-semibold text-slate-800">{payment.payment_method || 'Forma de pagamento não informada'}</p><p className="mt-1 text-xs text-slate-500">{payment.paid_at ? date(payment.paid_at) : 'Data não informada'}</p></div>
-              <strong className="text-sm text-emerald-700">{brl(payment.amount)}</strong>
-            </div>)}
-          </div> : <p className="mt-3 text-sm text-slate-500">Ainda não há pagamentos detalhados registrados para esta locação.</p>}
+          {!data.payments ? <p className="mt-3 text-sm text-slate-500">O histórico detalhado de pagamentos ficará disponível após a atualização do portal.</p>
+            : data.payments.length > 0 ? <div className="mt-4 divide-y divide-slate-100">
+              {data.payments.map((payment, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                <div><p className="text-sm font-semibold text-slate-800">{payment.payment_method || 'Forma de pagamento não informada'}</p><p className="mt-1 text-xs text-slate-500">{payment.paid_at ? date(payment.paid_at) : 'Data não informada'}</p></div>
+                <strong className="text-sm text-emerald-700">{brl(payment.amount)}</strong>
+              </div>)}
+            </div> : <p className="mt-3 text-sm text-slate-500">Ainda não há pagamentos detalhados registrados para esta locação.</p>}
         </section>
 
         {data.contract && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h2 className="font-extrabold text-slate-900">Contrato da locação</h2><p className="mt-1 text-sm text-slate-500">Contrato nº {data.contract.number} · {data.contract.status === 'signed' ? 'Assinado' : data.contract.status === 'sent' || data.contract.status === 'viewed' ? 'Aguardando assinatura' : data.contract.status === 'cancelled' ? 'Cancelado' : data.contract.status === 'expired' ? 'Expirado' : 'Documento disponível'}</p></div>{data.contract.pdf_url ? <a href={data.contract.pdf_url} target="_blank" rel="noreferrer" className="inline-flex justify-center rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-bold text-white">Visualizar contrato</a> : <span className="text-xs text-slate-400">Documento ainda não disponível.</span>}</section>}
