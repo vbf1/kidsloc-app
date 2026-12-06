@@ -39,7 +39,7 @@ export default function PlansPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [subscription, setSubscription] = useState<SubscriptionView | null>(null);
-  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
   const [subscriptionUnavailable, setSubscriptionUnavailable] = useState(false);
 
   useEffect(() => {
@@ -76,8 +76,6 @@ export default function PlansPage() {
   useEffect(() => {
     if (!workspace || !supabase) return;
     let active = true;
-    setSubscriptionLoading(true);
-    setSubscriptionUnavailable(false);
     async function loadSubscription() {
       const { data, error: subscriptionError } = await supabase.rpc('get_company_subscription_status', {
         p_company_id: workspace.companyId,
