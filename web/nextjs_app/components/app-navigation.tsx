@@ -48,11 +48,13 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const pathname = usePathname() ?? '';
   const [leadFestaEnabled, setLeadFestaEnabled] = useState(false);
   const [premiumActive, setPremiumActive] = useState(false);
+  const [premiumStatusLoaded, setPremiumStatusLoaded] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     if (!companyId || role !== 'admin' || !supabase) {
       setPremiumActive(false);
+      setPremiumStatusLoaded(false);
       return;
     }
     let active = true;
@@ -61,6 +63,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       if (!active) return;
       const row = Array.isArray(data) ? data[0] : data;
       setPremiumActive(!error && row?.premium_access === true);
+      setPremiumStatusLoaded(true);
     };
     void refreshPremiumStatus();
     const refreshOnFocus = () => { if (document.visibilityState === 'visible') void refreshPremiumStatus(); };
@@ -128,7 +131,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     ] : []),
     ...(role === 'admin' ? [
       { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
-      ...(!premiumActive ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
+      ...(!premiumActive && premiumStatusLoaded ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
     ] : []),
     ...(role !== 'platform_owner' ? [{ label: 'Configurações', shortLabel: 'Config.', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const }] : []),
   ];
