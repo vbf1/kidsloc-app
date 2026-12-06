@@ -67,6 +67,23 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Somente o proprietário ou administrador pode gerar o link do portal." }, 403);
       }
 
+      // Roll out Premium enforcement only after the subscription migration and
+      // billing workflow are live. When enabled, missing/invalid state fails closed.
+      if (Deno.env.get("KIDSLOC_PREMIUM_ENFORCEMENT") === "true") {
+        const { data: subscription, error: subscriptionError } = await admin
+          .from("company_subscriptions")
+          .select("plan,status,current_period_end")
+          .eq("company_id", rental.company_id)
+          .maybeSingle();
+        const periodValid = !subscription?.current_period_end ||
+          new Date(subscription.current_period_end).getTime() > Date.now();
+        const entitled = subscription?.plan === "premium" &&
+          ["active", "trialing"].includes(subscription.status) && periodValid;
+        if (subscriptionError || !entitled) {
+          return json({ error: "O Portal do Cliente é um recurso do KidsLoc Premium. Consulte os planos com o administrador da empresa." }, 402);
+        }
+      }
+
       const token = randomToken();
       const tokenHash = await sha256(token);
       const expiresAt = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString();
