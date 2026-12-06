@@ -45,6 +45,32 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const action = safeString(body.action, 20);
 
+    if (action === "revoke") {
+      const authorization = req.headers.get("authorization") ?? "";
+      const accessToken = authorization.replace(/^Bearer\\s+/i, "");
+      if (!accessToken || accessToken === authorization) {
+        return json({ error: "Faça login novamente para desativar o link." }, 401);
+      }
+      const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+      if (authError || !authData.user) return json({ error: "Sua sessão expirou. Entre novamente." }, 401);
+
+      const rentalId = safeString(body.rental_id, 80);
+      if (!/^[0-9a-f-]{36}$/i.test(rentalId)) return json({ error: "Locação inválida." }, 400);
+      const { data: rental, error: rentalError } = await admin.from("rentals")
+        .select("id,company_id").eq("id", rentalId).maybeSingle();
+      if (rentalError || !rental) return json({ error: "Locação não encontrada." }, 404);
+      const { data: membership, error: membershipError } = await admin.from("company_members")
+        .select("role").eq("company_id", rental.company_id).eq("user_id", authData.user.id).maybeSingle();
+      if (membershipError || !membership || membership.role !== "admin") {
+        return json({ error: "Somente o administrador da empresa pode desativar o link." }, 403);
+      }
+      const { error: revokeError } = await admin.from("rental_customer_portal_tokens")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("company_id", rental.company_id).eq("rental_id", rental.id).is("revoked_at", null);
+      if (revokeError) return json({ error: "Não foi possível desativar o link. Tente novamente." }, 500);
+      return json({ revoked: true });
+    }
+
     if (action === "create") {
       const authorization = req.headers.get("authorization") ?? "";
       const accessToken = authorization.replace(/^Bearer\s+/i, "");
