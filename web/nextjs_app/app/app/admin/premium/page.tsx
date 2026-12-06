@@ -64,7 +64,7 @@ export default function PremiumAdminPage() {
     setSaving(true); setError(''); setNotice('');
     if (confirmAction === 'activate') {
       const end = new Date(periodEnd + 'T23:59:59');
-      if (!periodEnd || Number.isNaN(end.getTime()) || end.getTime() <= Date.now()) {
+      if (!periodEnd || Number.isNaN(end.getTime())) {
         setError('Informe uma data de validade futura.'); setSaving(false); setConfirmAction(null); return;
       }
       const { error: actionError } = await supabase.rpc('admin_activate_company_premium', {
