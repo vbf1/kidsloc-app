@@ -6,7 +6,7 @@ import { supabase } from '../../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../../lib/workspace-session-cache';
 
 type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean };
-type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null };
+type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null; items?: { quantity: number; product: { name: string } | null }[] };
 type MessageLog = { id: string; recipient_name: string; recipient_phone: string; message_body: string; status: 'prepared' | 'sent'; created_at: string; sent_at: string | null; rental_id: string | null };
 
 const BUILT_INS: Template[] = [
@@ -30,7 +30,7 @@ function fillTemplate(body: string, rental: Rental | null) {
     data_evento: rental ? dateLabel(rental.start_date) : '[data do evento]',
     horario: rental?.start_time?.slice(0, 5) || '[horário]',
     endereco: rental?.delivery_address || '[endereço]',
-    itens_locados: '[itens da locação]',
+    itens_locados: rental?.items?.map((item) => (item.quantity > 1 ? item.quantity + 'x ' : '') + (item.product?.name || 'Item')).join(', ') || '[itens da locação]',
   };
   return body.replace(/{{\\s*([a-z_]+)\\s*}}/gi, (_, key: string) => values[key.toLowerCase()] ?? '');
 }
@@ -74,7 +74,7 @@ export default function CommunicationsPage() {
     setCompanyId(workspace.companyId); setCompanyName(workspace.companyName); setEmail(workspace.email); setRole(workspace.role);
     const [templateResult, rentalResult, logResult] = await Promise.all([
       supabase.from('customer_message_templates').select('id,title,category,body,is_active').eq('company_id', workspace.companyId).eq('is_active', true).order('created_at', { ascending: false }),
-      supabase.from('rentals').select('id,rental_number,start_date,start_time,status,delivery_address,customer:customers!rentals_company_customer_fkey(id,name,phone)').eq('company_id', workspace.companyId).gte('start_date', new Date().toISOString().slice(0,10)).not('status','in','("cancelled","canceled","completed")').order('start_date').limit(100),
+      supabase.from('rentals').select('id,rental_number,start_date,start_time,status,delivery_address,customer:customers!rentals_company_customer_fkey(id,name,phone),items:rental_items(quantity,product:products(name))').eq('company_id', workspace.companyId).gte('start_date', new Date().toISOString().slice(0,10)).not('status','in','("cancelled","canceled","completed")').order('start_date').limit(100),
       supabase.from('customer_message_logs').select('id,recipient_name,recipient_phone,message_body,status,created_at,sent_at,rental_id').eq('company_id', workspace.companyId).order('created_at', { ascending: false }).limit(100),
     ]);
     if (templateResult.error) setError('Não foi possível carregar os modelos salvos. Os modelos de exemplo continuam disponíveis.');
