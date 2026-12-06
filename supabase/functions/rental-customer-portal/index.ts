@@ -20,7 +20,7 @@ function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-function validStoragePath(path: unknown, prefix: string) {
+function validStoragePath(path: unknown, prefix: string): path is string {
   return typeof path === "string" && path.startsWith(prefix) &&
     !path.includes("..") && !path.includes("\\") && path.length <= 700;
 }
@@ -101,11 +101,13 @@ Deno.serve(async (req: Request) => {
           .select("plan,status,current_period_end,grace_period_ends_at")
           .eq("company_id", rental.company_id)
           .maybeSingle();
-        const periodValid = Boolean(subscription?.current_period_end) &&
-          new Date(subscription.current_period_end).getTime() > Date.now();
+        const periodEnd = subscription?.current_period_end;
+        const gracePeriodEnd = subscription?.grace_period_ends_at;
+        const periodValid = typeof periodEnd === "string" &&
+          new Date(periodEnd).getTime() > Date.now();
         const gracePeriodValid = subscription?.status === "past_due" &&
-          Boolean(subscription.grace_period_ends_at) &&
-          new Date(subscription.grace_period_ends_at).getTime() > Date.now();
+          typeof gracePeriodEnd === "string" &&
+          new Date(gracePeriodEnd).getTime() > Date.now();
         const entitled = subscription?.plan === "premium" &&
           ((["active", "trialing"].includes(subscription.status) && periodValid) || gracePeriodValid);
         if (subscriptionError || !entitled) {
