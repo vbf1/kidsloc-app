@@ -99,8 +99,9 @@ export default function CommunicationsPage() {
 
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
-  const chosenRental = rentals.find((item) => item.id === selectedRental) ?? rentals[0] ?? null;
-  const chosenCustomer = customers.find((item) => item.id === selectedCustomer) ?? chosenRental?.customer ?? customers[0] ?? null;
+  const explicitlySelectedRental = rentals.find((item) => item.id === selectedRental) ?? null;
+  const chosenCustomer = customers.find((item) => item.id === selectedCustomer) ?? explicitlySelectedRental?.customer ?? rentals[0]?.customer ?? customers[0] ?? null;
+  const chosenRental = explicitlySelectedRental ?? rentals.find((item) => item.customer?.id === chosenCustomer?.id) ?? null;
   const chosenTemplate = templates.find((item) => item.id === selectedTemplate) ?? templates[0];
   const preview = useMemo(() => chosenTemplate ? fillTemplate(chosenTemplate.body, chosenRental, chosenCustomer) : '', [chosenTemplate, chosenRental, chosenCustomer]);
   const waUrl = chosenCustomer?.phone
