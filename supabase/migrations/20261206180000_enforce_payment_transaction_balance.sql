@@ -10,6 +10,7 @@ declare
   v_transaction public.financial_transactions%rowtype;
   v_paid_total numeric(12,2) := 0;
   v_has_payment_history boolean := false;
+  v_excluded_payment_id uuid := null;
 begin
   if new.transaction_id is null then
     raise exception 'Todo recebimento deve estar vinculado a um lançamento financeiro.';
@@ -33,11 +34,13 @@ begin
     raise exception 'Um recebimento não pode ser criado já estornado.';
   end if;
 
-  if tg_op = 'UPDATE'
-     and new.reversed_at is distinct from old.reversed_at
-     and new.reversed_at is not null
-     and new.reversed_by is distinct from (select auth.uid()) then
-    raise exception 'O responsável pelo estorno deve ser o usuário autenticado.';
+  if tg_op = 'UPDATE' then
+    v_excluded_payment_id := old.id;
+    if new.reversed_at is distinct from old.reversed_at
+       and new.reversed_at is not null
+       and new.reversed_by is distinct from (select auth.uid()) then
+      raise exception 'O responsável pelo estorno deve ser o usuário autenticado.';
+    end if;
   end if;
 
   if new.reversed_at is null then
@@ -51,7 +54,7 @@ begin
     where p.transaction_id = new.transaction_id
       and p.company_id = new.company_id
       and p.reversed_at is null
-      and (tg_op <> 'UPDATE' or p.id <> old.id);
+      and p.id is distinct from v_excluded_payment_id;
 
     select exists (
       select 1 from public.payments p
