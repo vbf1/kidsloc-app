@@ -32,7 +32,7 @@ const premiumFeatures = [
   { title: 'Acompanhamento da reserva', detail: 'Data, horário, endereço, contrato, valores, sinal e saldo.', status: 'available' },
   { title: 'Relatórios avançados', detail: 'Indicadores financeiros e operacionais por período e por brinquedo, com exportação CSV.', status: 'available' },
   { title: 'Personalização da experiência', detail: 'Logo e dados da empresa nos documentos, além de cores e mensagem de boas-vindas no Portal do Cliente.', status: 'available' },
-  { title: 'Gestão avançada da equipe', detail: 'Permissões personalizadas por função e por membro, além dos perfis atuais.', status: 'development' },
+  { title: 'Gestão avançada da equipe', detail: 'Controle individual de acesso por módulo e ação, com histórico de alterações. A visualização financeira pode ser delegada; alterações financeiras continuam restritas aos administradores.', status: 'available' },
 ] as const;
 
 export default function PlansPage() {
