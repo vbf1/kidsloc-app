@@ -58,6 +58,7 @@ export default function CommunicationsPage() {
   const [activeTab, setActiveTab] = useState<'messages' | 'templates' | 'history'>('messages');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -98,6 +99,14 @@ export default function CommunicationsPage() {
   const waUrl = chosenRental?.customer?.phone
     ? 'https://wa.me/' + normalizePhone(chosenRental.customer.phone).replace(/^0+/, '').replace(/^/, normalizePhone(chosenRental.customer.phone).startsWith('55') ? '' : '55') + '?text=' + encodeURIComponent(preview)
     : '';
+
+  async function signOut() {
+    if (!supabase || signingOut) return;
+    setSigningOut(true);
+    await supabase.auth.signOut();
+    clearWorkspaceSessionCache();
+    router.replace('/login/');
+  }
 
   async function savePreparedMessage() {
     if (!supabase || !companyId || !chosenRental?.customer?.phone) return;
@@ -145,7 +154,7 @@ export default function CommunicationsPage() {
     else { setNotice('Modelo excluído.'); await load(); }
   }
 
-  if (loading) return <AppShell companyName={companyName} email={email} role={role} companyId={companyId || undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''}><div className="rounded-2xl border border-purple-100 bg-white p-8 text-center text-sm text-gray-500">Carregando comunicação com clientes...</div></AppShell>;
+  if (loading) return <AppShell companyName={companyName} email={email} role={role} companyId={companyId || undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={signingOut} onSignOut={signOut}><div className="rounded-2xl border border-purple-100 bg-white p-8 text-center text-sm text-gray-500">Carregando comunicação com clientes...</div></AppShell>;
 
   return (
     <AppShell companyName={companyName} email={email} role={role} companyId={companyId || undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''}>
