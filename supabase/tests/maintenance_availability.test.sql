@@ -1,0 +1,65 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(4);
+
+insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
+values ('d9100000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'maintenance-guard@example.test', '', now(), now());
+
+insert into public.companies (id, name, created_by)
+values ('d9200000-0000-4000-8000-000000000001', 'Empresa QA manutenção', 'd9100000-0000-4000-8000-000000000001');
+
+insert into public.company_members (company_id, user_id, role)
+values ('d9200000-0000-4000-8000-000000000001', 'd9100000-0000-4000-8000-000000000001', 'admin');
+
+insert into public.customers (id, company_id, name)
+values ('d9300000-0000-4000-8000-000000000001', 'd9200000-0000-4000-8000-000000000001', 'Cliente QA manutenção');
+
+insert into public.products (id, company_id, name, item_type, inventory_mode, total_quantity, daily_price, active)
+values ('d9400000-0000-4000-8000-000000000001', 'd9200000-0000-4000-8000-000000000001', 'Brinquedo em manutenção QA', 'toy', 'quantity', 2, 50, true);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'd9100000-0000-4000-8000-000000000001', true);
+
+select lives_ok(
+  $$ insert into public.maintenance_records(company_id, product_id, status, description, started_at)
+     values ('d9200000-0000-4000-8000-000000000001', 'd9400000-0000-4000-8000-000000000001', 'open', 'Reparo QA', current_date + 7) $$,
+  'maintenance can be opened when no active rental overlaps'
+);
+
+select throws_ok(
+  $$ select public.create_rental_with_items(
+    'd9200000-0000-4000-8000-000000000001',
+    'd9300000-0000-4000-8000-000000000001',
+    current_date + 8, current_date + 9, 'pending', 'customer_pickup',
+    50, jsonb_build_array(jsonb_build_object(
+      'product_id', 'd9400000-0000-4000-8000-000000000001', 'quantity', 1, 'unit_price', 50
+    )), null, array[]::uuid[], time '09:00', time '18:00
+  ) $$,
+  'P0001',
+  'Equipamento em manutenção no período selecionado e não pode ser reservado.',
+  'rental overlapping an open maintenance window is rejected'
+);
+
+select lives_ok(
+  $$ select public.create_rental_with_items(
+    'd9200000-0000-4000-8000-000000000001',
+    'd9300000-0000-4000-8000-000000000001',
+    current_date + 2, current_date + 3, 'pending', 'customer_pickup',
+    50, jsonb_build_array(jsonb_build_object(
+      'product_id', 'd9400000-0000-4000-8000-000000000001', 'quantity', 1, 'unit_price', 50
+    )), null, array[]::uuid[], time '09:00', time '18:00'
+  ) $$,
+  'rental outside the maintenance window remains allowed'
+);
+
+select throws_ok(
+  $$ insert into public.maintenance_records(company_id, product_id, status, description, started_at)
+     values ('d9200000-0000-4000-8000-000000000001', 'd9400000-0000-4000-8000-000000000001', 'open', 'Reparo conflitante QA', current_date + 2) $$,
+  'P0001',
+  'Não é possível iniciar a manutenção: existe locação ativa deste equipamento no período.',
+  'maintenance overlapping an existing active rental is rejected'
+);
+
+reset role;
+select * from finish();
+rollback;
