@@ -35,3 +35,34 @@ grant all on public.company_subscriptions to service_role;
 
 comment on table public.company_subscriptions is
   'Company-level KidsLoc plan and subscription state. Managed only by trusted billing/admin server code.';
+
+
+-- Safe read API: a signed-in member can see only their own company's plan.
+-- Subscription rows remain inaccessible through direct table grants.
+create or replace function public.get_company_subscription_status(p_company_id uuid)
+returns table (
+  plan text,
+  status text,
+  current_period_start timestamptz,
+  current_period_end timestamptz,
+  cancel_at_period_end boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select
+    coalesce(s.plan, 'free'),
+    coalesce(s.status, 'active'),
+    s.current_period_start,
+    s.current_period_end,
+    coalesce(s.cancel_at_period_end, false)
+  from public.company_members cm
+  left join public.company_subscriptions s on s.company_id = cm.company_id
+  where cm.company_id = p_company_id
+    and cm.user_id = (select auth.uid())
+  limit 1;
+$function$;
+revoke all on function public.get_company_subscription_status(uuid) from public, anon;
+grant execute on function public.get_company_subscription_status(uuid) to authenticated;
