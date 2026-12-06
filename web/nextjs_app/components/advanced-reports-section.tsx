@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useCompanyRealtimeRefresh } from '../lib/use-company-realtime';
 import { useResponsivePageSize } from '../lib/use-responsive-page-size';
 import { Pagination } from './pagination';
+import Link from 'next/link';
 
 type Tx = { id: string; transaction_type: 'income' | 'expense'; amount: number | string; status: string; due_date: string | null; paid_at: string | null };
 type Rental = { id: string; rental_number: number; start_date: string; end_date: string; status: string; total_amount: number | string };
@@ -25,7 +26,7 @@ async function fetchAllRows<T>(query: PagedQuery<T>): Promise<T[]> {
   }
 }
 
-export function AdvancedReportsSection({ companyId }: { companyId: string }) {
+export function AdvancedReportsSection({ companyId, premiumAccess }: { companyId: string; premiumAccess: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const [month, setMonth] = useState(() => iso(new Date()).slice(0, 7));
   const [transactions, setTransactions] = useState<Tx[]>([]);
@@ -66,9 +67,9 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
 
   // Load the selected company's reporting data on entry and after realtime refreshes.
   useEffect(() => {
-    if (expanded) void Promise.resolve().then(load);
+    if (expanded && premiumAccess) void Promise.resolve().then(load);
     return () => { loadRequest.current += 1; };
-  }, [load, refresh, expanded]);
+  }, [load, refresh, expanded, premiumAccess]);
   useCompanyRealtimeRefresh(companyId, ['financial_transactions', 'payments', 'rentals', 'rental_items', 'products'], () => { if (expanded) setRefresh(v => v + 1); });
 
   const from = month + '-01';
@@ -112,6 +113,33 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
     return { revenue, received, expense, result: revenue - expense, pending, rentals: activeRentals.length, booked, top, statuses: [...statuses.entries()] };
   }, [transactions, payments, rentals, items, products, month, from, until]);
   const maxTop = Math.max(1, ...summary.top.map(item => item.gross));
+  function exportCsv() {
+    const rows = [
+      ['Indicador', 'Valor'],
+      ['Período', month],
+      ['Receitas lançadas', summary.revenue.toFixed(2)],
+      ['Valores recebidos', summary.received.toFixed(2)],
+      ['Despesas lançadas', summary.expense.toFixed(2)],
+      ['Resultado', summary.result.toFixed(2)],
+      ['A receber', summary.pending.toFixed(2)],
+      ['Locações no período', String(summary.rentals)],
+      ['Valor contratado', summary.booked.toFixed(2)],
+      [],
+      ['Brinquedo/serviço', 'Quantidade', 'Locações', 'Bruto', 'Despesas rateadas', 'Líquido estimado'],
+      ...summary.top.map(item => [item.name, String(item.quantity), String(item.rentals), item.gross.toFixed(2), item.allocatedExpense.toFixed(2), item.net.toFixed(2)]),
+    ];
+    const csv = '\\uFEFF' + rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = 'kidsloc-relatorio-' + month + '.csv';
+    document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+  }
+
+  if (!premiumAccess) return <section className="space-y-3 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
+    <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-purple-50 text-lg text-[#6840bd]">✦</span><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-widest text-[#8054d8]">Recurso Premium</p><h2 className="mt-1 text-lg font-extrabold text-slate-900">Relatórios e desempenho</h2><p className="mt-1 text-sm leading-5 text-slate-600">Indicadores por brinquedo, análise operacional e exportação dos resultados em CSV ficam disponíveis quando o Premium da empresa estiver ativo.</p></div></div>
+    <Link href="/app/plans/" className="inline-flex min-h-10 items-center rounded-xl bg-[#8054d8] px-4 py-2 text-sm font-bold text-white">Conhecer o Premium</Link>
+  </section>;
 
   return <section className="space-y-4 rounded-2xl border border-purple-100 bg-purple-50/40 p-4 sm:p-5">
     <button type="button" aria-expanded={expanded} aria-controls="advanced-finance-report-content" onClick={() => setExpanded(value => !value)} className="flex w-full items-center justify-between gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400">
@@ -119,7 +147,7 @@ export function AdvancedReportsSection({ companyId }: { companyId: string }) {
       <span className="flex shrink-0 items-center gap-2 rounded-xl border border-purple-200 bg-white px-3 py-2 text-sm font-bold text-[#6840bd]">{expanded ? 'Recolher' : 'Ver relatório'}<span aria-hidden="true" className={expanded ? 'rotate-180 transition-transform' : 'transition-transform'}>⌄</span></span>
     </button>
     {expanded && <div id="advanced-finance-report-content" className="mt-4 space-y-4">
-      <label className="block text-sm font-semibold text-gray-600">Período<input type="month" value={month} onChange={e => { setMonth(e.target.value); setTopPage(0); }} className="mt-1 block rounded-xl border border-purple-100 bg-white px-3 py-2.5" /></label>
+      <label className="block text-sm font-semibold text-gray-600">Período<input type="month" value={month} onChange={e => { setMonth(e.target.value); setTopPage(0); }} className="mt-1 block rounded-xl border border-purple-100 bg-white px-3 py-2.5" /></label><div className="flex justify-end"><button type="button" onClick={exportCsv} disabled={loading || Boolean(error)} className="min-h-10 rounded-xl border border-purple-200 bg-white px-4 py-2 text-sm font-bold text-[#6840bd] disabled:cursor-not-allowed disabled:opacity-50">Exportar relatório CSV</button></div>
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {loading ? <p className="rounded-xl bg-white p-4 text-sm text-slate-500">Carregando indicadores do período...</p> : <>
 
