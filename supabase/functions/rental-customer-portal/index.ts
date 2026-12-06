@@ -243,6 +243,14 @@ Deno.serve(async (req: Request) => {
     const depositTarget = Math.min(total, configuredDeposit);
     const receivedTotal = Math.min(total, paidTotal);
     const settings = (company.contract_settings ?? {}) as Record<string, unknown>;
+    const safeBrandColor = (value: unknown, fallback: string) =>
+      typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+    const portalBranding = {
+      primary_color: safeBrandColor(settings.portal_primary_color, "#6840bd"),
+      accent_color: safeBrandColor(settings.portal_accent_color, "#9b79e8"),
+      welcome_message: safeString(settings.portal_welcome_message, 160) ||
+        "Aqui você pode consultar os detalhes da sua locação, conferir os brinquedos contratados e acompanhar os valores.",
+    };
     const rawLogo = safeString(company.contract_logo_url, 1000);
     let logoUrl: string | null = rawLogo.startsWith("https://") ? rawLogo : null;
     const logoPath = settings.logo_path;
@@ -271,6 +279,9 @@ Deno.serve(async (req: Request) => {
         name: safeString(company.name, 180) || "Empresa",
         phone: safeString(settings.phone, 40),
         logo_url: logoUrl,
+        primary_color: portalBranding.primary_color,
+        accent_color: portalBranding.accent_color,
+        welcome_message: portalBranding.welcome_message,
       },
       customer: { name: safeString(customerResult.data?.name, 180) || "Cliente" },
       rental: {
