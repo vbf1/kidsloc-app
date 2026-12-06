@@ -52,7 +52,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
-    if (!companyId || role !== 'admin' || !supabase) {
+    if (!companyId || (role !== 'admin' && role !== 'staff') || !supabase) {
       setPremiumActive(false);
       setPremiumStatusLoaded(false);
       return;
@@ -131,7 +131,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     ] : []),
     ...(role === 'admin' ? [
       { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
-      ...(!premiumActive && premiumStatusLoaded ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
+      ...(role === 'admin' && !premiumActive && premiumStatusLoaded ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
     ] : []),
     ...(role !== 'platform_owner' ? [{ label: 'Configurações', shortLabel: 'Config.', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const }] : []),
   ];
@@ -152,7 +152,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
             <NavIcon name={item.icon} />{item.label}
             {item.active && <span className="ml-auto size-2 rounded-full bg-[#ffd34e]" />}
           </Link>)}
-          {role === 'admin' && premiumActive && <div className="mt-2 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>Premium ativo</div>}
+          {premiumActive && <div className="mt-2 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>Premium ativo</div>}
         </div>
       </div>
 
@@ -175,7 +175,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
                 </span>
                 <span className="leading-tight">{item.label}</span>
               </Link>)}
-              {role === 'admin' && premiumActive && <div className="col-span-2 flex min-h-14 items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700">✓</span><span>Premium ativo</span></div>}
+              {premiumActive && <div className="col-span-2 flex min-h-14 items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700">✓</span><span>Premium ativo</span></div>}
             </div>
           </section>
         </>}
