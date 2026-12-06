@@ -75,6 +75,7 @@ export default function ContractsPage(){
  useCompanyRealtimeRefresh(companyId, ['rental_contracts', 'rentals', 'rental_items', 'customers', 'products'], () => { void load(); });
  const filteredContracts=contracts.filter(c=>{const name=String((c.contract_snapshot.customer as Customer|undefined)?.name??'').toLocaleLowerCase('pt-BR');const q=search.trim().toLocaleLowerCase('pt-BR');return (!q||name.includes(q)||String(c.contract_number).includes(q))&&(statusFilter==='all'||(statusFilter==='active'?['draft','sent','viewed'].includes(contractStatus(c)):contractStatus(c)===statusFilter));});
  const paginatedContracts=filteredContracts.slice(page*pageSize,(page+1)*pageSize);
+ const pendingSignedPdfContracts=contracts.filter(c=>c.status==='signed'&&!c.signed_pdf_path);
  const contractSummary=[
   {id:'all',label:'Total de contratos',count:contracts.length,description:'Todos os registros',style:'border-slate-200 bg-white text-slate-800'},
   {id:'active',label:'Em andamento',count:contracts.filter(c=>['draft','sent','viewed'].includes(contractStatus(c))).length,description:'Rascunhos e aguardando assinatura',style:'border-blue-100 bg-blue-50/60 text-blue-800'},
@@ -190,6 +191,18 @@ export default function ContractsPage(){
    </header>
    {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-700">{error}</p>}
    {notice&&<p role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm leading-5 text-green-800">{notice}</p>}
+   {role==='admin'&&pendingSignedPdfContracts.length>0&&<section aria-label="Recuperação de PDFs assinados" className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 shadow-sm sm:p-5">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+     <div><p className="text-xs font-extrabold uppercase tracking-wide text-amber-800">Ação necessária</p><h2 className="mt-1 text-base font-extrabold text-amber-950">PDFs assinados aguardando recuperação</h2><p className="mt-1 text-sm leading-5 text-amber-900">A assinatura continua registrada. Gere novamente o arquivo para disponibilizar o PDF.</p></div>
+     <span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-950">{pendingSignedPdfContracts.length} pendente(s)</span>
+    </div>
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+     {pendingSignedPdfContracts.map(c=><div key={c.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3">
+      <div><p className="text-sm font-bold text-slate-900">Contrato #{c.contract_number}</p><p className="text-xs text-slate-600">{String((c.contract_snapshot.customer as Customer|undefined)?.name??'Cliente')}</p></div>
+      <button disabled={pdfDownloading===c.id} onClick={()=>void downloadSignedPdf(c)} className="min-h-10 rounded-xl bg-amber-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-60">{pdfDownloading===c.id?'Recuperando PDF...':'Recuperar PDF assinado'}</button>
+     </div>)}
+    </div>
+   </section>}
 
    <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
     <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
