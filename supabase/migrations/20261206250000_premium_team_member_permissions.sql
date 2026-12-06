@@ -111,15 +111,15 @@ begin
     where cm.company_id=p_company_id and cm.user_id=p_user_id and cm.role='staff') then
     raise exception 'Funcionário não encontrado nesta empresa.' using errcode='P0002';
   end if;
-  if jsonb_typeof(p_permissions) <> 'object'
-    or exists (select 1 from jsonb_object_keys(p_permissions) k
-      where k not in ('customers','inventory','rentals','quotes','finance','maintenance')) then
+  if p_permissions is null or jsonb_typeof(p_permissions) <> 'object'
+    or exists (select 1 from jsonb_object_keys(p_permissions) as keys(key)
+      where key not in ('customers','inventory','rentals','quotes','finance','maintenance')) then
     raise exception 'Configuração de permissões inválida.' using errcode='22023';
   end if;
   for v_module in select jsonb_object_keys(p_permissions) loop
     if jsonb_typeof(p_permissions -> v_module) <> 'object'
-      or exists (select 1 from jsonb_object_keys(p_permissions -> v_module) k
-        where k not in ('view','create','update','delete')) then
+      or exists (select 1 from jsonb_object_keys(p_permissions -> v_module) as keys(key)
+        where key not in ('view','create','update','delete')) then
       raise exception 'Ações de permissão inválidas.' using errcode='22023';
     end if;
     for v_action in select jsonb_object_keys(p_permissions -> v_module) loop
