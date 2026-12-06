@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(39);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -226,6 +226,62 @@ select throws_ok(
   'overlapping rental cannot exceed available quantity'
 );
 
+-- Reservations sequentially inside a larger requested window must be counted
+-- by peak simultaneous occupancy, not by summing every intersecting rental.
+select lives_ok(
+  $ select public.create_rental_with_items(
+       'd2000000-0000-4000-8000-000000000001',
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 40, current_date + 40, 'pending', 'delivery', 50,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1, 'unit_price', 50
+       )),
+       'Rua QA, 100', array[]::uuid[], time '09:00', time '10:00'
+     ) $,
+  'first sequential rental reserves stock'
+);
+select lives_ok(
+  $ select public.create_rental_with_items(
+       'd2000000-0000-4000-8000-000000000001',
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 40, current_date + 40, 'pending', 'delivery', 50,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1, 'unit_price', 50
+       )),
+       'Rua QA, 100', array[]::uuid[], time '11:00', time '12:00'
+     ) $,
+  'second non-overlapping rental can use the same stock later'
+);
+select lives_ok(
+  $ select public.create_rental_with_items(
+       'd2000000-0000-4000-8000-000000000001',
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 40, current_date + 40, 'pending', 'delivery', 50,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1, 'unit_price', 50
+       )),
+       'Rua QA, 100', array[]::uuid[], time '09:00', time '12:00'
+     ) $,
+  'long rental is accepted when peak concurrent quantity remains within stock'
+);
+select throws_ok(
+  $ select public.create_rental_with_items(
+       'd2000000-0000-4000-8000-000000000001',
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 40, current_date + 40, 'pending', 'delivery', 100,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 2, 'unit_price', 50
+       )),
+       'Rua QA, 100', array[]::uuid[], time '10:00', time '11:00'
+     ) $,
+  'P0001',
+  'Estoque insuficiente para o brinquedo: Brinquedo QA.',
+  'truly overlapping rental is rejected when peak concurrent stock is exceeded'
+);
 
 select set_config(
   'test.status_rental_id',
