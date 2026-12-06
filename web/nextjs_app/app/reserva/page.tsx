@@ -14,7 +14,7 @@ type PortalData = {
     total: number; deposit_target: number; deposit_paid: number; paid: number; balance: number;
   };
   items: Array<{ name: string; description: string; quantity: number; subtotal: number; image_url: string | null }>;
-  payments: Array<{ amount: number; payment_method: string; paid_at: string | null }>;
+  payments?: Array<{ amount: number; payment_method: string; paid_at: string | null }>;
   contract: { number: number; status: string; pdf_url: string | null } | null;
   link_expires_at: string;
 };
@@ -110,8 +110,8 @@ export default function CustomerRentalPortalPage() {
 
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-base font-extrabold text-slate-900">Pagamentos registrados</h2>
-          {data.payments.length > 0 ? <div className="mt-4 divide-y divide-slate-100">
-            {data.payments.map((payment, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+          {(data.payments ?? []).length > 0 ? <div className="mt-4 divide-y divide-slate-100">
+            {(data.payments ?? []).map((payment, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
               <div><p className="text-sm font-semibold text-slate-800">{payment.payment_method || 'Forma de pagamento não informada'}</p><p className="mt-1 text-xs text-slate-500">{payment.paid_at ? date(payment.paid_at) : 'Data não informada'}</p></div>
               <strong className="text-sm text-emerald-700">{brl(payment.amount)}</strong>
             </div>)}
