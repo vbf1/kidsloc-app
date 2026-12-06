@@ -267,3 +267,5 @@ begin
 end;
 $function$
 
+
+-- Regression coverage for sequential and truly simultaneous reservations lives in core_workflows.test.sql.
