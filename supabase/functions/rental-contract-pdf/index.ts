@@ -82,14 +82,9 @@ async function buildPdf(c: ContractRow) {
   const snap = c.contract_snapshot ?? {};
   const company = snap.company ?? {};
   const storageClient = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { autoRefreshToken: false, persistSession: false } });
-  // Always read the current company branding so contracts created before the
-  // logo upload also receive the latest logo when their PDF is generated.
-  const { data: currentCompany } = await storageClient.from("companies")
-    .select("contract_settings").eq("id", c.company_id).maybeSingle();
-  const currentSettings = currentCompany?.contract_settings && typeof currentCompany.contract_settings === "object"
-    ? currentCompany.contract_settings : {};
-  const logoPath = typeof currentSettings.logo_path === "string" && currentSettings.logo_path
-    ? currentSettings.logo_path : company.logo_path;
+  // A recovered PDF must use the branding captured in the signed snapshot.
+  // Reading current company settings here could silently change an executed document.
+  const logoPath = company.logo_path;
   const customer = snap.customer ?? {};
   const rental = snap.rental ?? {};
   const paymentTotal = Math.max(0, Number(rental.total_amount ?? 0));
@@ -327,20 +322,31 @@ Deno.serve(async (req: Request) => {
     }
 
     const path = contract.company_id + "/" + contract.id + "/contrato-assinado-kidsloc.pdf";
-    // Rebuild the PDF on every request so corrected contract templates also refresh
-    // PDFs that were generated before the template update.
-    const bytes = await buildPdf(contract);
-    const { error: uploadError } = await admin.storage.from("rental-contracts").upload(path, bytes, {
-      contentType: "application/pdf", upsert: true,
+    const bucket = admin.storage.from("rental-contracts");
+    const folder = contract.company_id + "/" + contract.id;
+    const { data: existingFiles, error: listError } = await bucket.list(folder, {
+      limit: 100, search: "contrato-assinado-kidsloc.pdf",
     });
-    if (uploadError) return json({ error: "Nao foi possivel armazenar o PDF assinado." }, 500);
+    if (listError) return json({ error: "Nao foi possivel verificar o PDF assinado existente. O documento nao foi alterado." }, 500);
+
+    const existingPdf = (existingFiles ?? []).some((file) => file.name === "contrato-assinado-kidsloc.pdf");
+    if (!existingPdf) {
+      // Only reconstruct when the evidence file is genuinely absent. Never
+      // overwrite an existing signed PDF during an ordinary download request.
+      const bytes = await buildPdf(contract);
+      const { error: uploadError } = await bucket.upload(path, bytes, {
+        contentType: "application/pdf", upsert: false,
+      });
+      if (uploadError) return json({ error: "Nao foi possivel recuperar o PDF assinado." }, 500);
+    }
+
     const { error: updateError } = await admin.from("rental_contracts")
       .update({ signed_pdf_path: path, updated_at: new Date().toISOString() })
       .eq("id", contract.id).eq("status", "signed");
-    if (updateError) return json({ error: "PDF criado, mas nao foi possivel vincular ao contrato." }, 500);
-    const { data: signed, error: signedError } = await admin.storage.from("rental-contracts").createSignedUrl(path, 3600);
+    if (updateError) return json({ error: "PDF disponivel, mas nao foi possivel vincular ao contrato." }, 500);
+    const { data: signed, error: signedError } = await bucket.createSignedUrl(path, 3600);
     if (signedError || !signed?.signedUrl) return json({ error: "PDF armazenado, mas nao foi possivel criar o link de acesso." }, 500);
-    return json({ success: true, signed_url: signed.signedUrl });
+    return json({ success: true, signed_url: signed.signedUrl, recovered: !existingPdf });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Nao foi possivel gerar o PDF." }, 400);
   }
