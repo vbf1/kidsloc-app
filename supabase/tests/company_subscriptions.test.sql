@@ -1,3 +1,4 @@
+-- Premium subscription access is resolved by trusted server state, never client-supplied flags.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(19);
