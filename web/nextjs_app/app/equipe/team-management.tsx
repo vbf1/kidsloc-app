@@ -157,10 +157,7 @@ export default function TeamManagement() {
 
   useEffect(() => {
     let mounted = true;
-    if (!supabase || !companyId || !canManage) {
-      setPremiumAccess(false); setPermissionRows({});
-      return;
-    }
+    if (!supabase || !companyId || !canManage) return;
     void (async () => {
       try {
         const { data: subscriptionData, error: subscriptionError } = await supabase.rpc('get_company_subscription_status', { p_company_id: companyId });
@@ -320,7 +317,7 @@ export default function TeamManagement() {
         <section className="kl-card"><h1 className="text-xl font-bold">Nenhuma empresa vinculada</h1><p className="mt-2 text-gray-600">Esta conta ainda não possui vínculo com uma empresa do KidsLoc.</p></section>
       ) : (
         <>
-          <section className="kl-page-heading"><div><p className="kl-eyebrow">Administração</p><h1 className="kl-title">Equipe da empresa</h1><p className="kl-subtitle">Gerencie os acessos e os cargos dos colaboradores.</p></div><div className="w-full sm:w-64"><label className="kl-field-label">Empresa</label><SelectField ariaLabel="Empresa" value={companyId} onChange={setCompanyId} options={companies.map((company) => ({ value: company.id, label: company.name }))} /></div></section>
+          <section className="kl-page-heading"><div><p className="kl-eyebrow">Administração</p><h1 className="kl-title">Equipe da empresa</h1><p className="kl-subtitle">Gerencie os acessos e os cargos dos colaboradores.</p></div><div className="w-full sm:w-64"><label className="kl-field-label">Empresa</label><SelectField ariaLabel="Empresa" value={companyId} onChange={(nextCompanyId) => { setPremiumAccess(false); setPermissionRows({}); setCompanyId(nextCompanyId); }} options={companies.map((company) => ({ value: company.id, label: company.name }))} /></div></section>
           <section className="kl-card mb-4"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Seu acesso</h2><p className="mt-1 text-sm text-gray-500">Cargo: {activeCompany ? roleLabels[activeCompany.role] : '—'}</p></div><span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-800">{members.length} membro(s)</span></div></section>
           {canManage && <section className="kl-card mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Adicionar funcionário</h2><p className="mt-1 text-sm text-gray-500">Convide alguém para acessar esta empresa.</p></div><button type="button" onClick={() => setInviteOpen(true)} className="kl-button-primary">Adicionar funcionário</button></section>}
           <WorkspaceModal open={inviteOpen} title="Adicionar funcionário" description="Enviaremos um convite para o e-mail informado. Se a pessoa já tiver conta, ela será vinculada à empresa." onClose={() => { if (!busy) setInviteOpen(false); }} size="md">
