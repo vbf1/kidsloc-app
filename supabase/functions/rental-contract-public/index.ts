@@ -60,7 +60,7 @@ async function createSignedPdf(snapshot: Record<string, any>, contractNumber: nu
   const dateBr = (v: unknown) => {
     const raw = String(v ?? "");
     if (!raw) return "____/____/________";
-    const parsed = /^\\d{4}-\\d{2}-\\d{2}$/.test(raw) ? new Date(raw + "T12:00:00") : new Date(raw);
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + "T12:00:00") : new Date(raw);
     return Number.isNaN(parsed.getTime()) ? raw : parsed.toLocaleDateString("pt-BR");
   };
   const pdfPage = () => pdf.addPage([595.28, 841.89]);
@@ -78,7 +78,7 @@ async function createSignedPdf(snapshot: Record<string, any>, contractNumber: nu
     const size=opts.size??9;
     const font=opts.bold?bold:regular;
     const max=500-(opts.indent??0);
-    const words=text.split(/\\s+/);
+    const words=text.split(/\s+/);
     let current="";
     for(const word of words){
       const candidate=current?current+" "+word:word;
