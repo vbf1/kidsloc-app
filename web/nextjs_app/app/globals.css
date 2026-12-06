@@ -444,8 +444,8 @@ body { overflow-x: clip; }
   .kl-admin-stat p { margin-top: 0; }
   .kl-admin-stat strong { font-size: 25px; }
   .kl-admin-stat small { margin-top: 2px; }
-  .kl-admin-module-link { flex-wrap: wrap; }
-  .kl-admin-module-action { margin-left: 56px; }
+  .kl-admin-module-link--premium { flex-wrap: wrap; }
+  .kl-admin-module-link--premium .kl-admin-module-action { margin-left: 56px; }
 }
 
 
@@ -494,8 +494,8 @@ body { overflow-x: clip; }
   overflow-wrap: normal;
 }
 .kl-platform-admin .kl-admin-hero p:not(.kl-admin-eyebrow) { overflow-wrap: anywhere; }
-.kl-platform-admin .kl-admin-module-link { overflow-wrap: anywhere; }
-.kl-platform-admin .kl-admin-module-action { white-space: normal; text-align: left; }
+.kl-platform-admin .kl-admin-module-link--premium { overflow-wrap: anywhere; }
+.kl-platform-admin .kl-admin-module-link--premium .kl-admin-module-action { white-space: normal; text-align: left; }
 .kl-platform-admin .kl-admin-stat,
 .kl-platform-admin .kl-admin-stat > * { min-width: 0; }
 .kl-platform-admin .kl-admin-stat p,
@@ -508,8 +508,8 @@ body { overflow-x: clip; }
   .kl-admin-brand { flex: 1 1 auto; }
   .kl-admin-hero { padding: 16px; }
   .kl-admin-hero .kl-admin-eyebrow { font-size: 9px; letter-spacing: .12em; }
-  .kl-admin-module-link { gap: 10px; padding: 13px; }
-  .kl-admin-module-action { margin-left: 50px; font-size: 11px; }
+  .kl-admin-module-link--premium { gap: 10px; padding: 13px; }
+  .kl-admin-module-link--premium .kl-admin-module-action { margin-left: 50px; font-size: 11px; }
 }
 
 
