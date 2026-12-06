@@ -328,13 +328,13 @@ export default function TeamManagement() {
           </WorkspaceModal>
           <WorkspaceModal open={Boolean(permissionMember)} title="Permissões do funcionário" description={permissionMember ? 'Defina o que ' + permissionMember.name + ' pode fazer em cada módulo.' : ''} onClose={() => { if (!busy) setPermissionMember(null); }} size="lg">
             {permissionMember && <div className="space-y-4">
-              <p className="text-xs leading-5 text-gray-500">Desmarque as ações que deseja bloquear. As regras atuais de segurança continuam valendo; estas permissões não concedem acesso a funções exclusivas de administradores.</p>
+              <p className="text-xs leading-5 text-gray-500">Desmarque as ações que deseja bloquear. As regras atuais de segurança continuam valendo; estas permissões não concedem acesso a funções exclusivas de administradores. No financeiro, somente a visualização pode ser delegada; alterações continuam exclusivas dos administradores.</p>
               <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
                 {permissionModules.map((module) => <fieldset key={module.key} className="rounded-xl border border-gray-200 p-3">
                   <legend className="px-1 text-sm font-bold text-gray-800">{module.label}</legend>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {permissionActions.map((action) => <label key={action.key} className="flex items-center gap-2 text-xs font-medium text-gray-700">
-                      <input type="checkbox" checked={editingPermissions[module.key][action.key]} onChange={(event) => setEditingPermissions((current) => ({ ...current, [module.key]: { ...current[module.key], [action.key]: event.target.checked } }))} className="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500" />
+                      <input type="checkbox" checked={editingPermissions[module.key][action.key]} disabled={module.key === 'finance' && action.key !== 'view'} onChange={(event) => setEditingPermissions((current) => ({ ...current, [module.key]: { ...current[module.key], [action.key]: event.target.checked } }))} className="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500 disabled:opacity-40" />
                       {action.label}
                     </label>)}
                   </div>
