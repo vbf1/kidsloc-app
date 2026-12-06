@@ -1,0 +1,15 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(10);
+select ok(to_regclass('public.company_member_permissions') is not null, 'company member permissions table exists');
+select ok(to_regclass('public.company_member_permission_audit') is not null, 'permission audit table exists');
+select ok((select relrowsecurity from pg_class where oid='public.company_member_permissions'::regclass), 'permission table has row level security enabled');
+select ok(not has_table_privilege('anon','public.company_member_permissions','SELECT') and not has_table_privilege('authenticated','public.company_member_permissions','SELECT'), 'browser clients cannot read permission rows directly');
+select ok(to_regprocedure('public.has_company_module_permission(uuid,text,text)') is not null, 'server-side module permission helper exists');
+select ok(to_regprocedure('public.admin_list_company_member_permissions(uuid)') is not null, 'Premium permission listing RPC exists');
+select ok(to_regprocedure('public.admin_set_company_member_permissions(uuid,uuid,jsonb)') is not null, 'Premium permission update RPC exists');
+select ok((select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid='public.admin_set_company_member_permissions(uuid,uuid,jsonb)'::regprocedure), 'permission update RPC is hardened as security definer');
+select ok((select count(*) >= 4 from pg_policies where schemaname='public' and tablename='customers' and policyname like 'team_perm_customers_%' and permissive='RESTRICTIVE'), 'customer permissions are enforced by restrictive RLS policies');
+select ok((select count(*) >= 4 from pg_policies where schemaname='public' and tablename='rentals' and policyname like 'team_perm_rentals_%' and permissive='RESTRICTIVE'), 'rental permissions are enforced by restrictive RLS policies');
+select * from finish();
+rollback;
