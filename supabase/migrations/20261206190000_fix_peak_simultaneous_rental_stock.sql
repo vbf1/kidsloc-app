@@ -194,6 +194,12 @@ begin
     raise exception 'Não selecione o mesmo brinquedo mais de uma vez.';
   end if;
 
+  -- Remove the old item set before changing the rental window. The maintenance
+  -- trigger on rentals checks the currently attached items; the replacement
+  -- items are validated individually by the rental_items trigger below.
+  delete from public.rental_items
+  where rental_id = p_rental_id and company_id = p_company_id;
+
   update public.rentals set
     customer_id = p_customer_id,
     start_date = p_start_date,
@@ -205,9 +211,6 @@ begin
     delivery_address = case when p_delivery_method = 'delivery' then nullif(btrim(p_delivery_address), '') else null end,
     total_amount = p_total_amount
   where id = p_rental_id and company_id = p_company_id;
-
-  delete from public.rental_items
-  where rental_id = p_rental_id and company_id = p_company_id;
 
   for v_item in
     select e.value from jsonb_array_elements(p_items) as e(value)
