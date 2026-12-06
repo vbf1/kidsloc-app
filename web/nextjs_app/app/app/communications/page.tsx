@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
+import { WorkspaceModal } from '../../../components/workspace-modal';
 import { AppSelect } from '../../../components/ui/app-select';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
@@ -59,6 +60,7 @@ export default function CommunicationsPage() {
   const [customBody, setCustomBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingBuiltinId, setEditingBuiltinId] = useState<string | null>(null);
+  const [templateFormOpen, setTemplateFormOpen] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState<Template | null>(null);
   const [activeTab, setActiveTab] = useState<'messages' | 'templates' | 'history'>('messages');
   const [loading, setLoading] = useState(true);
@@ -172,13 +174,13 @@ export default function CommunicationsPage() {
         : 'Não foi possível salvar o modelo. Confira sua conexão e tente novamente.');
       return;
     }
-    setCustomTitle(''); setCustomBody(''); setEditingId(null); setEditingBuiltinId(null); setNotice('Modelo salvo com sucesso.'); await load();
+    setCustomTitle(''); setCustomBody(''); setEditingId(null); setEditingBuiltinId(null); setTemplateFormOpen(false); setNotice('Modelo salvo com sucesso.'); await load();
   }
 
   function editTemplate(template: Template) {
     setEditingId(template.builtin ? null : template.id);
     setEditingBuiltinId(template.builtin ? template.id : template.builtin_key ?? null);
-    setCustomTitle(template.title); setCustomBody(template.body); setActiveTab('templates');
+    setCustomTitle(template.title); setCustomBody(template.body); setActiveTab('templates'); setTemplateFormOpen(true);
   }
 
   async function removeTemplate(template: Template) {
@@ -226,22 +228,25 @@ export default function CommunicationsPage() {
           </div>
         </div>}
 
-        {activeTab === 'templates' && <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <form onSubmit={saveTemplate} className="space-y-3 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
-            <h2 className="text-lg font-bold text-gray-900">{editingId || editingBuiltinId ? 'Editar modelo' : 'Criar modelo personalizado'}</h2>
-            <p className="text-sm text-gray-500">Use campos como {'{{nome_cliente}}'}, {'{{data_evento}}'}, {'{{horario}}'} e {'{{endereco}}'}.</p>
-            <input required minLength={2} maxLength={100} value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="Nome do modelo" className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
-            <textarea required maxLength={5000} rows={7} value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Escreva sua mensagem..." className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
-            <div className="flex gap-2"><button disabled={saving} type="submit" className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar modelo'}</button>{(editingId || editingBuiltinId) && <button type="button" onClick={() => { setEditingId(null); setEditingBuiltinId(null); setCustomTitle(''); setCustomBody(''); }} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button>}</div>
-          </form>
-          <div className="space-y-3">
-            <h2 className="text-lg font-bold text-gray-900">Biblioteca de modelos</h2>
-            {templates.map((t) => <article key={t.id} className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4"><div className="min-w-0"><h3 className="text-sm font-semibold text-gray-900">{t.title}</h3><p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-gray-500">{t.body}</p><span className="mt-2 inline-block rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">{t.builtin ? 'Modelo de exemplo' : 'Personalizado'}</span></div><div className="flex shrink-0 flex-col gap-2"><button type="button" onClick={() => editTemplate(t)} className="text-xs font-semibold text-[#8054d8]">Editar</button>{!t.builtin && <button type="button" onClick={() => setDeleteCandidate(t)} className="text-xs font-semibold text-red-600">Excluir</button>}</div></article>)}
+        {activeTab === 'templates' && <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><h2 className="text-lg font-bold text-gray-900">Biblioteca de modelos</h2><p className="mt-1 text-sm text-gray-500">Edite os modelos prontos ou crie mensagens personalizadas.</p></div>
+            <button type="button" onClick={() => { setEditingId(null); setEditingBuiltinId(null); setCustomTitle(''); setCustomBody(''); setError(''); setTemplateFormOpen(true); }} className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white">+ Novo modelo</button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {templates.map((t) => <article key={t.id} className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4 shadow-sm"><div className="min-w-0"><h3 className="text-sm font-semibold text-gray-900">{t.title}</h3><p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-gray-500">{t.body}</p><span className="mt-2 inline-block rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">{t.builtin ? 'Modelo pronto' : 'Personalizado'}</span></div><div className="flex shrink-0 flex-col gap-2"><button type="button" onClick={() => editTemplate(t)} className="rounded-lg border border-purple-200 px-3 py-2 text-xs font-semibold text-[#8054d8]">Editar</button>{!t.builtin && <button type="button" onClick={() => setDeleteCandidate(t)} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600">Excluir</button>}</div></article>)}
           </div>
         </div>}
-
-
-        {deleteCandidate && <div role="dialog" aria-modal="true" aria-labelledby="delete-template-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"><h2 id="delete-template-title" className="text-lg font-bold text-gray-900">Excluir modelo?</h2><p className="mt-2 text-sm text-gray-600">O modelo “{deleteCandidate.title}” será removido da sua biblioteca. Essa ação não pode ser desfeita.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setDeleteCandidate(null)} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700">Cancelar</button><button type="button" onClick={() => void removeTemplate(deleteCandidate)} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white">Excluir modelo</button></div></div></div>}
+        <WorkspaceModal open={templateFormOpen} title={editingId || editingBuiltinId ? 'Editar modelo de mensagem' : 'Novo modelo de mensagem'} description="Personalize o título e o conteúdo da mensagem. As alterações ficam salvas para sua empresa." onClose={() => { if (saving) return; setTemplateFormOpen(false); setEditingId(null); setEditingBuiltinId(null); setCustomTitle(''); setCustomBody(''); }} size="md">
+          <form onSubmit={saveTemplate} className="space-y-4">
+            <p className="text-sm text-gray-500">Você pode usar campos automáticos como {'{{nome_cliente}}'}, {'{{data_evento}}'}, {'{{horario}}'} e {'{{endereco}}'}.</p>
+            <label className="block text-sm font-semibold text-gray-700">Nome do modelo<input required minLength={2} maxLength={100} value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="Nome do modelo" className="mt-1.5 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm font-normal" /></label>
+            <label className="block text-sm font-semibold text-gray-700">Texto da mensagem<textarea required maxLength={5000} rows={9} value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Escreva sua mensagem..." className="mt-1.5 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm font-normal" /></label>
+            {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end"><button type="button" disabled={saving} onClick={() => { setTemplateFormOpen(false); setEditingId(null); setEditingBuiltinId(null); setCustomTitle(''); setCustomBody(''); }} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700 disabled:opacity-50">Cancelar</button><button disabled={saving} type="submit" className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar modelo'}</button></div>
+          </form>
+        </WorkspaceModal>
+{deleteCandidate && <div role="dialog" aria-modal="true" aria-labelledby="delete-template-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"><h2 id="delete-template-title" className="text-lg font-bold text-gray-900">Excluir modelo?</h2><p className="mt-2 text-sm text-gray-600">O modelo “{deleteCandidate.title}” será removido da sua biblioteca. Essa ação não pode ser desfeita.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setDeleteCandidate(null)} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700">Cancelar</button><button type="button" onClick={() => void removeTemplate(deleteCandidate)} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white">Excluir modelo</button></div></div></div>}
 
         {activeTab === 'history' && <div className="space-y-3">
           <h2 className="text-lg font-bold text-gray-900">Histórico de mensagens preparadas</h2>
