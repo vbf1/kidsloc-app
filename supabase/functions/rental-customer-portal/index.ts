@@ -1,0 +1,220 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store, max-age=0" },
+});
+const safeString = (value: unknown, max = 500) =>
+  typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function validStoragePath(path: unknown, prefix: string) {
+  return typeof path === "string" && path.startsWith(prefix) &&
+    !path.includes("..") && !path.includes("\\") && path.length <= 700;
+}
+function money(value: unknown) {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return json({ error: "Serviço indisponível." }, 500);
+
+  const admin = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  try {
+    const body = await req.json();
+    const action = safeString(body.action, 20);
+
+    if (action === "create") {
+      const authorization = req.headers.get("authorization") ?? "";
+      const accessToken = authorization.replace(/^Bearer\s+/i, "");
+      if (!accessToken || accessToken === authorization) {
+        return json({ error: "Faça login novamente para gerar o link." }, 401);
+      }
+      const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+      if (authError || !authData.user) return json({ error: "Sua sessão expirou. Entre novamente." }, 401);
+
+      const rentalId = safeString(body.rental_id, 80);
+      if (!/^[0-9a-f-]{36}$/i.test(rentalId)) return json({ error: "Locação inválida." }, 400);
+
+      const { data: rental, error: rentalError } = await admin.from("rentals")
+        .select("id,company_id").eq("id", rentalId).maybeSingle();
+      if (rentalError || !rental) return json({ error: "Locação não encontrada." }, 404);
+
+      const { data: membership, error: membershipError } = await admin.from("company_members")
+        .select("role").eq("company_id", rental.company_id).eq("user_id", authData.user.id).maybeSingle();
+      if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
+        return json({ error: "Somente o proprietário ou administrador pode gerar o link do portal." }, 403);
+      }
+
+      const token = randomToken();
+      const tokenHash = await sha256(token);
+      const expiresAt = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error: revokeError } = await admin.from("rental_customer_portal_tokens")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("rental_id", rental.id).is("revoked_at", null);
+      if (revokeError) return json({ error: "Não foi possível atualizar o link anterior." }, 500);
+
+      const { error: insertError } = await admin.from("rental_customer_portal_tokens").insert({
+        company_id: rental.company_id,
+        rental_id: rental.id,
+        token_hash: tokenHash,
+        expires_at: expiresAt,
+        created_by: authData.user.id,
+      });
+      if (insertError) return json({ error: "Não foi possível gerar o link do portal." }, 500);
+
+      return json({ token, expires_at: expiresAt });
+    }
+
+    if (action !== "view") return json({ error: "Ação inválida." }, 400);
+    const token = safeString(body.token, 200);
+    if (token.length !== 64 || !/^[0-9a-f]{64}$/i.test(token)) {
+      return json({ error: "Este link é inválido ou está incompleto." }, 400);
+    }
+    const tokenHash = await sha256(token);
+    const { data: access, error: accessError } = await admin.from("rental_customer_portal_tokens")
+      .select("company_id,rental_id,expires_at")
+      .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (accessError || !access) return json({ error: "Este link expirou ou foi desativado. Solicite um novo link à empresa." }, 404);
+
+    const { data: rental, error: rentalError } = await admin.from("rentals")
+      .select("id,company_id,rental_number,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,deposit_percentage")
+      .eq("id", access.rental_id).eq("company_id", access.company_id).maybeSingle();
+    if (rentalError || !rental) return json({ error: "Esta locação não está mais disponível." }, 404);
+
+    const [companyResult, customerResult, itemResult, companySettingsResult, contractResult] = await Promise.all([
+      admin.from("companies").select("name,contract_settings,contract_logo_url").eq("id", access.company_id).maybeSingle(),
+      rental.customer_id
+        ? admin.from("customers").select("name").eq("id", rental.customer_id).eq("company_id", access.company_id).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+      admin.from("rental_items").select("id,product_id,quantity,unit_price,subtotal")
+        .eq("rental_id", rental.id).eq("company_id", access.company_id).order("id"),
+      admin.from("company_settings").select("default_deposit_percentage").eq("company_id", access.company_id).maybeSingle(),
+      admin.from("rental_contracts").select("id,contract_number,status,original_pdf_path,signed_pdf_path")
+        .eq("company_id", access.company_id).eq("rental_id", rental.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (companyResult.error || !companyResult.data || itemResult.error) {
+      return json({ error: "Não foi possível carregar os dados desta locação." }, 500);
+    }
+    const company = companyResult.data;
+    const items = itemResult.data ?? [];
+    const productIds = [...new Set(items.map((item) => item.product_id))];
+    const { data: products, error: productsError } = productIds.length
+      ? await admin.from("products").select("id,name,description,image_path")
+          .eq("company_id", access.company_id).in("id", productIds)
+      : { data: [], error: null };
+    if (productsError) return json({ error: "Não foi possível carregar os itens da locação." }, 500);
+
+    const productById = new Map((products ?? []).map((product) => [product.id, product]));
+    const portalItems = await Promise.all(items.map(async (item) => {
+      const product = productById.get(item.product_id);
+      let imageUrl: string | null = null;
+      const imagePath = product?.image_path;
+      if (validStoragePath(imagePath, access.company_id + "/")) {
+        const { data } = await admin.storage.from("product-images").createSignedUrl(imagePath, 3600);
+        imageUrl = data?.signedUrl ?? null;
+      }
+      return {
+        name: safeString(product?.name, 180) || "Item contratado",
+        description: safeString(product?.description, 500),
+        quantity: Number(item.quantity),
+        image_url: imageUrl,
+      };
+    }));
+
+    const { data: transaction } = await admin.from("financial_transactions")
+      .select("id,amount,status").eq("company_id", access.company_id).eq("rental_id", rental.id)
+      .eq("transaction_type", "income").eq("category", "locacao").order("created_at").limit(1).maybeSingle();
+    let paidTotal = 0;
+    if (transaction?.id) {
+      const { data: payments } = await admin.from("payments").select("amount,reversed_at")
+        .eq("company_id", access.company_id).eq("transaction_id", transaction.id);
+      paidTotal = (payments ?? []).filter((payment) => !payment.reversed_at)
+        .reduce((sum, payment) => sum + money(payment.amount), 0);
+      if (paidTotal === 0 && transaction.status === "paid" && (payments ?? []).length === 0) {
+        paidTotal = money(transaction.amount);
+      }
+    } else {
+      const { data: payments } = await admin.from("payments").select("amount,reversed_at")
+        .eq("company_id", access.company_id).eq("rental_id", rental.id).is("transaction_id", null);
+      paidTotal = (payments ?? []).filter((payment) => !payment.reversed_at)
+        .reduce((sum, payment) => sum + money(payment.amount), 0);
+    }
+
+    const total = money(rental.total_amount);
+    const configuredDeposit = rental.deposit_percentage === null
+      ? total * money(companySettingsResult.data?.default_deposit_percentage ?? 30) / 100
+      : money(rental.deposit_amount);
+    const settings = (company.contract_settings ?? {}) as Record<string, unknown>;
+    const rawLogo = safeString(company.contract_logo_url, 1000);
+    const logoUrl = rawLogo.startsWith("https://") ? rawLogo : null;
+
+    let contract: { number: number; status: string; pdf_url: string | null } | null = null;
+    const contractRow = contractResult.data;
+    if (contractRow) {
+      const path = contractRow.status === "signed"
+        ? contractRow.signed_pdf_path
+        : contractRow.original_pdf_path;
+      let pdfUrl: string | null = null;
+      if (path && validStoragePath(path, access.company_id + "/" + contractRow.id + "/")) {
+        const { data } = await admin.storage.from("rental-contracts").createSignedUrl(path, 3600);
+        pdfUrl = data?.signedUrl ?? null;
+      }
+      contract = { number: Number(contractRow.contract_number), status: safeString(contractRow.status, 30), pdf_url: pdfUrl };
+    }
+
+    return json({
+      company: {
+        name: safeString(company.name, 180) || "Empresa",
+        phone: safeString(settings.phone, 40),
+        logo_url: logoUrl,
+      },
+      customer: { name: safeString(customerResult.data?.name, 180) || "Cliente" },
+      rental: {
+        number: Number(rental.rental_number),
+        start_date: rental.start_date,
+        end_date: rental.end_date,
+        start_time: rental.start_time,
+        end_time: rental.end_time,
+        status: safeString(rental.status, 30),
+        delivery_method: rental.delivery_method,
+        delivery_address: safeString(rental.delivery_address, 500),
+        delivery_fee: money(rental.delivery_fee),
+        discount: money(rental.discount),
+        total: total,
+        deposit_target: Math.min(total, configuredDeposit),
+        paid: Math.min(total, paidTotal),
+        balance: Math.max(0, total - paidTotal),
+      },
+      items: portalItems,
+      contract,
+      link_expires_at: access.expires_at,
+    });
+  } catch (error) {
+    console.error("Falha no portal público da locação:", error instanceof Error ? error.message : "erro desconhecido");
+    return json({ error: "Não foi possível abrir o portal desta locação. Tente novamente mais tarde." }, 500);
+  }
+});
