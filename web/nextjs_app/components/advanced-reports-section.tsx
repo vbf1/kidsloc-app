@@ -128,7 +128,7 @@ export function AdvancedReportsSection({ companyId, premiumAccess }: { companyId
       ['Brinquedo/serviço', 'Quantidade', 'Locações', 'Bruto', 'Despesas rateadas', 'Líquido estimado'],
       ...summary.top.map(item => [item.name, String(item.quantity), String(item.rentals), item.gross.toFixed(2), item.allocatedExpense.toFixed(2), item.net.toFixed(2)]),
     ];
-    const csv = '\\uFEFF' + rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\\r\\n');
+    const csv = '\uFEFF' + rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
