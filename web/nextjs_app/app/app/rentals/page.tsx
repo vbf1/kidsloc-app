@@ -301,28 +301,17 @@ export default function RentalsPage() {
       p_responsible_user_ids: values.responsible_user_ids,
       p_start_time: values.start_time,
       p_end_time: values.end_time,
+      p_deposit_amount: depositAmount,
     };
     try {
-      let rentalId = editingRental?.id ?? null;
       if (editingRental) {
-        const { error } = await supabase.rpc('update_rental_with_items', {
+        const { error } = await supabase.rpc('update_rental_with_items_and_deposit', {
           ...commonArgs, p_rental_id: editingRental.id,
         });
         if (error) { setFormError(formatSaveError(error.message)); return; }
       } else {
-        const { data, error } = await supabase.rpc('create_rental_with_items', commonArgs);
+        const { error } = await supabase.rpc('create_rental_with_items_and_deposit', commonArgs);
         if (error) { setFormError(formatSaveError(error.message)); return; }
-        rentalId = typeof data === 'string' ? data : null;
-      }
-      if (!rentalId) { setFormError('A locação foi salva, mas não foi possível identificar o registro para salvar o sinal. Abra a locação e tente novamente.'); return; }
-      const shouldSaveDeposit = !editingRental
-        || Math.abs(Number(editingRental.deposit_amount ?? 0) - depositAmount) > 0.009
-        || Math.abs(Number(editingRental.total_amount ?? 0) - totalAmount) > 0.009;
-      if (shouldSaveDeposit) {
-        const { error: depositError } = await supabase.rpc('set_rental_deposit_amount', {
-          p_company_id: companyId, p_rental_id: rentalId, p_deposit_amount: depositAmount,
-        });
-        if (depositError) { setFormError('A locação foi salva, mas o sinal não foi atualizado: ' + depositError.message); return; }
       }
       setNotice(editingRental ? 'Locação atualizada com sucesso.' : 'Locação criada com sucesso. A confirmação pelo WhatsApp fica disponível nos detalhes da locação.');
       setFormOpen(false);
