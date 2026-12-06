@@ -18,7 +18,8 @@ function localDate(value: string | null) {
 }
 function isCurrentPremium(row: Row) {
   return row.plan === 'premium' && row.status === 'active' && Boolean(row.current_period_end) && new Date(row.current_period_end as string).getTime() > Date.now();
-}\nfunction defaultEndDate() {
+}
+function defaultEndDate() {
   const date = new Date(); date.setDate(date.getDate() + 30);
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 }
