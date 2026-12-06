@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(51);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -417,6 +417,83 @@ select is(
    limit 1),
   'Status da locação alterado de "pending" para "cancelled".',
   'status event records both previous and new status'
+);
+
+-- Rental totals cannot be reduced below amounts already received.
+select throws_ok(
+  $$ select public.update_rental_with_items_and_deposit(
+       'd2000000-0000-4000-8000-000000000001',
+       current_setting('test.rental_id')::uuid,
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 10, current_date + 10, 'pending', 'delivery', 100,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 2, 'unit_price', 50
+       )),
+       'Rua QA, 100', array[]::uuid[], time '09:00', time '18:00', 25
+     ) $$,
+  'P0001',
+  'O novo valor da locação não pode ser menor que o total já recebido (R$ 105.00). Estorne ou ajuste os recebimentos antes de reduzir o valor.',
+  'rental total cannot be reduced below recorded payments'
+);
+select is(
+  (select total_amount from public.rentals where id = current_setting('test.rental_id')::uuid),
+  105::numeric,
+  'rejected reduction preserves the original rental total'
+);
+select is(
+  (select amount from public.financial_transactions where id = current_setting('test.transaction_id')::uuid),
+  105::numeric,
+  'rejected reduction preserves the matching financial amount'
+);
+
+-- Legacy transactions marked paid without payment rows must also be protected.
+select set_config(
+  'test.legacy_paid_rental_id',
+  public.create_rental_with_items(
+    'd2000000-0000-4000-8000-000000000001',
+    'd3000000-0000-4000-8000-000000000001',
+    current_date + 61, current_date + 61, 'pending', 'customer_pickup', 60,
+    jsonb_build_array(jsonb_build_object(
+      'product_id', 'd4000000-0000-4000-8000-000000000001',
+      'quantity', 1, 'unit_price', 60
+    )),
+    null, array[]::uuid[], time '09:00', time '10:00'
+  )::text,
+  true
+);
+update public.financial_transactions
+set status = 'paid'
+where rental_id = current_setting('test.legacy_paid_rental_id')::uuid
+  and category = 'locacao';
+select is(
+  (select count(*)::integer from public.payments p
+   join public.financial_transactions f on f.id = p.transaction_id
+   where f.rental_id = current_setting('test.legacy_paid_rental_id')::uuid),
+  0,
+  'legacy paid transaction has no individual payment history'
+);
+select throws_ok(
+  $$ select public.update_rental_with_items(
+       'd2000000-0000-4000-8000-000000000001',
+       current_setting('test.legacy_paid_rental_id')::uuid,
+       'd3000000-0000-4000-8000-000000000001',
+       current_date + 61, current_date + 61, 'pending', 'customer_pickup', 50,
+       jsonb_build_array(jsonb_build_object(
+         'product_id', 'd4000000-0000-4000-8000-000000000001',
+         'quantity', 1, 'unit_price', 50
+       )),
+       null, array[]::uuid[], time '09:00', time '10:00'
+     ) $$,
+  'P0001',
+  'O novo valor da locação não pode ser menor que o total já recebido (R$ 60.00). Estorne ou ajuste os recebimentos antes de reduzir o valor.',
+  'legacy fully-paid rental without payment rows cannot be reduced'
+);
+select is(
+  (select total_amount from public.rentals
+   where id = current_setting('test.legacy_paid_rental_id')::uuid),
+  60::numeric,
+  'legacy paid rental total remains unchanged after rejected reduction'
 );
 
 select set_config('request.jwt.claim.sub', 'd1000000-0000-4000-8000-000000000002', true);
