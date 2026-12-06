@@ -236,9 +236,17 @@ class _MaintenancePageState extends State<MaintenancePage> {
     ]),
   );
 
-  Widget _recordCard(Map<String, dynamic> record, {required bool isActive}) {
+  String _productName(Map<String, dynamic> record) {
     final product = record['products'];
-    final name = product is Map ? product['name']?.toString() : null;
+    if (product is Map && product['name'] != null) return product['name'].toString();
+    for (final item in _products) {
+      if (item['id'] == record['product_id']) return item['name']?.toString() ?? 'Equipamento';
+    }
+    return 'Equipamento';
+  }
+
+  Widget _recordCard(Map<String, dynamic> record, {required bool isActive}) {
+    final name = _productName(record);
     final cost = (record['cost'] as num?)?.toDouble() ?? 0;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -246,7 +254,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Text(name ?? _products.where((p) => p['id'] == record['product_id']).map((p) => p['name']).firstOrNull?.toString() ?? 'Equipamento', style: const TextStyle(fontWeight: FontWeight.bold))),
+            Expanded(child: Text(name, style: const TextStyle(fontWeight: FontWeight.bold))),
             const SizedBox(width: 8),
             Chip(label: Text(record['status'] == 'open' ? 'Aguardando' : record['status'] == 'in_progress' ? 'Em manutenção' : 'Concluída')),
           ]),
