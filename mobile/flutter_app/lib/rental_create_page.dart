@@ -636,13 +636,30 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
         'p_responsible_user_ids': _responsibles.toList(),
         'p_start_time': _startTime.text.trim(),
         'p_end_time': _endTime.text.trim(),
-        'p_deposit_amount': deposit,
       };
-      if (widget.rentalId == null) {
-        await Supabase.instance.client.rpc('create_rental_with_items_and_deposit', params: params);
-      } else {
-        params['p_rental_id'] = widget.rentalId!;
-        await Supabase.instance.client.rpc('update_rental_with_items_and_deposit', params: params);
+      final atomicParams = {...params, 'p_deposit_amount': deposit};
+      try {
+        if (widget.rentalId == null) {
+          await Supabase.instance.client.rpc('create_rental_with_items_and_deposit', params: atomicParams);
+        } else {
+          atomicParams['p_rental_id'] = widget.rentalId!;
+          await Supabase.instance.client.rpc('update_rental_with_items_and_deposit', params: atomicParams);
+        }
+      } on PostgrestException catch (e) {
+        // Until the production migration is applied, use the previous RPC pair
+        // only when PostgREST explicitly reports the atomic function as missing.
+        if (e.code != 'PGRST202') rethrow;
+        if (widget.rentalId == null) {
+          await Supabase.instance.client.rpc('create_rental_with_items', params: params);
+        } else {
+          params['p_rental_id'] = widget.rentalId!;
+          await Supabase.instance.client.rpc('update_rental_with_items', params: params);
+        }
+        await Supabase.instance.client.rpc('set_rental_deposit_amount', params: {
+          'p_company_id': widget.companyId,
+          'p_rental_id': widget.rentalId ?? params['p_rental_id'],
+          'p_deposit_amount': deposit,
+        });
       }
       if (!mounted) return;
       if (!widget.isEditing) {
