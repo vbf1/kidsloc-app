@@ -203,7 +203,7 @@ select is(
 );
 
 select throws_ok(
-  $ select public.create_rental_with_items(
+  $$ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 10,
