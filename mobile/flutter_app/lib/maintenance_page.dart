@@ -197,7 +197,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
                         label: Text('Início: ${_dateLabel(_dateKey(_startedAt))}'),
                       ),
                       const SizedBox(height: 12),
-                      TextField(controller: _cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Custo (R$)', prefixText: 'R$ ')),
+                      TextField(controller: _cost, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Custo (R\$)', prefixText: 'R\$ ')),
                       const SizedBox(height: 12),
                       TextField(controller: _notes, maxLines: 3, maxLength: 2000, decoration: const InputDecoration(labelText: 'Observações (opcional)')),
                       const SizedBox(height: 8),
