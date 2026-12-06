@@ -108,10 +108,11 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isSettings = pathname.endsWith('/app/settings') || pathname.endsWith('/app/settings/');
   const isCommunications = pathname.endsWith('/app/communications') || pathname.endsWith('/app/communications/');
   const isMaintenance = pathname.endsWith('/app/maintenance') || pathname.endsWith('/app/maintenance/');
+  const isLogistics = pathname.endsWith('/app/logistics') || pathname.endsWith('/app/logistics/');
   const isPlans = pathname.endsWith('/app/plans') || pathname.endsWith('/app/plans/');
   const isLeadFesta = (pathname.endsWith('/app/leads') || pathname.endsWith('/app/leads/')) && !pathname.includes('/prospeccao');
   const isProspecting = pathname.includes('/app/leads/prospeccao');
-  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isPlans && !isCommunications;
+  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isPlans && !isCommunications;
 
   const companyItems: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
@@ -126,6 +127,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       ...(role === 'admin' ? [{ label: 'Financeiro e relatórios', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
       { label: 'Contratos', shortLabel: 'Contratos', href: basePath + '/app/contracts/', active: isContracts, icon: 'toy' },
       { label: 'Agenda', shortLabel: 'Agenda', href: basePath + '/app/calendar/', active: isCalendar, icon: 'calendar' },
+      ...(premiumActive ? [{ label: 'Logística e rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const }] : []),
     ];
   const items: NavItem[] = [
     ...companyItems,
