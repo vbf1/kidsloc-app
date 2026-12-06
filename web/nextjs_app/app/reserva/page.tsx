@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
 type PortalData = {
-  company: { name: string; phone: string; logo_url: string | null };
+  company: { name: string; phone: string; logo_url: string | null; primary_color?: string; accent_color?: string; welcome_message?: string };
   customer: { name: string };
   rental: {
     number: number; start_date: string; end_date: string; start_time: string | null; end_time: string | null;
@@ -59,21 +59,23 @@ export default function CustomerRentalPortalPage() {
   }, [ready, token]);
 
   const phone = data ? whatsappPhone(data.company.phone) : '';
+  const primaryColor = data && /^#[0-9a-fA-F]{6}$/.test(data.company.primary_color ?? '') ? data.company.primary_color! : '#6840bd';
+  const accentColor = data && /^#[0-9a-fA-F]{6}$/.test(data.company.accent_color ?? '') ? data.company.accent_color! : '#9b79e8';
   const whatsappMessage = data ? encodeURIComponent('Olá! Tenho uma dúvida sobre a locação #' + data.rental.number + '.') : '';
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#f7f5fc] p-5"><div className="rounded-2xl bg-white px-6 py-5 text-sm font-medium text-slate-600 shadow-sm">Carregando os detalhes da sua locação...</div></main>;
   if (error || !data) return <main className="grid min-h-screen place-items-center bg-[#f7f5fc] p-5"><section className="w-full max-w-md rounded-3xl border border-slate-100 bg-white p-7 text-center shadow-sm"><div className="mx-auto grid size-14 place-items-center rounded-2xl bg-purple-50 text-2xl text-[#8054d8]">⌕</div><h1 className="mt-4 text-xl font-extrabold text-slate-900">Portal da locação</h1><p className="mt-2 text-sm leading-6 text-slate-600">{error || 'Este link não está disponível.'}</p><p className="mt-5 text-xs text-slate-400">KidsLoc · Acesso individual da reserva</p></section></main>;
 
   return (
-    <main className="min-h-screen bg-[#f7f5fc] px-3 py-6 sm:px-6 sm:py-10">
+    <main className="min-h-screen bg-[#f7f5fc] px-3 py-6 sm:px-6 sm:py-10" style={{'--portal-primary':primaryColor,'--portal-accent':accentColor} as React.CSSProperties}>
       <div className="mx-auto max-w-3xl space-y-5">
-        <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#6840bd] via-[#8054d8] to-[#9b79e8] p-6 text-white shadow-lg sm:p-8">
+        <header className="overflow-hidden rounded-3xl p-6 text-white shadow-lg sm:p-8" style={{background:`linear-gradient(135deg, ${primaryColor}, ${accentColor})`}}>
           <div className="flex items-center gap-3">
             {data.company.logo_url && <img src={data.company.logo_url} alt="" className="size-14 rounded-xl bg-white object-contain p-1" />}
             <div><p className="text-xs font-bold uppercase tracking-[.16em] text-purple-100">Portal do cliente</p><p className="mt-1 text-lg font-extrabold">{data.company.name}</p></div>
           </div>
           <h1 className="mt-7 text-2xl font-extrabold sm:text-3xl">Olá, {data.customer.name}!</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-purple-50">Aqui você pode consultar os detalhes da sua locação, conferir os brinquedos contratados e acompanhar os valores.</p>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-purple-50">{data.company.welcome_message || 'Aqui você pode consultar os detalhes da sua locação, conferir os brinquedos contratados e acompanhar os valores.'}</p>
           <div className="mt-5 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold ring-1 ring-white/25">Locação #{data.rental.number} · {statusLabel(data.rental.status)}</div>
         </header>
 
@@ -103,7 +105,7 @@ export default function CustomerRentalPortalPage() {
             <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Sinal previsto</span><strong className="text-slate-900">{brl(data.rental.deposit_target)}</strong></div>
             <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Sinal recebido</span><strong className="text-emerald-700">{brl(data.rental.deposit_paid)}</strong></div>
             <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Valor recebido no total</span><strong className="text-emerald-700">{brl(data.rental.paid)}</strong></div>
-            <div className="border-t border-slate-100 pt-3"><div className="flex justify-between gap-3"><span className="font-bold text-slate-700">Saldo restante</span><strong className="text-xl font-extrabold text-[#6840bd]">{brl(data.rental.balance)}</strong></div></div>
+            <div className="border-t border-slate-100 pt-3"><div className="flex justify-between gap-3"><span className="font-bold text-slate-700">Saldo restante</span><strong className="text-xl font-extrabold" style={{color:primaryColor}}>{brl(data.rental.balance)}</strong></div></div>
             {(data.rental.delivery_fee > 0 || data.rental.discount > 0) && <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>Taxa de entrega: {brl(data.rental.delivery_fee)}</span><span>Desconto: {brl(data.rental.discount)}</span></div>}
           </div>
         </section>
@@ -119,7 +121,7 @@ export default function CustomerRentalPortalPage() {
             </div> : <p className="mt-3 text-sm text-slate-500">Ainda não há pagamentos detalhados registrados para esta locação.</p>}
         </section>
 
-        {data.contract && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h2 className="font-extrabold text-slate-900">Contrato da locação</h2><p className="mt-1 text-sm text-slate-500">Contrato nº {data.contract.number} · {data.contract.status === 'signed' ? 'Assinado' : data.contract.status === 'sent' || data.contract.status === 'viewed' ? 'Aguardando assinatura' : data.contract.status === 'cancelled' ? 'Cancelado' : data.contract.status === 'expired' ? 'Expirado' : 'Documento disponível'}</p></div>{data.contract.pdf_url ? <a href={data.contract.pdf_url} target="_blank" rel="noreferrer" className="inline-flex justify-center rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-bold text-white">Visualizar contrato</a> : <span className="text-xs text-slate-400">Documento ainda não disponível.</span>}</section>}
+        {data.contract && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h2 className="font-extrabold text-slate-900">Contrato da locação</h2><p className="mt-1 text-sm text-slate-500">Contrato nº {data.contract.number} · {data.contract.status === 'signed' ? 'Assinado' : data.contract.status === 'sent' || data.contract.status === 'viewed' ? 'Aguardando assinatura' : data.contract.status === 'cancelled' ? 'Cancelado' : data.contract.status === 'expired' ? 'Expirado' : 'Documento disponível'}</p></div>{data.contract.pdf_url ? <a href={data.contract.pdf_url} target="_blank" rel="noreferrer" className="inline-flex justify-center rounded-xl px-5 py-3 text-sm font-bold text-white" style={{background:primaryColor}}>Visualizar contrato</a> : <span className="text-xs text-slate-400">Documento ainda não disponível.</span>}</section>}
 
         <footer className="rounded-2xl border border-slate-100 bg-white p-5 text-center shadow-sm sm:p-6">
           <p className="font-bold text-slate-900">Precisa de ajuda?</p><p className="mt-1 text-sm text-slate-500">Entre em contato diretamente com {data.company.name}.</p>
