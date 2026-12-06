@@ -48,7 +48,10 @@ export default function PremiumAdminPage() {
     else { setRows((data ?? []) as Row[]); setError(''); }
     setLoading(false);
   }, [router]);
-  useEffect(() => {\n    const frame = window.requestAnimationFrame(() => { void load(); });\n    return () => window.cancelAnimationFrame(frame);\n  }, [load]);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => { void load(); });
+    return () => window.cancelAnimationFrame(frame);
+  }, [load]);
 
   const filtered = useMemo(() => rows.filter((row) =>
     row.company_name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().includes(
