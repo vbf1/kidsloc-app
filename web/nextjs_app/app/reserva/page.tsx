@@ -127,6 +127,7 @@ export default function CustomerRentalPortalPage() {
           <p className="font-bold text-slate-900">Precisa de ajuda?</p><p className="mt-1 text-sm text-slate-500">Entre em contato diretamente com {data.company.name}.</p>
           {phone ? <a href={'https://wa.me/' + phone + '?text=' + whatsappMessage} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#16a34a] px-5 py-3 text-sm font-bold text-white">Falar pelo WhatsApp</a> : <p className="mt-3 text-xs text-slate-400">O contato da empresa não está disponível neste momento.</p>}
           <p className="mt-5 text-[11px] text-slate-400">Este link é individual e tem prazo de validade. Não compartilhe com outras pessoas.</p>
+          <p className="mt-1 text-[11px] text-slate-400">Acesso válido até {date(data.link_expires_at)}.</p>
           <p className="mt-1 text-[11px] text-slate-400">KidsLoc</p>
         </footer>
       </div>
