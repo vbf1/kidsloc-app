@@ -89,7 +89,7 @@ export default function CustomerRentalPortalPage() {
           <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-extrabold text-slate-900">Itens contratados</h2><p className="mt-1 text-xs text-slate-500">Confira os brinquedos e serviços da sua reserva.</p></div><span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-bold text-purple-700">{data.items.length} {data.items.length === 1 ? 'item' : 'itens'}</span></div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {data.items.map((item, index) => <article key={index} className="overflow-hidden rounded-xl border border-slate-100">
-              {item.image_url ? <img src={item.image_url} alt={item.name} className="h-44 w-full bg-slate-50 object-contain p-2" /> : <div className="grid h-28 place-items-center bg-purple-50 text-3xl text-purple-300">✦</div>}
+              {item.image_url ? <img src={item.image_url} alt={item.name} className="h-44 w-full bg-slate-50 object-contain p-2" /> : <div className="grid h-28 place-items-center bg-purple-50 px-4 text-center"><div><span className="text-3xl text-purple-300">✦</span><p className="mt-1 text-xs font-medium text-slate-500">Foto ainda não cadastrada</p></div></div>}
               <div className="p-4"><h3 className="font-bold text-slate-900">{item.name}</h3><p className="mt-1 text-sm text-slate-500">Quantidade: {item.quantity}</p><p className="mt-1 text-sm font-semibold text-slate-700">{item.subtotal > 0 ? brl(item.subtotal) : 'Incluído no valor total do combo'}</p>{item.description && <p className="mt-2 text-xs leading-5 text-slate-500">{item.description}</p>}</div>
             </article>)}
           </div>
