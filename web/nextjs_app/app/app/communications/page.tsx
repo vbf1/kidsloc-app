@@ -6,9 +6,10 @@ import { AppShell } from '../../../components/app-shell';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
+type WorkspaceRole = 'platform_owner' | 'admin' | 'staff';
 type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean };
 type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null; items?: { quantity: number; product: { name: string } | null }[] };
-type RentalQueryRow = Omit<Rental, 'customer'> & { customer: Rental['customer'] | NonNullable<Rental['customer']>[] };
+type RentalQueryRow = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: NonNullable<Rental['customer']> | NonNullable<Rental['customer']>[] | null; items?: { quantity: number; product: { name: string } | { name: string }[] | null }[] };
 type MessageLog = { id: string; recipient_name: string; recipient_phone: string; message_body: string; status: 'prepared' | 'sent'; created_at: string; sent_at: string | null; rental_id: string | null };
 
 const BUILT_INS: Template[] = [
@@ -43,7 +44,7 @@ export default function CommunicationsPage() {
   const [companyId, setCompanyId] = useState(cached?.companyId ?? '');
   const [companyName, setCompanyName] = useState(cached?.companyName ?? '');
   const [email, setEmail] = useState(cached?.email ?? '');
-  const [role, setRole] = useState(cached?.role ?? '');
+  const [role, setRole] = useState<WorkspaceRole | undefined>(cached?.role as WorkspaceRole | undefined);
   const [userId, setUserId] = useState(cached?.userId ?? '');
   const [templates, setTemplates] = useState<Template[]>(BUILT_INS);
   const [rentals, setRentals] = useState<Rental[]>([]);
@@ -83,7 +84,7 @@ export default function CommunicationsPage() {
     if (templateResult.error) setError('Não foi possível carregar os modelos salvos. Os modelos de exemplo continuam disponíveis.');
     else { const savedTemplates = (templateResult.data ?? []) as Omit<Template, 'builtin'>[]; setTemplates([...BUILT_INS, ...savedTemplates.map((item) => ({ ...item, builtin: false }))]); }
     if (rentalResult.error) setError('Não foi possível carregar as próximas locações.');
-    else { const rentalRows = (rentalResult.data ?? []) as RentalQueryRow[]; setRentals(rentalRows.map((item) => ({ ...item, customer: Array.isArray(item.customer) ? item.customer[0] ?? null : item.customer }))); }
+    else { const rentalRows = (rentalResult.data ?? []) as RentalQueryRow[]; setRentals(rentalRows.map((item) => ({ ...item, customer: Array.isArray(item.customer) ? item.customer[0] ?? null : item.customer, items: (item.items ?? []).map((line) => ({ ...line, product: Array.isArray(line.product) ? line.product[0] ?? null : line.product })) }))); }
     if (logResult.error) setError('Não foi possível carregar o histórico de mensagens.');
     else setLogs((logResult.data ?? []) as MessageLog[]);
     setLoading(false);
