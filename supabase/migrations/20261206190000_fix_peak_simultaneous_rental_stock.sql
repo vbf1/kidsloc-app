@@ -130,8 +130,7 @@ begin
 
   return v_rental_id;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.update_rental_with_items(p_company_id uuid, p_rental_id uuid, p_customer_id uuid, p_start_date date, p_end_date date, p_status text, p_delivery_method text, p_total_amount numeric, p_items jsonb, p_delivery_address text, p_responsible_user_ids uuid[], p_start_time time without time zone, p_end_time time without time zone)
  RETURNS void
@@ -265,7 +264,6 @@ begin
     );
   end if;
 end;
-$function$
-
+$function$;
 
 -- Regression coverage for sequential and truly simultaneous reservations lives in core_workflows.test.sql.
