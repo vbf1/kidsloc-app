@@ -24,7 +24,7 @@ const permissionActions: { key: PermissionAction; label: string }[] = [
   { key: 'update', label: 'Editar' }, { key: 'delete', label: 'Excluir' },
 ];
 const defaultMemberPermissions = (): MemberPermissions => Object.fromEntries(
-  permissionModules.map(({ key }) => [key, { view: true, create: true, update: true, delete: true }]),
+  permissionModules.map(({ key }) => [key, key === 'finance' ? { view: false, create: false, update: false, delete: false } : { view: true, create: true, update: true, delete: true }]),
 ) as MemberPermissions;
 
 const roleLabels: Record<Role, string> = {
