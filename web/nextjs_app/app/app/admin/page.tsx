@@ -271,7 +271,7 @@ export default function PlatformAdminPage() {
           <article className="kl-admin-stat"><span className="kl-admin-stat-icon">▦</span><p>Empresas cadastradas</p><strong>{companies.length}</strong><small>Contas de empresas na plataforma</small></article>
           <article className="kl-admin-stat"><span className="kl-admin-stat-icon">☷</span><p>Conversas da empresa</p><strong>{selectedCompanyId ? conversations.length : '—'}</strong><small>{selectedCompany?.name ?? 'Selecione uma empresa abaixo'}</small></article>
         </section>
-        <Link href="/app/admin/premium/" className="kl-admin-module-link">
+        <Link href="/app/admin/premium/" className="kl-admin-module-link kl-admin-module-link--premium">
           <span className="kl-admin-module-mark">PR</span>
           <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-[#30264a]">Gestão do Premium</span><span className="mt-1 block text-xs leading-5 text-[#777187]">Ative e desative o Premium após confirmar o Pix recebido.</span></span>
           <span className="kl-admin-module-action">Gerenciar Premium <span aria-hidden="true">→</span></span>
