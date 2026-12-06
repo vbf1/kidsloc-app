@@ -16,7 +16,9 @@ const button = 'rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opa
 function localDate(value: string | null) {
   return value ? new Intl.DateTimeFormat('pt-BR').format(new Date(value)) : '—';
 }
-function isCurrentPremium(row: Row) {\n  return row.plan === 'premium' && row.status === 'active' && Boolean(row.current_period_end) && new Date(row.current_period_end as string).getTime() > Date.now();\n}\nfunction defaultEndDate() {
+function isCurrentPremium(row: Row) {
+  return row.plan === 'premium' && row.status === 'active' && Boolean(row.current_period_end) && new Date(row.current_period_end as string).getTime() > Date.now();
+}\nfunction defaultEndDate() {
   const date = new Date(); date.setDate(date.getDate() + 30);
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 }
