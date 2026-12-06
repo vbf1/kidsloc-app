@@ -98,13 +98,16 @@ Deno.serve(async (req: Request) => {
       if (Deno.env.get("KIDSLOC_PREMIUM_ENFORCEMENT") === "true") {
         const { data: subscription, error: subscriptionError } = await admin
           .from("company_subscriptions")
-          .select("plan,status,current_period_end")
+          .select("plan,status,current_period_end,grace_period_ends_at")
           .eq("company_id", rental.company_id)
           .maybeSingle();
-        const periodValid = !subscription?.current_period_end ||
+        const periodValid = Boolean(subscription?.current_period_end) &&
           new Date(subscription.current_period_end).getTime() > Date.now();
+        const gracePeriodValid = subscription?.status === "past_due" &&
+          Boolean(subscription.grace_period_ends_at) &&
+          new Date(subscription.grace_period_ends_at).getTime() > Date.now();
         const entitled = subscription?.plan === "premium" &&
-          ["active", "trialing"].includes(subscription.status) && periodValid;
+          ((["active", "trialing"].includes(subscription.status) && periodValid) || gracePeriodValid);
         if (subscriptionError || !entitled) {
           return json({ error: "O Portal do Cliente é um recurso do KidsLoc Premium. Consulte os planos com o administrador da empresa." }, 402);
         }
