@@ -39,7 +39,7 @@ export default function MaintenancePage() {
     setError('');
     const [productResult, maintenanceResult] = await Promise.all([
       supabase.from('products').select('id,name,item_type,total_quantity').eq('company_id', companyId).neq('item_type', 'service').eq('active', true).order('name'),
-      supabase.from('maintenance_records').select('id,product_id,product_unit_id,status,description,started_at,completed_at,cost,notes,products(name)').eq('company_id', companyId).order('started_at', { ascending: false }),
+      supabase.from('maintenance_records').select('id,product_id,product_unit_id,status,description,started_at,completed_at,cost,notes,products!maintenance_records_company_product_fkey(name)').eq('company_id', companyId).order('started_at', { ascending: false }),
     ]);
     if (productResult.error || maintenanceResult.error) {
       setError('Não foi possível carregar os dados de manutenção. Confira sua conexão e tente novamente.');
