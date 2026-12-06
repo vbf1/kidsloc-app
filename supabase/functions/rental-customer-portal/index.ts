@@ -144,6 +144,26 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (accessError || !access) return json({ error: "Este link expirou ou foi desativado. Solicite um novo link à empresa." }, 404);
 
+    // Revalidate the company entitlement on every public portal view. A link
+    // generated during an active Premium period must stop working when the
+    // subscription expires or is manually deactivated.
+    const { data: currentSubscription, error: currentSubscriptionError } = await admin
+      .from("company_subscriptions")
+      .select("plan,status,current_period_end,grace_period_ends_at")
+      .eq("company_id", access.company_id)
+      .maybeSingle();
+    const currentPeriodValid = typeof currentSubscription?.current_period_end === "string" &&
+      new Date(currentSubscription.current_period_end).getTime() > Date.now();
+    const currentGracePeriodValid = currentSubscription?.status === "past_due" &&
+      typeof currentSubscription.grace_period_ends_at === "string" &&
+      new Date(currentSubscription.grace_period_ends_at).getTime() > Date.now();
+    const currentPremiumAccess = currentSubscription?.plan === "premium" &&
+      ((["active", "trialing"].includes(currentSubscription.status) && currentPeriodValid) ||
+        currentGracePeriodValid);
+    if (currentSubscriptionError || !currentPremiumAccess) {
+      return json({ error: "O acesso ao Portal do Cliente foi suspenso porque o Premium desta empresa não está ativo. Entre em contato com a empresa." }, 402);
+    }
+
     const { data: rental, error: rentalError } = await admin.from("rentals")
       .select("id,company_id,customer_id,rental_number,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,deposit_percentage")
       .eq("id", access.rental_id).eq("company_id", access.company_id).maybeSingle();
