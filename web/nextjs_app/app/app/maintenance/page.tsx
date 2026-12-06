@@ -129,7 +129,7 @@ export default function MaintenancePage() {
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
-        <section className="rounded-2xl border border-[#e9e4f1] bg-white p-4 shadow-sm sm:p-5">
+        <section className="px-3 py-3 transition hover:bg-[#faf9fd] sm:px-4 sm:p-5">
           <h2 className="text-base font-extrabold text-[#262238]">Registrar manutenção</h2>
           <p className="mt-1 text-xs leading-5 text-[#777187]">Cadastre o equipamento, o motivo e os custos do serviço.</p>
           <form onSubmit={createMaintenance} className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -159,18 +159,18 @@ export default function MaintenancePage() {
         <section className="space-y-3">
           <div><h2 className="text-base font-extrabold text-[#262238]">Histórico de manutenções</h2><p className="mt-1 text-xs text-[#777187]">Registros da empresa, do mais recente ao mais antigo.</p></div>
           {records.length === 0 ? <div className="rounded-2xl border border-dashed border-[#dcd5e8] bg-white px-5 py-10 text-center text-sm text-[#777187]">Nenhuma manutenção registrada.</div> :
-            <div className="grid gap-3">
-              {records.map((record) => <article key={record.id} className="rounded-2xl border border-[#e9e4f1] bg-white p-4 shadow-sm">
+            <div className="divide-y divide-[#eeeaf4] overflow-hidden rounded-xl border border-[#e9e4f1] bg-white">
+              {records.map((record) => <article key={record.id} className="px-3 py-3 transition hover:bg-[#faf9fd] sm:px-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0"><h3 className="break-words text-sm font-extrabold text-[#302a3d]">{record.products?.name ?? products.find((p) => p.id === record.product_id)?.name ?? 'Equipamento'}</h3>
                     <p className="mt-1 text-xs text-[#777187]">Início: {new Date(record.started_at + 'T00:00:00').toLocaleDateString('pt-BR')} · Custo: {Number(record.cost).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</p>
                   </div>
                   <span className={record.status !== 'completed' && record.status !== 'cancelled' ? 'rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800' : 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800'}>{record.status === 'open' ? 'Aguardando' : record.status === 'in_progress' ? 'Em manutenção' : record.status === 'completed' ? 'Concluída' : 'Cancelada'}</span>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm text-[#514b60]">{record.description}</p>
-                {record.notes && <p className="mt-2 whitespace-pre-wrap break-words text-xs text-[#777187]">{record.notes}</p>}
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-[#514b60]">{record.description}</p>
+                {record.notes && <p className="mt-1 whitespace-pre-wrap break-words text-[11px] text-[#777187]">{record.notes}</p>}
                 {record.completed_at && <p className="mt-2 text-xs text-emerald-700">Concluída em {new Date(record.completed_at + 'T00:00:00').toLocaleDateString('pt-BR')}</p>}
-                {['open', 'in_progress'].includes(record.status) && <button type="button" onClick={() => void finishMaintenance(record)} className="mt-4 rounded-xl border border-emerald-200 px-3.5 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50">Marcar como concluída</button>}
+                {['open', 'in_progress'].includes(record.status) && <button type="button" onClick={() => void finishMaintenance(record)} className="mt-2 rounded-lg border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-50">Marcar como concluída</button>}
               </article>)}
             </div>}
         </section>
