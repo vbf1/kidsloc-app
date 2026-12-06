@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
     if (accessError || !access) return json({ error: "Este link expirou ou foi desativado. Solicite um novo link à empresa." }, 404);
 
     const { data: rental, error: rentalError } = await admin.from("rentals")
-      .select("id,company_id,rental_number,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,deposit_percentage")
+      .select("id,company_id,customer_id,rental_number,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,delivery_fee,discount,total_amount,deposit_amount,deposit_percentage")
       .eq("id", access.rental_id).eq("company_id", access.company_id).maybeSingle();
     if (rentalError || !rental) return json({ error: "Esta locação não está mais disponível." }, 404);
 
