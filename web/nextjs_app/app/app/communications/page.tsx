@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
+import { AppSelect } from '../../../components/ui/app-select';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type WorkspaceRole = 'platform_owner' | 'admin' | 'staff';
-type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean };
+type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean; builtin_key?: string | null };
 type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null; items?: { quantity: number; product: { name: string } | null }[] };
 type RentalQueryRow = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: NonNullable<Rental['customer']> | NonNullable<Rental['customer']>[] | null; items?: { quantity: number; product: { name: string } | { name: string }[] | null }[] };
 type Customer = { id: string; name: string; phone: string | null };
@@ -57,6 +58,7 @@ export default function CommunicationsPage() {
   const [customTitle, setCustomTitle] = useState('');
   const [customBody, setCustomBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingBuiltinId, setEditingBuiltinId] = useState<string | null>(null);
   const [deleteCandidate, setDeleteCandidate] = useState<Template | null>(null);
   const [activeTab, setActiveTab] = useState<'messages' | 'templates' | 'history'>('messages');
   const [loading, setLoading] = useState(true);
@@ -81,17 +83,17 @@ export default function CommunicationsPage() {
     }
     setCompanyId(workspace.companyId); setCompanyName(workspace.companyName); setEmail(workspace.email); setRole(workspace.role);
     const [templateResult, rentalResult, customerResult, logResult] = await Promise.all([
-      supabase.from('customer_message_templates').select('id,title,category,body,is_active').eq('company_id', workspace.companyId).eq('is_active', true).order('created_at', { ascending: false }),
+      supabase.from('customer_message_templates').select('id,title,category,body,is_active,builtin_key').eq('company_id', workspace.companyId).eq('is_active', true).order('created_at', { ascending: false }),
       supabase.from('rentals').select('id,rental_number,start_date,start_time,status,delivery_address,customer:customers!rentals_company_customer_fkey(id,name,phone),items:rental_items(quantity,product:products(name))').eq('company_id', workspace.companyId).gte('start_date', new Date().toISOString().slice(0,10)).not('status','in','("cancelled","canceled","completed")').order('start_date').limit(100),
       supabase.from('customers').select('id,name,phone').eq('company_id', workspace.companyId).order('name').limit(500),
       supabase.from('customer_message_logs').select('id,recipient_name,recipient_phone,message_body,status,created_at,sent_at,rental_id').eq('company_id', workspace.companyId).order('created_at', { ascending: false }).limit(100),
     ]);
     if (templateResult.error) setError('Não foi possível carregar os modelos salvos. Os modelos de exemplo continuam disponíveis.');
-    else { const savedTemplates = (templateResult.data ?? []) as Omit<Template, 'builtin'>[]; setTemplates([...BUILT_INS, ...savedTemplates.map((item) => ({ ...item, builtin: false }))]); }
+    else { const savedTemplates = (templateResult.data ?? []) as Omit<Template, 'builtin'>[]; setTemplates([...BUILT_INS.filter((item) => !savedTemplates.some((saved) => saved.builtin_key === item.id)), ...savedTemplates.map((item) => ({ ...item, builtin: false }))]); }
     if (rentalResult.error) setError('Não foi possível carregar as próximas locações.');
     else { const rentalRows = (rentalResult.data ?? []) as RentalQueryRow[]; setRentals(rentalRows.map((item) => ({ ...item, customer: Array.isArray(item.customer) ? item.customer[0] ?? null : item.customer, items: (item.items ?? []).map((line) => ({ ...line, product: Array.isArray(line.product) ? line.product[0] ?? null : line.product })) }))); }
     if (customerResult.error) setError('Não foi possível carregar a lista de clientes.');
-    else { setCustomers((customerResult.data ?? []) as Customer[]); }
+    else { const loadedCustomers = (customerResult.data ?? []) as Customer[]; setCustomers(loadedCustomers); setSelectedCustomer((current) => current && loadedCustomers.some((item) => item.id === current) ? current : loadedCustomers[0]?.id ?? ''); }
     if (logResult.error) setError('Não foi possível carregar o histórico de mensagens.');
     else setLogs((logResult.data ?? []) as MessageLog[]);
     setLoading(false);
@@ -100,7 +102,7 @@ export default function CommunicationsPage() {
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
   const explicitlySelectedRental = rentals.find((item) => item.id === selectedRental) ?? null;
-  const chosenCustomer = customers.find((item) => item.id === selectedCustomer) ?? explicitlySelectedRental?.customer ?? rentals[0]?.customer ?? customers[0] ?? null;
+  const chosenCustomer = customers.find((item) => item.id === selectedCustomer) ?? explicitlySelectedRental?.customer ?? null;
   const chosenRental = explicitlySelectedRental ?? rentals.find((item) => item.customer?.id === chosenCustomer?.id) ?? null;
   const chosenTemplate = templates.find((item) => item.id === selectedTemplate) ?? templates[0];
   const preview = useMemo(() => chosenTemplate ? fillTemplate(chosenTemplate.body, chosenRental, chosenCustomer) : '', [chosenTemplate, chosenRental, chosenCustomer]);
@@ -140,18 +142,19 @@ export default function CommunicationsPage() {
     event.preventDefault();
     if (!supabase || !companyId || saving) return;
     setSaving(true); setError(''); setNotice('');
-    const payload = { company_id: companyId, title: customTitle.trim(), category: 'general', body: customBody.trim(), is_active: true, created_by: userId, updated_at: new Date().toISOString() };
+    const payload = { company_id: companyId, title: customTitle.trim(), category: 'general', body: customBody.trim(), is_active: true, created_by: userId, updated_at: new Date().toISOString(), builtin_key: editingBuiltinId };
     const result = editingId
       ? await supabase.from('customer_message_templates').update(payload).eq('id', editingId).eq('company_id', companyId)
       : await supabase.from('customer_message_templates').insert(payload);
     setSaving(false);
     if (result.error) { setError('Não foi possível salvar o modelo. Verifique se sua função permite gerenciar modelos.'); return; }
-    setCustomTitle(''); setCustomBody(''); setEditingId(null); setNotice('Modelo salvo com sucesso.'); await load();
+    setCustomTitle(''); setCustomBody(''); setEditingId(null); setEditingBuiltinId(null); setNotice('Modelo salvo com sucesso.'); await load();
   }
 
   function editTemplate(template: Template) {
-    if (template.builtin) return;
-    setEditingId(template.id); setCustomTitle(template.title); setCustomBody(template.body); setActiveTab('templates');
+    setEditingId(template.builtin ? null : template.id);
+    setEditingBuiltinId(template.builtin ? template.id : template.builtin_key ?? null);
+    setCustomTitle(template.title); setCustomBody(template.body); setActiveTab('templates');
   }
 
   async function removeTemplate(template: Template) {
@@ -180,9 +183,9 @@ export default function CommunicationsPage() {
         {activeTab === 'messages' && <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="space-y-4 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
             <h2 className="text-lg font-bold text-gray-900">Preparar mensagem</h2>
-            <div><label htmlFor="message-customer" className="mb-1.5 block text-sm font-semibold text-gray-700">Cliente / telefone</label><select id="message-customer" value={chosenCustomer?.id ?? ''} onChange={(e) => { setSelectedCustomer(e.target.value); setSelectedRental(''); }} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{customers.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone || 'Sem telefone'}</option>)}</select></div>
-            <div><label htmlFor="message-rental" className="mb-1.5 block text-sm font-semibold text-gray-700">Locação / cliente</label><select id="message-rental" value={chosenRental?.id ?? ''} onChange={(e) => { setSelectedRental(e.target.value); const rental = rentals.find((item) => item.id === e.target.value); if (rental?.customer) setSelectedCustomer(rental.customer.id); }} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{rentals.map((r) => <option key={r.id} value={r.id}>#{r.rental_number} · {r.customer?.name ?? 'Cliente'} · {dateLabel(r.start_date)}</option>)}</select></div>
-            <div><label htmlFor="message-template" className="mb-1.5 block text-sm font-semibold text-gray-700">Modelo de mensagem</label><select id="message-template" value={chosenTemplate?.id ?? ''} onChange={(e) => setSelectedTemplate(e.target.value)} className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{templates.map((t) => <option key={t.id} value={t.id}>{t.title}{t.builtin ? ' · exemplo' : ''}</option>)}</select></div>
+            <div><label htmlFor="message-customer" className="mb-1.5 block text-sm font-semibold text-gray-700">Cliente / telefone</label><AppSelect id="message-customer" aria-label="Cliente / telefone" value={chosenCustomer?.id ?? ''} onChange={(e) => { setSelectedCustomer(e.target.value); setSelectedRental(''); }} className="w-full">{customers.length === 0 ? <option value="">Nenhum cliente cadastrado</option> : customers.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.phone || 'Sem telefone'}</option>)}</AppSelect></div>
+            <div><label htmlFor="message-rental" className="mb-1.5 block text-sm font-semibold text-gray-700">Locação / cliente</label><AppSelect id="message-rental" aria-label="Locação / cliente" value={chosenRental?.id ?? ''} onChange={(e) => { setSelectedRental(e.target.value); const rental = rentals.find((item) => item.id === e.target.value); if (rental?.customer) setSelectedCustomer(rental.customer.id); }} className="w-full">{rentals.length === 0 ? <option value="">Nenhuma locação futura</option> : rentals.map((r) => <option key={r.id} value={r.id}>#{r.rental_number} · {r.customer?.name ?? 'Cliente'} · {dateLabel(r.start_date)}</option>)}</AppSelect></div>
+            <div><label htmlFor="message-template" className="mb-1.5 block text-sm font-semibold text-gray-700">Modelo de mensagem</label><AppSelect id="message-template" aria-label="Modelo de mensagem" value={chosenTemplate?.id ?? ''} onChange={(e) => setSelectedTemplate(e.target.value)} className="w-full">{templates.map((t) => <option key={t.id} value={t.id}>{t.title}{t.builtin ? ' · exemplo' : ''}</option>)}</AppSelect></div>
             <div className="rounded-xl bg-purple-50 p-3"><p className="text-xs font-bold uppercase tracking-wide text-purple-700">Prévia preenchida</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-800">{preview}</p></div>
             {!chosenRental && <p className="text-sm text-amber-700">Nenhuma locação futura encontrada.</p>}
             {chosenCustomer && !chosenCustomer.phone && <p className="text-sm text-amber-700">Este cliente não possui telefone cadastrado.</p>}
@@ -201,15 +204,15 @@ export default function CommunicationsPage() {
 
         {activeTab === 'templates' && <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <form onSubmit={saveTemplate} className="space-y-3 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
-            <h2 className="text-lg font-bold text-gray-900">{editingId ? 'Editar modelo' : 'Criar modelo personalizado'}</h2>
+            <h2 className="text-lg font-bold text-gray-900">{editingId || editingBuiltinId ? 'Editar modelo' : 'Criar modelo personalizado'}</h2>
             <p className="text-sm text-gray-500">Use campos como {'{{nome_cliente}}'}, {'{{data_evento}}'}, {'{{horario}}'} e {'{{endereco}}'}.</p>
             <input required minLength={2} maxLength={100} value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="Nome do modelo" className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
             <textarea required maxLength={5000} rows={7} value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Escreva sua mensagem..." className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
-            <div className="flex gap-2"><button disabled={saving} type="submit" className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar modelo'}</button>{editingId && <button type="button" onClick={() => { setEditingId(null); setCustomTitle(''); setCustomBody(''); }} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button>}</div>
+            <div className="flex gap-2"><button disabled={saving} type="submit" className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar modelo'}</button>{(editingId || editingBuiltinId) && <button type="button" onClick={() => { setEditingId(null); setEditingBuiltinId(null); setCustomTitle(''); setCustomBody(''); }} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button>}</div>
           </form>
           <div className="space-y-3">
             <h2 className="text-lg font-bold text-gray-900">Biblioteca de modelos</h2>
-            {templates.map((t) => <article key={t.id} className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4"><div className="min-w-0"><h3 className="text-sm font-semibold text-gray-900">{t.title}</h3><p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-gray-500">{t.body}</p><span className="mt-2 inline-block rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">{t.builtin ? 'Modelo de exemplo' : 'Personalizado'}</span></div>{!t.builtin && <div className="flex shrink-0 flex-col gap-2"><button type="button" onClick={() => editTemplate(t)} className="text-xs font-semibold text-[#8054d8]">Editar</button><button type="button" onClick={() => setDeleteCandidate(t)} className="text-xs font-semibold text-red-600">Excluir</button></div>}</article>)}
+            {templates.map((t) => <article key={t.id} className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4"><div className="min-w-0"><h3 className="text-sm font-semibold text-gray-900">{t.title}</h3><p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-gray-500">{t.body}</p><span className="mt-2 inline-block rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">{t.builtin ? 'Modelo de exemplo' : 'Personalizado'}</span></div><div className="flex shrink-0 flex-col gap-2"><button type="button" onClick={() => editTemplate(t)} className="text-xs font-semibold text-[#8054d8]">Editar</button>{!t.builtin && <button type="button" onClick={() => setDeleteCandidate(t)} className="text-xs font-semibold text-red-600">Excluir</button>}</div></article>)}
           </div>
         </div>}
 
