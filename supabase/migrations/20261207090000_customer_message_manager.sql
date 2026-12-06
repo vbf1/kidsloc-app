@@ -50,12 +50,12 @@ create table if not exists public.customer_message_logs (
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   sent_at timestamptz,
-  constraint customer_message_logs_company_customer_fkey
-    foreign key (company_id, customer_id) references public.customers(company_id, id) on delete set null,
-  constraint customer_message_logs_company_rental_fkey
-    foreign key (company_id, rental_id) references public.rentals(company_id, id) on delete set null,
-  constraint customer_message_logs_company_template_fkey
-    foreign key (company_id, template_id) references public.customer_message_templates(company_id, id) on delete set null
+  constraint customer_message_logs_customer_fkey
+    foreign key (customer_id) references public.customers(id) on delete set null,
+  constraint customer_message_logs_rental_fkey
+    foreign key (rental_id) references public.rentals(id) on delete set null,
+  constraint customer_message_logs_template_fkey
+    foreign key (template_id) references public.customer_message_templates(id) on delete set null
 );
 
 create index if not exists customer_message_logs_company_created_idx
