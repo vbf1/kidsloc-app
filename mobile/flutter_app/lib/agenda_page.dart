@@ -23,6 +23,7 @@ class _AgendaPageState extends State<AgendaPage> {
   List<Map<String, dynamic>> _rentals = [];
   List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _rentalItems = [];
+  List<Map<String, dynamic>> _maintenanceRecords = [];
   Map<String, int> _availableUnits = {};
   Map<String, String> _customerNames = {};
   CompanyRealtimeSubscription? _realtime;
@@ -35,7 +36,7 @@ class _AgendaPageState extends State<AgendaPage> {
       client: Supabase.instance.client,
       companyId: widget.companyId,
       channelName: 'kidsloc-mobile-agenda-${widget.companyId}',
-      tables: const ['rentals', 'rental_events', 'rental_items', 'product_units'],
+      tables: const ['rentals', 'rental_events', 'rental_items', 'product_units', 'maintenance_records'],
       onChange: () { if (mounted) _load(showLoading: false); },
     );
   }
@@ -101,6 +102,14 @@ class _AgendaPageState extends State<AgendaPage> {
           .range(start, end));
       final loaded = await Future.wait([rentalsFuture, customersFuture, productsFuture]);
       final rentals = loaded[0];
+      final maintenanceRecords = await _fetchAllRows((start, end) => client
+          .from('maintenance_records')
+          .select('product_id,product_unit_id,started_at,completed_at,status')
+          .eq('company_id', widget.companyId)
+          .inFilter('status', ['open', 'in_progress'])
+          .lte('started_at', _dateKey(lastDay))
+          .order('started_at')
+          .range(start, end));
       final customers = loaded[1];
       final products = loaded[2];
       final rentalIds = rentals.map((e) => e['id'].toString()).toList();
@@ -140,6 +149,7 @@ class _AgendaPageState extends State<AgendaPage> {
         _rentals = rentals;
         _products = products;
         _rentalItems = rentalItems;
+        _maintenanceRecords = maintenanceRecords;
         _availableUnits = availableUnits;
         _customerNames = {for (final e in customers) e['id'].toString(): e['name']?.toString() ?? 'Cliente'};
         _loading = false;
@@ -198,6 +208,11 @@ class _AgendaPageState extends State<AgendaPage> {
           !_selected.isBefore(_parse(r['start_date'])) &&
           !_selected.isAfter(_parse(r['end_date']));
     }).map((r) => r['id'].toString()).toSet();
+    final maintenanceProductIds = _maintenanceRecords.where((record) =>
+        record['product_unit_id'] == null &&
+        record['started_at'].toString().compareTo(_dateKey(_selected)) <= 0 &&
+        (record['completed_at'] == null || record['completed_at'].toString().compareTo(_dateKey(_selected)) >= 0)
+    ).map((record) => record['product_id'].toString()).toSet();
     final occupiedByProduct = <String, int>{};
     for (final item in _rentalItems) {
       final rentalId = item['rental_id'].toString();
@@ -297,17 +312,18 @@ class _AgendaPageState extends State<AgendaPage> {
                               ..._products.skip(_productPage * 6).take(6).map((product) {
                                 final used = occupiedByProduct[product['id'].toString()] ?? 0;
                                 final total = product['inventory_mode'] == 'individual' ? (_availableUnits[product['id'].toString()] ?? 0) : (product['total_quantity'] as num? ?? 0).toInt();
-                                final available = (total - used).clamp(0, total);
+                                final inMaintenance = maintenanceProductIds.contains(product['id'].toString());
+                                final available = inMaintenance ? 0 : (total - used).clamp(0, total);
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 10),
                                   child: Row(children: [
                                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                       Text(product['name']?.toString() ?? 'Brinquedo', style: const TextStyle(fontWeight: FontWeight.w600)),
-                                      Text(product['inventory_mode'] == 'individual' ? 'Unidades cadastradas em condição de uso' : 'Controle por quantidade', style: Theme.of(context).textTheme.bodySmall),
+                                      Text(inMaintenance ? 'Em manutenção · indisponível' : (product['inventory_mode'] == 'individual' ? 'Unidades cadastradas em condição de uso' : 'Controle por quantidade'), style: Theme.of(context).textTheme.bodySmall),
                                     ])),
                                     Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                                       Text('$available de $total disponíveis', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                      Text('$used reservado(s)', style: Theme.of(context).textTheme.bodySmall),
+                                      Text(inMaintenance ? 'Bloqueado para novas locações' : '$used reservado(s)', style: Theme.of(context).textTheme.bodySmall),
                                     ]),
                                   ]),
                                 );
