@@ -11,6 +11,7 @@ import 'finance_page.dart';
 import 'reports_page.dart';
 import 'contracts_page.dart';
 import 'agenda_page.dart';
+import 'maintenance_page.dart';
 import 'widgets/pagination_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -756,6 +757,7 @@ class _HomePageState extends State<HomePage> {
     ['Contratos', 'rental_contracts'],
     ['Financeiro', 'financial_transactions'],
     ['Agenda', 'rentals'],
+    ['Manutenção', 'maintenance_records'],
   ];
 
   List<List<String>> get _visibleModules => _role == 'admin'
@@ -1054,6 +1056,10 @@ class _HomePageState extends State<HomePage> {
     } else if (table == 'rental_contracts') {
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ContractsPage(companyId: _companyId!),
+      ));
+    } else if (title == 'Manutenção') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => MaintenancePage(companyId: _companyId!),
       ));
     } else if (title == 'Agenda') {
       await Navigator.of(context).push(MaterialPageRoute<void>(
