@@ -183,7 +183,7 @@ begin
       'create policy %I on public.%I as restrictive for delete to authenticated using (public.has_company_module_permission(company_id,%L,%L))',
       'team_perm_'||r.module_name||'_delete',r.table_name,r.module_name,'delete');
   end loop;
-end $;
+end $$;
 
 -- Explicitly granted finance visibility can be delegated to staff.
 -- Financial writes remain restricted to existing administrator-only policies.
