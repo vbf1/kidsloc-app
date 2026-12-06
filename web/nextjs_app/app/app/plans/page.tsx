@@ -30,9 +30,9 @@ const premiumFeatures = [
   { title: 'Portal exclusivo do cliente', detail: 'Link individual para acompanhar cada locação.', status: 'available' },
   { title: 'Galeria dos brinquedos contratados', detail: 'Fotos, nomes, quantidades e detalhes dos itens da reserva.', status: 'available' },
   { title: 'Acompanhamento da reserva', detail: 'Data, horário, endereço, contrato, valores, sinal e saldo.', status: 'available' },
-  { title: 'Relatórios avançados', detail: 'Indicadores de faturamento, desempenho e evolução da empresa.', status: 'development' },
-  { title: 'Personalização da experiência', detail: 'Identidade visual ampliada da empresa nos documentos e no portal.', status: 'development' },
-  { title: 'Gestão avançada da equipe', detail: 'Mais recursos para organizar acessos e responsabilidades.', status: 'development' },
+  { title: 'Relatórios avançados', detail: 'Indicadores financeiros e operacionais por período e por brinquedo, com exportação CSV.', status: 'available' },
+  { title: 'Personalização da experiência', detail: 'Logo e dados da empresa nos orçamentos, contratos e portal do cliente.', status: 'available' },
+  { title: 'Gestão avançada da equipe', detail: 'Permissões personalizadas por função e por membro, além dos perfis atuais.', status: 'development' },
 ] as const;
 
 export default function PlansPage() {
