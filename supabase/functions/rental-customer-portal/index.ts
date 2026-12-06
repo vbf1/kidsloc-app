@@ -61,8 +61,8 @@ Deno.serve(async (req: Request) => {
       if (rentalError || !rental) return json({ error: "Locação não encontrada." }, 404);
       const { data: membership, error: membershipError } = await admin.from("company_members")
         .select("role").eq("company_id", rental.company_id).eq("user_id", authData.user.id).maybeSingle();
-      if (membershipError || !membership || membership.role !== "admin") {
-        return json({ error: "Somente o administrador da empresa pode desativar o link." }, 403);
+      if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
+        return json({ error: "Somente o proprietário ou administrador da empresa pode desativar o link." }, 403);
       }
       const { error: revokeError } = await admin.from("rental_customer_portal_tokens")
         .update({ revoked_at: new Date().toISOString() })
