@@ -110,10 +110,11 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isMaintenance = pathname.endsWith('/app/maintenance') || pathname.endsWith('/app/maintenance/');
   const isLogistics = pathname.endsWith('/app/logistics') || pathname.endsWith('/app/logistics/');
   const isFollowups = pathname.endsWith('/app/followups') || pathname.endsWith('/app/followups/');
+  const isInsights = pathname.endsWith('/app/insights') || pathname.endsWith('/app/insights/');
   const isPlans = pathname.endsWith('/app/plans') || pathname.endsWith('/app/plans/');
   const isLeadFesta = (pathname.endsWith('/app/leads') || pathname.endsWith('/app/leads/')) && !pathname.includes('/prospeccao');
   const isProspecting = pathname.includes('/app/leads/prospeccao');
-  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isPlans && !isCommunications;
+  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isInsights && !isPlans && !isCommunications;
 
   const companyItems: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
@@ -131,6 +132,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       ...(premiumActive ? [
         { label: 'Logística e rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const },
         { label: 'Recuperar orçamentos', shortLabel: 'Retornos', href: basePath + '/app/followups/', active: isFollowups, icon: 'funnel' as const },
+        { label: 'Inteligência gerencial', shortLabel: 'Insights', href: basePath + '/app/insights/', active: isInsights, icon: 'chart' as const },
       ] : []),
     ];
   const items: NavItem[] = [
