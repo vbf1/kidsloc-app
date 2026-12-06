@@ -649,15 +649,18 @@ class _RentalCreatePageState extends State<RentalCreatePage> {
         // Until the production migration is applied, use the previous RPC pair
         // only when PostgREST explicitly reports the atomic function as missing.
         if (e.code != 'PGRST202') rethrow;
+        String fallbackRentalId;
         if (widget.rentalId == null) {
-          await Supabase.instance.client.rpc('create_rental_with_items', params: params);
+          final createdId = await Supabase.instance.client.rpc('create_rental_with_items', params: params);
+          fallbackRentalId = createdId.toString();
         } else {
-          params['p_rental_id'] = widget.rentalId!;
+          fallbackRentalId = widget.rentalId!;
+          params['p_rental_id'] = fallbackRentalId;
           await Supabase.instance.client.rpc('update_rental_with_items', params: params);
         }
         await Supabase.instance.client.rpc('set_rental_deposit_amount', params: {
           'p_company_id': widget.companyId,
-          'p_rental_id': widget.rentalId ?? params['p_rental_id'],
+          'p_rental_id': fallbackRentalId,
           'p_deposit_amount': deposit,
         });
       }
