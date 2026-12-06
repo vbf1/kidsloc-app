@@ -43,8 +43,8 @@ export default function CustomerRentalPortalPage() {
   const [error, setError] = useState('');
 
   // The token is read from the URL after hydration to keep the page compatible with static export.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(new URLSearchParams(window.location.search).get('token') ?? '');
     setReady(true);
   }, []);
