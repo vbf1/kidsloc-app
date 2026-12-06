@@ -1,0 +1,18 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(12);
+select ok(exists (select 1 from information_schema.columns where table_schema='public' and table_name='company_subscriptions' and column_name='activation_method'), 'manual activation method is recorded');
+select ok(exists (select 1 from information_schema.columns where table_schema='public' and table_name='company_subscriptions' and column_name='payment_reference'), 'Pix payment reference can be recorded');
+select ok(exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscription_audit'), 'manual activation audit table exists');
+select ok((select relrowsecurity from pg_class where oid='public.company_subscription_audit'::regclass) and not has_table_privilege('authenticated','public.company_subscription_audit','SELECT') and has_table_privilege('service_role','public.company_subscription_audit','INSERT'), 'audit data is protected from browser clients');
+select ok(to_regprocedure('public.admin_list_company_subscriptions()') is not null, 'platform owner subscription listing RPC exists');
+select ok(to_regprocedure('public.admin_activate_company_premium(uuid,timestamp with time zone,text,text)') is not null, 'manual Pix activation RPC exists');
+select ok(to_regprocedure('public.admin_deactivate_company_premium(uuid,text)') is not null, 'manual deactivation RPC exists');
+select ok(not has_function_privilege('anon','public.admin_activate_company_premium(uuid,timestamp with time zone,text,text)','EXECUTE') and has_function_privilege('authenticated','public.admin_activate_company_premium(uuid,timestamp with time zone,text,text)','EXECUTE'), 'activation RPC requires authenticated platform-owner identity');
+select ok((select prosecdef from pg_proc where oid='public.admin_activate_company_premium(uuid,timestamp with time zone,text,text)'::regprocedure) and (select proconfig @> array['search_path=""'] from pg_proc where oid='public.admin_activate_company_premium(uuid,timestamp with time zone,text,text)'::regprocedure), 'activation RPC uses definer security with empty search path');
+select ok((select prosecdef from pg_proc where oid='public.admin_deactivate_company_premium(uuid,text)'::regprocedure) and (select proconfig @> array['search_path=""'] from pg_proc where oid='public.admin_deactivate_company_premium(uuid,text)'::regprocedure), 'deactivation RPC uses definer security with empty search path');
+select ok(exists (select 1 from pg_constraint where conrelid='public.company_subscriptions'::regclass and conname='company_subscriptions_premium_requires_provider'), 'active Premium state requires valid manual or provider provenance');
+select ok(not has_table_privilege('anon','public.company_subscriptions','SELECT') and not has_table_privilege('authenticated','public.company_subscriptions','UPDATE'), 'subscription state remains unavailable for direct client writes');
+select ok(exists (select 1 from pg_indexes where schemaname='public' and indexname='company_subscription_audit_company_created_idx'), 'subscription audit is indexed by company and date');
+select * from finish();
+rollback;
