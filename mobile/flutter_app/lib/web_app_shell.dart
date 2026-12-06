@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'services/push_notifications.dart';
@@ -12,6 +13,7 @@ import 'services/push_notifications.dart';
 const _kidsLocWebUrl = 'https://vbf1.github.io/kidsloc-app/login/';
 const _kidsLocWebHost = 'vbf1.github.io';
 const _kidsLocWebPath = '/kidsloc-app';
+const _lastVisitedRouteKey = 'kidsloc.last_visited_route.v1';
 
 bool _isKidsLocUrl(Uri uri) =>
     uri.scheme == 'https' &&
@@ -35,6 +37,7 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
   String? _lastRegisteredSession;
   String? _webVersion;
   bool _versionCheckInProgress = false;
+  String? _lastSavedRoute;
 
   @override
   void initState() {
@@ -56,7 +59,8 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
               _pageError = null;
             });
           },
-          onPageFinished: (_) {
+          onPageFinished: (url) {
+            unawaited(_saveLastVisitedRoute(url));
             if (!mounted) return;
             setState(() {
               _loading = false;
@@ -97,13 +101,72 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_checkForWebUpdate());
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_controller.currentUrl().then((url) {
+        if (url != null) return _saveLastVisitedRoute(url);
+      }));
     }
   }
 
-  Uri _urlForVersion(String? version) {
-    final uri = Uri.parse(_kidsLocWebUrl);
+  Uri _urlForVersion(String? version, {Uri? route}) {
+    final uri = route ?? Uri.parse(_kidsLocWebUrl);
     if (version == null || version.isEmpty) return uri;
-    return uri.replace(queryParameters: {'v': version});
+    final query = Map<String, String>.from(uri.queryParameters)..['v'] = version;
+    return uri.replace(queryParameters: query);
+  }
+
+  bool _isRestorableAppRoute(Uri uri) =>
+      _isKidsLocUrl(uri) &&
+      uri.path.startsWith('$_kidsLocWebPath/app/') &&
+      !uri.queryParameters.keys.any((key) =>
+          const {'token', 'code', 'access_token', 'refresh_token', 'state'}
+              .contains(key.toLowerCase()));
+
+  Future<Uri> _routeToRestore() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final saved = preferences.getString(_lastVisitedRouteKey);
+      if (saved != null) {
+        final uri = Uri.tryParse(saved);
+        if (uri != null && _isRestorableAppRoute(uri)) return uri;
+      }
+    } catch (error) {
+      debugPrint('KidsLoc: não foi possível recuperar a última tela: $error');
+    }
+    return Uri.parse(_kidsLocWebUrl);
+  }
+
+  Future<void> _saveLastVisitedRoute(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !_isRestorableAppRoute(uri)) return;
+    // Never persist credentials, tokens, or transient authentication callbacks.
+    final safeUri = uri.replace(queryParameters: {
+      for (final entry in uri.queryParameters.entries)
+        if (!const {'token', 'code', 'access_token', 'refresh_token', 'state'}
+            .contains(entry.key.toLowerCase()))
+          entry.key: entry.value,
+    });
+    final value = safeUri.toString();
+    if (_lastSavedRoute == value) return;
+    _lastSavedRoute = value;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_lastVisitedRouteKey, value);
+    } catch (error) {
+      debugPrint('KidsLoc: não foi possível salvar a última tela: $error');
+    }
+  }
+
+  Future<void> _clearLastVisitedRoute() async {
+    _lastSavedRoute = null;
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.remove(_lastVisitedRouteKey);
+    } catch (error) {
+      debugPrint('KidsLoc: não foi possível limpar a última tela: $error');
+    }
   }
 
   Future<String?> _fetchWebVersion() async {
@@ -141,7 +204,9 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
     final version = await _fetchWebVersion();
     if (!mounted) return;
     _webVersion = version;
-    await _controller.loadRequest(_urlForVersion(version));
+    final route = await _routeToRestore();
+    if (!mounted) return;
+    await _controller.loadRequest(_urlForVersion(version, route: route));
   }
 
   Future<void> _checkForWebUpdate() async {
@@ -162,7 +227,12 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
       });
       await _controller.clearCache();
       _webVersion = latestVersion;
-      await _controller.loadRequest(_urlForVersion(latestVersion));
+      final currentUrl = await _controller.currentUrl();
+      final currentUri = currentUrl == null ? null : Uri.tryParse(currentUrl);
+      final route = currentUri != null && _isRestorableAppRoute(currentUri)
+          ? currentUri
+          : await _routeToRestore();
+      await _controller.loadRequest(_urlForVersion(latestVersion, route: route));
     } finally {
       _versionCheckInProgress = false;
     }
@@ -192,6 +262,7 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
           _lastRegisteredSession = sessionKey;
           break;
         case 'logout':
+          await _clearLastVisitedRoute();
           await PushNotifications.unregisterCurrentDevice();
           _lastRegisteredSession = null;
           break;
