@@ -28,7 +28,7 @@ begin
       raise exception 'Equipamento não encontrado nesta empresa.';
     end if;
 
-    if new.status = 'open' then
+    if new.status in ('open', 'in_progress') then
       if exists (
         select 1
           from public.rental_items ri
@@ -70,7 +70,7 @@ begin
         from public.maintenance_records m
        where m.company_id = v_company_id
          and m.product_id = new.product_id
-         and m.status = 'open'
+         and m.status in ('open', 'in_progress')
          and m.started_at <= v_end_date
          and coalesce(m.completed_at, 'infinity'::date) >= v_start_date
     ) then
