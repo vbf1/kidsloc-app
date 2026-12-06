@@ -301,17 +301,48 @@ export default function RentalsPage() {
       p_responsible_user_ids: values.responsible_user_ids,
       p_start_time: values.start_time,
       p_end_time: values.end_time,
-      p_deposit_amount: depositAmount,
     };
     try {
+      const atomicArgs = { ...commonArgs, p_deposit_amount: depositAmount };
+      let atomicError: { code?: string; message: string } | null = null;
       if (editingRental) {
         const { error } = await supabase.rpc('update_rental_with_items_and_deposit', {
-          ...commonArgs, p_rental_id: editingRental.id,
+          ...atomicArgs, p_rental_id: editingRental.id,
         });
-        if (error) { setFormError(formatSaveError(error.message)); return; }
+        atomicError = error;
       } else {
-        const { error } = await supabase.rpc('create_rental_with_items_and_deposit', commonArgs);
-        if (error) { setFormError(formatSaveError(error.message)); return; }
+        const { error } = await supabase.rpc('create_rental_with_items_and_deposit', atomicArgs);
+        atomicError = error;
+      }
+
+      // Production may not have received this new migration yet. Fall back only
+      // when PostgREST confirms the atomic RPC is absent from the schema cache.
+      if (atomicError?.code === 'PGRST202') {
+        let legacyRentalId = editingRental?.id ?? null;
+        if (editingRental) {
+          const { error } = await supabase.rpc('update_rental_with_items', {
+            ...commonArgs, p_rental_id: editingRental.id,
+          });
+          if (error) { setFormError(formatSaveError(error.message)); return; }
+        } else {
+          const { data, error } = await supabase.rpc('create_rental_with_items', commonArgs);
+          if (error) { setFormError(formatSaveError(error.message)); return; }
+          legacyRentalId = typeof data === 'string' ? data : null;
+        }
+        if (!legacyRentalId) {
+          setFormError('A locação foi salva, mas não foi possível identificar o registro para atualizar o sinal. Abra a locação e tente novamente.');
+          return;
+        }
+        const { error: depositError } = await supabase.rpc('set_rental_deposit_amount', {
+          p_company_id: companyId, p_rental_id: legacyRentalId, p_deposit_amount: depositAmount,
+        });
+        if (depositError) {
+          setFormError('A locação foi salva, mas o sinal não foi atualizado: ' + depositError.message);
+          return;
+        }
+      } else if (atomicError) {
+        setFormError(formatSaveError(atomicError.message));
+        return;
       }
       setNotice(editingRental ? 'Locação atualizada com sucesso.' : 'Locação criada com sucesso. A confirmação pelo WhatsApp fica disponível nos detalhes da locação.');
       setFormOpen(false);
