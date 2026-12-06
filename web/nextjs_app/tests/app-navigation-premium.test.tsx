@@ -57,6 +57,7 @@ describe('AppNavigation Premium visibility', () => {
     renderNavigation();
 
     expect(await screen.findByRole('link', { name: /Logística e rotas/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Recuperar orçamentos/ })).toBeTruthy();
   });
 
   it('hides the offer and displays the active status for subscribed companies', async () => {
