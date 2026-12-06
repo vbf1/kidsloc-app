@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 
 select ok(
   exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscriptions'),
@@ -57,6 +57,34 @@ select ok(
   (select prosecdef from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure)
   and (select proconfig @> array['search_path='] from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure),
   'subscription status RPC is security definer with an empty search path'
+);
+
+select ok(
+  exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscription_events'),
+  'billing webhook event ledger exists'
+);
+select ok(
+  (select relrowsecurity from pg_class where oid='public.company_subscription_events'::regclass),
+  'billing webhook event ledger has row level security enabled'
+);
+select ok(
+  not has_table_privilege('anon','public.company_subscription_events','SELECT')
+  and not has_table_privilege('authenticated','public.company_subscription_events','SELECT')
+  and has_table_privilege('service_role','public.company_subscription_events','INSERT'),
+  'only trusted server role can read or write webhook event ledger'
+);
+select ok(
+  exists (select 1 from pg_indexes where schemaname='public' and indexname='company_subscription_events_company_created_idx')
+  and exists (
+    select 1 from pg_constraint
+    where conrelid='public.company_subscription_events'::regclass
+      and contype='u'
+      and conkey = array[
+        (select attnum from pg_attribute where attrelid='public.company_subscription_events'::regclass and attname='billing_provider'),
+        (select attnum from pg_attribute where attrelid='public.company_subscription_events'::regclass and attname='provider_event_id')
+      ]::smallint[]
+  ),
+  'webhook event ledger supports company lookup and provider-event idempotency'
 );
 
 select * from finish();
