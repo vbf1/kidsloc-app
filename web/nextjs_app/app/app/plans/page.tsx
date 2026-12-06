@@ -35,7 +35,7 @@ const premiumFeatures = [
   { title: 'Gestão avançada da equipe', detail: 'Controle individual de acesso por módulo e ação, com histórico de alterações. A visualização financeira pode ser delegada; alterações financeiras continuam restritas aos administradores.', status: 'available' },
   { title: 'Logística e rotas', detail: 'Agrupe entregas e retiradas por dia, ordene as paradas, acompanhe a execução e abra o trajeto no Google Maps.', status: 'available' },
   { title: 'Agenda inteligente', detail: 'Visualizações semanais e diárias, alertas de conflito e programação operacional das equipes.', status: 'development' },
-  { title: 'Recuperação de orçamentos', detail: 'Identifique propostas sem retorno, organize contatos pendentes e acompanhe a conversão pelo LeadFesta.', status: 'development' },
+  { title: 'Recuperação de orçamentos', detail: 'Identifique propostas sem retorno, programe contatos, abra mensagens personalizadas no WhatsApp e acompanhe a conclusão dos retornos.', status: 'available' },
   { title: 'Comunicação programada', detail: 'Organize lembretes e mensagens por etapa da locação, com integração de WhatsApp mediante provedor compatível.', status: 'development' },
   { title: 'Histórico de avarias e fotos', detail: 'Registre danos, evidências, custos e histórico de cada brinquedo junto às manutenções.', status: 'development' },
   { title: 'Assistente inteligente KidsLoc', detail: 'Resumos e recomendações com base nos dados da empresa; respostas por IA dependem da configuração segura do serviço de IA.', status: 'development' },
