@@ -166,9 +166,10 @@ export default function ContractsPage(){
   const rental={...(old.rental??{}),start_date:editDate,end_date:editEndDate||editDate,start_time:editStartTime||null,end_time:editEndTime||null,delivery_address:formatRentalAddress(editAddressParts)||null,delivery_fee:fee,discount:discountValue,total_amount:total};
   const snapshot={...old,company:{name:companyName,...companySettings},customer,rental,items:parsedItems,terms:editTerms.trim()};
   const invalidate=['sent','viewed','expired'].includes(contractStatus(editing));
-  const {error:e}=await supabase.rpc('update_rental_contract_snapshot',{p_contract_id:editing.id,p_snapshot:snapshot,p_invalidate_link:invalidate});
+  const {data:updated,error:e}=await supabase.rpc('update_rental_contract_snapshot',{p_contract_id:editing.id,p_snapshot:snapshot,p_invalidate_link:invalidate});
   setSavingEdit(false);
   if(e){setError('Não foi possível salvar as alterações: '+e.message);return;}
+  if(updated!==true){setError('Este contrato não foi alterado. Ele pode ter sido assinado ou atualizado em outra sessão. Atualize a lista e tente novamente.');return;}
   setEditing(null);setNotice('Contrato atualizado. Se já havia um link enviado, gere um novo link para o cliente.');await load();
  }
  async function lookupCompanyCep(value:string){const digits=value.replace(/\D/g,'');if(digits.length!==8)return;setCompanyCepLoading(true);setCompanyCepMessage('');try{const result=await lookupCep(digits);if(!result){setCompanyCepMessage('CEP não encontrado. Confira o número ou preencha o endereço manualmente.');return;}setCompanyForm(v=>({...v,street:result.street||v.street,neighborhood:result.neighborhood||v.neighborhood,city:result.city||v.city,state:result.state||v.state,complement:v.complement||result.complement}));setCompanyCepMessage('Endereço localizado. Confira e complete o número e complemento.');}catch{setCompanyCepMessage('Não foi possível consultar o CEP agora. Você pode preencher os campos manualmente.');}finally{setCompanyCepLoading(false);}}
