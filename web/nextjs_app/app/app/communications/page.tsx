@@ -23,7 +23,7 @@ function dateLabel(value: string) {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('pt-BR');
 }
-function normalizePhone(value: string) { return value.replace(/\\D/g, ''); }
+function normalizePhone(value: string) { return value.replace(/\D/g, ''); }
 function fillTemplate(body: string, rental: Rental | null) {
   const values: Record<string, string> = {
     nome_cliente: rental?.customer?.name || 'cliente',
@@ -32,7 +32,7 @@ function fillTemplate(body: string, rental: Rental | null) {
     endereco: rental?.delivery_address || '[endereço]',
     itens_locados: rental?.items?.map((item) => (item.quantity > 1 ? item.quantity + 'x ' : '') + (item.product?.name || 'Item')).join(', ') || '[itens da locação]',
   };
-  return body.replace(/{{\\s*([a-z_]+)\\s*}}/gi, (_, key: string) => values[key.toLowerCase()] ?? '');
+  return body.replace(/{{\s*([a-z_]+)\s*}}/gi, (_, key: string) => values[key.toLowerCase()] ?? '');
 }
 
 export default function CommunicationsPage() {
