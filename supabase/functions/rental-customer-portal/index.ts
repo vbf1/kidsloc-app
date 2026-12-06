@@ -141,6 +141,7 @@ Deno.serve(async (req: Request) => {
         name: safeString(product?.name, 180) || "Item contratado",
         description: safeString(product?.description, 500),
         quantity: Number(item.quantity),
+        subtotal: money(item.subtotal),
         image_url: imageUrl,
       };
     }));
@@ -168,6 +169,8 @@ Deno.serve(async (req: Request) => {
     const configuredDeposit = rental.deposit_percentage === null
       ? total * money(companySettingsResult.data?.default_deposit_percentage ?? 30) / 100
       : money(rental.deposit_amount);
+    const depositTarget = Math.min(total, configuredDeposit);
+    const receivedTotal = Math.min(total, paidTotal);
     const settings = (company.contract_settings ?? {}) as Record<string, unknown>;
     const rawLogo = safeString(company.contract_logo_url, 1000);
     const logoUrl = rawLogo.startsWith("https://") ? rawLogo : null;
@@ -205,9 +208,10 @@ Deno.serve(async (req: Request) => {
         delivery_fee: money(rental.delivery_fee),
         discount: money(rental.discount),
         total: total,
-        deposit_target: Math.min(total, configuredDeposit),
-        paid: Math.min(total, paidTotal),
-        balance: Math.max(0, total - paidTotal),
+        deposit_target: depositTarget,
+        deposit_paid: Math.min(depositTarget, receivedTotal),
+        paid: receivedTotal,
+        balance: Math.max(0, total - receivedTotal),
       },
       items: portalItems,
       contract,
