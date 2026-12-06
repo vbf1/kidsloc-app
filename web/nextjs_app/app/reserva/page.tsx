@@ -14,6 +14,7 @@ type PortalData = {
     total: number; deposit_target: number; deposit_paid: number; paid: number; balance: number;
   };
   items: Array<{ name: string; description: string; quantity: number; subtotal: number; image_url: string | null }>;
+  payments: Array<{ amount: number; payment_method: string; paid_at: string | null }>;
   contract: { number: number; status: string; pdf_url: string | null } | null;
   link_expires_at: string;
 };
@@ -105,6 +106,16 @@ export default function CustomerRentalPortalPage() {
             <div className="border-t border-slate-100 pt-3"><div className="flex justify-between gap-3"><span className="font-bold text-slate-700">Saldo restante</span><strong className="text-xl font-extrabold text-[#6840bd]">{brl(data.rental.balance)}</strong></div></div>
             {(data.rental.delivery_fee > 0 || data.rental.discount > 0) && <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>Taxa de entrega: {brl(data.rental.delivery_fee)}</span><span>Desconto: {brl(data.rental.discount)}</span></div>}
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-base font-extrabold text-slate-900">Pagamentos registrados</h2>
+          {data.payments.length > 0 ? <div className="mt-4 divide-y divide-slate-100">
+            {data.payments.map((payment, index) => <div key={index} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+              <div><p className="text-sm font-semibold text-slate-800">{payment.payment_method || 'Forma de pagamento não informada'}</p><p className="mt-1 text-xs text-slate-500">{payment.paid_at ? date(payment.paid_at) : 'Data não informada'}</p></div>
+              <strong className="text-sm text-emerald-700">{brl(payment.amount)}</strong>
+            </div>)}
+          </div> : <p className="mt-3 text-sm text-slate-500">Ainda não há pagamentos detalhados registrados para esta locação.</p>}
         </section>
 
         {data.contract && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6"><div><h2 className="font-extrabold text-slate-900">Contrato da locação</h2><p className="mt-1 text-sm text-slate-500">Contrato nº {data.contract.number} · {data.contract.status === 'signed' ? 'Assinado' : data.contract.status === 'sent' || data.contract.status === 'viewed' ? 'Aguardando assinatura' : data.contract.status === 'cancelled' ? 'Cancelado' : data.contract.status === 'expired' ? 'Expirado' : 'Documento disponível'}</p></div>{data.contract.pdf_url ? <a href={data.contract.pdf_url} target="_blank" rel="noreferrer" className="inline-flex justify-center rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-bold text-white">Visualizar contrato</a> : <span className="text-xs text-slate-400">Documento ainda não disponível.</span>}</section>}
