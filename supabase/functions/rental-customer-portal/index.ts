@@ -88,19 +88,17 @@ Deno.serve(async (req: Request) => {
       const tokenHash = await sha256(token);
       const expiresAt = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString();
 
-      const { error: revokeError } = await admin.from("rental_customer_portal_tokens")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("rental_id", rental.id).is("revoked_at", null);
-      if (revokeError) return json({ error: "Não foi possível atualizar o link anterior." }, 500);
-
-      const { error: insertError } = await admin.from("rental_customer_portal_tokens").insert({
-        company_id: rental.company_id,
-        rental_id: rental.id,
-        token_hash: tokenHash,
-        expires_at: expiresAt,
-        created_by: authData.user.id,
+      const { error: rotationError } = await admin.rpc("rotate_rental_customer_portal_token", {
+        p_company_id: rental.company_id,
+        p_rental_id: rental.id,
+        p_token_hash: tokenHash,
+        p_expires_at: expiresAt,
+        p_created_by: authData.user.id,
       });
-      if (insertError) return json({ error: "Não foi possível gerar o link do portal." }, 500);
+      if (rotationError) {
+        console.error("Falha ao rotacionar link do portal:", rotationError.message);
+        return json({ error: "Não foi possível gerar o link do portal. Tente novamente." }, 500);
+      }
 
       return json({ token, expires_at: expiresAt });
     }
