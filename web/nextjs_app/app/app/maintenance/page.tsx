@@ -113,7 +113,7 @@ export default function MaintenancePage() {
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#f8f7fc]"><p className="rounded-xl bg-white px-5 py-4 text-sm text-gray-600 shadow">Carregando manutenção...</p></main>;
   if (!workspace) return <main className="p-6"><p role="alert">{error || 'Não foi possível abrir o módulo.'}</p></main>;
 
-  const openRecords = records.filter((record) => record.status === 'open');
+  const openRecords = records.filter((record) => ['open', 'in_progress'].includes(record.status));
   return (
     <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role}
       companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
@@ -164,12 +164,12 @@ export default function MaintenancePage() {
                   <div className="min-w-0"><h3 className="break-words text-sm font-extrabold text-[#302a3d]">{record.products?.name ?? products.find((p) => p.id === record.product_id)?.name ?? 'Equipamento'}</h3>
                     <p className="mt-1 text-xs text-[#777187]">Início: {new Date(record.started_at + 'T00:00:00').toLocaleDateString('pt-BR')} · Custo: {Number(record.cost).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</p>
                   </div>
-                  <span className={record.status === 'open' ? 'rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800' : 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800'}>{record.status === 'open' ? 'Em manutenção' : 'Concluída'}</span>
+                  <span className={record.status !== 'completed' && record.status !== 'cancelled' ? 'rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800' : 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800'}>{record.status === 'open' ? 'Aguardando' : record.status === 'in_progress' ? 'Em manutenção' : record.status === 'completed' ? 'Concluída' : 'Cancelada'}</span>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm text-[#514b60]">{record.description}</p>
                 {record.notes && <p className="mt-2 whitespace-pre-wrap break-words text-xs text-[#777187]">{record.notes}</p>}
                 {record.completed_at && <p className="mt-2 text-xs text-emerald-700">Concluída em {new Date(record.completed_at + 'T00:00:00').toLocaleDateString('pt-BR')}</p>}
-                {record.status === 'open' && <button type="button" onClick={() => void finishMaintenance(record)} className="mt-4 rounded-xl border border-emerald-200 px-3.5 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50">Marcar como concluída</button>}
+                {['open', 'in_progress'].includes(record.status) && <button type="button" onClick={() => void finishMaintenance(record)} className="mt-4 rounded-xl border border-emerald-200 px-3.5 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50">Marcar como concluída</button>}
               </article>)}
             </div>}
         </section>
