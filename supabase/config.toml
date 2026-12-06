@@ -45,3 +45,6 @@ verify_jwt = false
 
 [functions.send-employee-push]
 verify_jwt = false
+
+[functions.rental-customer-portal]
+verify_jwt = false
