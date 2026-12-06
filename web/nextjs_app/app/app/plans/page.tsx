@@ -117,7 +117,7 @@ export default function PlansPage() {
           <p className="text-xs font-bold uppercase tracking-[.18em] text-purple-100">Planos KidsLoc</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Escolha como sua empresa quer crescer</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-purple-50 sm:text-base">O plano gratuito oferece o essencial para organizar suas locações. O Premium foi pensado para profissionalizar o atendimento, economizar tempo e dar mais visibilidade aos resultados.</p>
-          <span className="mt-5 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">Comparação de benefícios — proposta em planejamento</span>
+          <span className="mt-5 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">Ativação manual após confirmação do Pix</span>
         </header>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-live="polite">
@@ -148,7 +148,7 @@ export default function PlansPage() {
             <p className="text-xs font-bold uppercase tracking-wider text-[#8054d8]">Para profissionalizar</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">Premium</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">Tudo do Gratuito, mais recursos que melhoram a experiência do cliente e ajudam na gestão.</p>
             <ul className="mt-5 space-y-4">{premiumFeatures.map((feature) => <li key={feature.title} className="flex items-start gap-3"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-purple-50 text-sm text-[#8054d8]">✦</span><span><strong className="block text-sm text-slate-900">{feature.title}</strong><span className="mt-0.5 block text-xs leading-5 text-slate-500">{feature.detail}</span></span></li>)}</ul>
-            <p className="mt-5 rounded-xl bg-purple-50 p-3 text-xs leading-5 text-purple-800">Preço, cobrança e liberação do Premium ainda serão definidos. Nenhuma assinatura será ativada por esta página.</p>
+            <p className="mt-5 rounded-xl bg-purple-50 p-3 text-xs leading-5 text-purple-800">O Premium é ativado pelo proprietário da plataforma após confirmar o recebimento do Pix. Consulte o responsável pela plataforma para obter as instruções. Esta página não realiza cobranças.</p>
           </section>
         </div>
 
@@ -156,7 +156,7 @@ export default function PlansPage() {
           <h2 className="text-lg font-bold text-slate-900">Por que as notificações ficam no Gratuito?</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">Porque avisos básicos de agenda, reservas, pagamentos e manutenção são parte essencial de um aplicativo de gestão. O Premium não retira o que é fundamental: ele acrescenta ferramentas avançadas para gerar mais valor ao negócio.</p>
         </section>
-        <p className="text-center text-xs leading-5 text-slate-500">Os benefícios Premium apresentados são uma proposta de produto. A disponibilidade será informada quando cada recurso estiver concluído.</p>
+        <p className="text-center text-xs leading-5 text-slate-500">Os recursos Premium são liberados para a empresa quando a assinatura estiver ativa e cada recurso estiver concluído.</p>
       </div>
     </AppShell>
   );
