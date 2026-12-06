@@ -154,7 +154,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
             <NavIcon name={item.icon} />{item.label}
             {item.active && <span className="ml-auto size-2 rounded-full bg-[#ffd34e]" />}
           </Link>)}
-          {premiumActive && <div className="mt-2 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>Premium ativo</div>}
+          {premiumActive && <div className="mt-2 flex items-center gap-2 px-3 py-2 text-xs font-medium text-emerald-700" role="status"><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><span>Plano Premium</span><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Ativo</span></div>}
         </div>
       </div>
 
@@ -177,7 +177,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
                 </span>
                 <span className="leading-tight">{item.label}</span>
               </Link>)}
-              {premiumActive && <div className="col-span-2 flex min-h-14 items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700">✓</span><span>Premium ativo</span></div>}
+              {premiumActive && <div className="col-span-2 flex items-center justify-center gap-2 px-2 py-2 text-xs font-medium text-emerald-700" role="status"><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><span>Plano Premium</span><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Ativo</span></div>}
             </div>
           </section>
         </>}
