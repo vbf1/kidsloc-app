@@ -34,7 +34,7 @@ select throws_ok(
     50, jsonb_build_array(jsonb_build_object(
       'product_id', 'd9400000-0000-4000-8000-000000000001', 'quantity', 1, 'unit_price', 50
     )), null, array[]::uuid[], time '09:00', time '18:00'
-  ) $,
+  ) $$,
   'P0001',
   'Equipamento em manutenção no período selecionado e não pode ser reservado.',
   'rental overlapping an open maintenance window is rejected'
