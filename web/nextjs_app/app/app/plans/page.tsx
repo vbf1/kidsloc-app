@@ -103,6 +103,11 @@ export default function PlansPage() {
     router.push('/login/');
   }
 
+  const premiumAccess = Boolean(subscription && subscription.plan === 'premium' && (
+    (['active', 'trialing'].includes(subscription.status) && Boolean(subscription.current_period_end) && new Date(subscription.current_period_end).getTime() > Date.now()) ||
+    (subscription.status === 'past_due' && Boolean(subscription.grace_period_ends_at) && new Date(subscription.grace_period_ends_at).getTime() > Date.now())
+  ));
+
   if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando planos...</main>;
   if (error || !workspace) return <main className="mx-auto max-w-xl p-6"><p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error || 'Não foi possível carregar sua empresa.'}</p></main>;
 
@@ -120,12 +125,12 @@ export default function PlansPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Assinatura da empresa</p><h2 className="mt-1 text-lg font-extrabold text-slate-900">Situação atual</h2></div>
-            {subscription && <span className={subscription.plan === 'premium' && ['active', 'trialing'].includes(subscription.status) ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700' : 'rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700'}>{subscription.plan === 'premium' && ['active', 'trialing'].includes(subscription.status) ? 'Premium' : subscription.plan === 'premium' ? 'Premium encerrado' : 'Gratuito'}</span>}
+            {subscription && <span className={subscription.plan === 'premium' && ['active', 'trialing'].includes(subscription.status) ? 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700' : 'rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700'}>{premiumAccess ? 'Premium' : subscription.plan === 'premium' ? 'Premium encerrado' : 'Gratuito'}</span>}
           </div>
           {subscriptionLoading ? <p className="mt-3 text-sm text-slate-500">Consultando a assinatura...</p>
             : subscriptionUnavailable ? <p className="mt-3 text-sm leading-6 text-amber-800">A consulta de assinatura ainda não está disponível nesta versão. Nenhum plano foi alterado e nenhuma cobrança foi realizada.</p>
             : subscription ? <div className="mt-3 space-y-1 text-sm text-slate-600">
-              <p>{subscription.plan === 'premium' && ['active', 'trialing'].includes(subscription.status) ? 'O Premium está habilitado para sua empresa.' : subscription.plan === 'premium' ? 'A assinatura Premium não está ativa no momento.' : 'Sua empresa está no plano Gratuito.'}</p>
+              <p>{premiumAccess ? 'O Premium está habilitado para sua empresa.' : subscription.plan === 'premium' ? 'A assinatura Premium não está ativa no momento.' : 'Sua empresa está no plano Gratuito.'}</p>
               <p>Situação: <strong className="text-slate-800">{({ pending: 'Pendente', trialing: 'Em teste', active: 'Ativa', past_due: 'Pagamento pendente', cancelled: 'Cancelada', expired: 'Expirada' } as Record<string, string>)[subscription.status] ?? 'Em atualização'}</strong></p>
               {subscription.current_period_end && <p>Período atual até {new Intl.DateTimeFormat('pt-BR').format(new Date(subscription.current_period_end))}{subscription.cancel_at_period_end ? ' · cancelamento programado' : ''}.</p>}
               {subscription.grace_period_ends_at && subscription.status === 'past_due' && <p>Prazo para regularizar até {new Intl.DateTimeFormat('pt-BR').format(new Date(subscription.grace_period_ends_at))}.</p>}
