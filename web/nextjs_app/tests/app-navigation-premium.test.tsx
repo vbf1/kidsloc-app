@@ -47,6 +47,18 @@ describe('AppNavigation Premium visibility', () => {
     });
   });
 
+  it('shows the Premium logistics route when the subscription is active', async () => {
+    mockRpc.mockImplementation((name: string) => Promise.resolve(
+      name === 'get_company_subscription_status'
+        ? { data: { premium_access: true }, error: null }
+        : { data: false, error: null },
+    ));
+
+    renderNavigation();
+
+    expect(await screen.findByRole('link', { name: /Logística e rotas/ })).toBeTruthy();
+  });
+
   it('hides the offer and displays the active status for subscribed companies', async () => {
     mockRpc.mockImplementation((name: string) => Promise.resolve(
       name === 'get_company_subscription_status'
