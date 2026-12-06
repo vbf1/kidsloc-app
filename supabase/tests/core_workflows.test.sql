@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(51);
+select plan(53);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -268,7 +268,7 @@ select lives_ok(
   'long rental is accepted when peak concurrent quantity remains within stock'
 );
 select throws_ok(
-  $$ select public.create_rental_with_items(
+  $ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 40, current_date + 40, 'pending', 'delivery', 100,
@@ -277,10 +277,59 @@ select throws_ok(
          'quantity', 2, 'unit_price', 50
        )),
        'Rua QA, 100', array[]::uuid[], time '10:00', time '11:00'
-     ) $$,
+     ) $,
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'truly overlapping rental is rejected when peak concurrent stock is exceeded'
+);
+
+-- Direct Data API writes must not bypass the stock guard.
+select set_config('test.direct_rental_id', gen_random_uuid()::text, true);
+insert into public.rentals(
+  id, company_id, customer_id, start_date, end_date, start_time, end_time,
+  status, delivery_method, total_amount, created_by
+) values (
+  current_setting('test.direct_rental_id')::uuid,
+  'd2000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000001',
+  current_date + 40, current_date + 40, time '10:00', time '11:00',
+  'pending', 'delivery', 100, 'd1000000-0000-4000-8000-000000000001'
+);
+select throws_ok(
+  $ insert into public.rental_items(company_id, rental_id, product_id, quantity, unit_price, subtotal)
+     values (
+       'd2000000-0000-4000-8000-000000000001',
+       current_setting('test.direct_rental_id')::uuid,
+       'd4000000-0000-4000-8000-000000000001',
+       2, 50, 100
+     ) $,
+  'P0001',
+  'Estoque insuficiente para o brinquedo: Brinquedo QA.',
+  'direct rental item insert cannot bypass stock availability'
+);
+
+select set_config(
+  'test.direct_update_rental_id',
+  public.create_rental_with_items(
+    'd2000000-0000-4000-8000-000000000001',
+    'd3000000-0000-4000-8000-000000000001',
+    current_date + 25, current_date + 26, 'pending', 'delivery', 100,
+    jsonb_build_array(jsonb_build_object(
+      'product_id', 'd4000000-0000-4000-8000-000000000001',
+      'quantity', 2, 'unit_price', 50
+    )),
+    'Rua QA, 100', array[]::uuid[], time '09:00', time '18:00'
+  )::text,
+  true
+);
+select throws_ok(
+  $ update public.rentals
+       set start_date = current_date + 40, end_date = current_date + 40,
+           start_time = time '10:00', end_time = time '11:00'
+     where id = current_setting('test.direct_update_rental_id')::uuid $,
+  'P0001',
+  'Estoque insuficiente para o brinquedo: Brinquedo QA.',
+  'direct rental date update cannot exceed peak available stock'
 );
 
 -- Atomic rental + deposit writes: a deposit validation failure must roll back
