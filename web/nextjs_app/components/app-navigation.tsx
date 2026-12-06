@@ -102,7 +102,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       { label: 'LeadFesta', shortLabel: 'Leads', href: basePath + '/app/leads/', active: isLeadFesta, icon: 'funnel' as const },
       { label: 'Prospectar empresas', shortLabel: 'Prospectar', href: basePath + '/app/leads/prospeccao/', active: isProspecting, icon: 'map-pin' as const },
     ] : []),
-    ...(role === 'admin' ? [{ label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const }, { label: 'Planos e Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
+    ...(role === 'admin' ? [{ label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const }, { label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
     ...(role !== 'platform_owner' ? [{ label: 'Configurações', shortLabel: 'Config.', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const }] : []),
   ];
 
