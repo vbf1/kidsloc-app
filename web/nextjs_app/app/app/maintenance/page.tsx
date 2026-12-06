@@ -1,0 +1,180 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AppShell } from '../../../components/app-shell';
+import { supabase } from '../../../lib/supabase';
+import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
+
+type Role = 'admin' | 'staff';
+type Product = { id: string; name: string; item_type: string; total_quantity: number };
+type Maintenance = {
+  id: string; product_id: string; product_unit_id: string | null; status: string;
+  description: string; started_at: string; completed_at: string | null;
+  cost: number; notes: string | null; products?: { name: string } | null;
+};
+
+const inputClass = 'w-full rounded-xl border border-[#e6e1ed] bg-white px-3.5 py-3 text-sm text-[#302a3d] outline-none transition focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100';
+const buttonClass = 'rounded-xl bg-[#7043c5] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#5931a8] disabled:cursor-not-allowed disabled:opacity-50';
+
+export default function MaintenancePage() {
+  const router = useRouter();
+  const cached = getWorkspaceSessionCache();
+  const [workspace, setWorkspace] = useState(cached);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [records, setRecords] = useState<Maintenance[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [productId, setProductId] = useState('');
+  const [description, setDescription] = useState('');
+  const [startedAt, setStartedAt] = useState(new Date().toISOString().slice(0, 10));
+  const [cost, setCost] = useState('0');
+  const [notes, setNotes] = useState('');
+
+  const load = useCallback(async (companyId: string) => {
+    if (!supabase) return;
+    setError('');
+    const [productResult, maintenanceResult] = await Promise.all([
+      supabase.from('products').select('id,name,item_type,total_quantity').eq('company_id', companyId).neq('item_type', 'service').eq('active', true).order('name'),
+      supabase.from('maintenance_records').select('id,product_id,product_unit_id,status,description,started_at,completed_at,cost,notes,products(name)').eq('company_id', companyId).order('started_at', { ascending: false }),
+    ]);
+    if (productResult.error || maintenanceResult.error) {
+      setError('Não foi possível carregar os dados de manutenção. Confira sua conexão e tente novamente.');
+      return;
+    }
+    setProducts((productResult.data ?? []) as Product[]);
+    setRecords((maintenanceResult.data ?? []) as unknown as Maintenance[]);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function init() {
+      if (!supabase) { setError('O acesso ao banco não está configurado.'); setLoading(false); return; }
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
+      if (authError || !user) { clearWorkspaceSessionCache(); router.replace('/login/'); return; }
+      const { data: membership, error: membershipError } = await supabase.from('company_members')
+        .select('company_id,role,companies(name)').eq('user_id', user.id).limit(1).maybeSingle();
+      if (!active) return;
+      if (membershipError || !membership?.company_id) { setError('Não foi possível confirmar sua empresa.'); setLoading(false); return; }
+      const company = Array.isArray(membership.companies) ? membership.companies[0] : membership.companies;
+      const name = company && typeof company === 'object' && 'name' in company ? company.name : 'Empresa';
+      const role = membership.role as Role;
+      if (role !== 'admin' && role !== 'staff') { setError('Seu perfil não possui acesso a este módulo.'); setLoading(false); return; }
+      const next = { userId: user.id, email: user.email ?? '', companyName: typeof name === 'string' ? name : 'Empresa', companyId: membership.company_id, role };
+      setWorkspace(next); setWorkspaceSessionCache(next);
+      await load(next.companyId);
+      if (active) setLoading(false);
+    }
+    void init();
+    return () => { active = false; };
+  }, [load, router]);
+
+  async function createMaintenance(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !workspace || saving) return;
+    const parsedCost = Number(cost.replace(',', '.'));
+    if (!productId || !description.trim() || !Number.isFinite(parsedCost) || parsedCost < 0) {
+      setError('Informe o brinquedo, a descrição e um custo válido.'); return;
+    }
+    setSaving(true); setError(''); setNotice('');
+    const { error: insertError } = await supabase.from('maintenance_records').insert({
+      company_id: workspace.companyId, product_id: productId, description: description.trim(),
+      started_at: startedAt, cost: parsedCost, notes: notes.trim() || null, status: 'open',
+    });
+    if (insertError) setError('Não foi possível registrar a manutenção. Verifique os dados e suas permissões.');
+    else {
+      setNotice('Manutenção registrada.');
+      setDescription(''); setCost('0'); setNotes('');
+      await load(workspace.companyId);
+    }
+    setSaving(false);
+  }
+
+  async function finishMaintenance(record: Maintenance) {
+    if (!supabase || !workspace || record.status !== 'open') return;
+    setError(''); setNotice('');
+    const { error: updateError } = await supabase.from('maintenance_records')
+      .update({ status: 'completed', completed_at: new Date().toISOString().slice(0, 10), updated_at: new Date().toISOString() })
+      .eq('id', record.id).eq('company_id', workspace.companyId).eq('status', 'open');
+    if (updateError) setError('Não foi possível concluir a manutenção. Atualize a lista e tente novamente.');
+    else { setNotice('Manutenção concluída.'); await load(workspace.companyId); }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    clearWorkspaceSessionCache();
+    router.push('/login/');
+  }
+
+  if (loading) return <main className="grid min-h-screen place-items-center bg-[#f8f7fc]"><p className="rounded-xl bg-white px-5 py-4 text-sm text-gray-600 shadow">Carregando manutenção...</p></main>;
+  if (!workspace) return <main className="p-6"><p role="alert">{error || 'Não foi possível abrir o módulo.'}</p></main>;
+
+  const openRecords = records.filter((record) => record.status === 'open');
+  return (
+    <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role}
+      companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
+      <main className="space-y-5">
+        <header className="rounded-[26px] bg-gradient-to-br from-[#7043c5] to-[#503092] px-5 py-6 text-white shadow-sm sm:px-7">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#ffe18a]">Controle de equipamentos</p>
+          <h1 className="mt-2 text-2xl font-extrabold">Manutenção</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">Registre reparos, acompanhe custos e mantenha o histórico dos brinquedos e máquinas.</p>
+          <div className="mt-4 inline-flex rounded-xl bg-white/15 px-3 py-2 text-sm font-bold">{openRecords.length} manutenção(ões) em aberto</div>
+        </header>
+
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
+
+        <section className="rounded-2xl border border-[#e9e4f1] bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="text-base font-extrabold text-[#262238]">Registrar manutenção</h2>
+          <p className="mt-1 text-xs leading-5 text-[#777187]">Cadastre o equipamento, o motivo e os custos do serviço.</p>
+          <form onSubmit={createMaintenance} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="min-w-0 text-xs font-bold text-[#514b60] sm:col-span-2">Brinquedo ou equipamento
+              <select className={inputClass + ' mt-1.5'} value={productId} onChange={(e) => setProductId(e.target.value)} required>
+                <option value="">Selecione um item</option>
+                {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+              </select>
+            </label>
+            <label className="min-w-0 text-xs font-bold text-[#514b60]">Data de início
+              <input className={inputClass + ' mt-1.5'} type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} required />
+            </label>
+            <label className="min-w-0 text-xs font-bold text-[#514b60]">Custo (R$)
+              <input className={inputClass + ' mt-1.5'} inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
+            </label>
+            <label className="min-w-0 text-xs font-bold text-[#514b60] sm:col-span-2">Descrição do problema ou serviço
+              <input className={inputClass + ' mt-1.5'} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: troca de lona, revisão do motor..." required maxLength={500} />
+            </label>
+            <label className="min-w-0 text-xs font-bold text-[#514b60] sm:col-span-2">Observações (opcional)
+              <textarea className={inputClass + ' mt-1.5 min-h-20'} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
+            </label>
+            <div className="sm:col-span-2"><button className={buttonClass} disabled={saving || products.length === 0}>{saving ? 'Salvando...' : 'Registrar manutenção'}</button></div>
+          </form>
+          {products.length === 0 && <p className="mt-3 text-xs text-amber-700">Não há brinquedos ou equipamentos ativos cadastrados para manutenção.</p>}
+        </section>
+
+        <section className="space-y-3">
+          <div><h2 className="text-base font-extrabold text-[#262238]">Histórico de manutenções</h2><p className="mt-1 text-xs text-[#777187]">Registros da empresa, do mais recente ao mais antigo.</p></div>
+          {records.length === 0 ? <div className="rounded-2xl border border-dashed border-[#dcd5e8] bg-white px-5 py-10 text-center text-sm text-[#777187]">Nenhuma manutenção registrada.</div> :
+            <div className="grid gap-3">
+              {records.map((record) => <article key={record.id} className="rounded-2xl border border-[#e9e4f1] bg-white p-4 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0"><h3 className="break-words text-sm font-extrabold text-[#302a3d]">{record.products?.name ?? products.find((p) => p.id === record.product_id)?.name ?? 'Equipamento'}</h3>
+                    <p className="mt-1 text-xs text-[#777187]">Início: {new Date(record.started_at + 'T00:00:00').toLocaleDateString('pt-BR')} · Custo: {Number(record.cost).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</p>
+                  </div>
+                  <span className={record.status === 'open' ? 'rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800' : 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800'}>{record.status === 'open' ? 'Em manutenção' : 'Concluída'}</span>
+                </div>
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm text-[#514b60]">{record.description}</p>
+                {record.notes && <p className="mt-2 whitespace-pre-wrap break-words text-xs text-[#777187]">{record.notes}</p>}
+                {record.completed_at && <p className="mt-2 text-xs text-emerald-700">Concluída em {new Date(record.completed_at + 'T00:00:00').toLocaleDateString('pt-BR')}</p>}
+                {record.status === 'open' && <button type="button" onClick={() => void finishMaintenance(record)} className="mt-4 rounded-xl border border-emerald-200 px-3.5 py-2.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50">Marcar como concluída</button>}
+              </article>)}
+            </div>}
+        </section>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Atenção:</strong> este módulo registra e acompanha manutenções. O bloqueio automático de disponibilidade na agenda e nas reservas ainda depende de uma etapa de integração; até ela ser concluída, confira manualmente a agenda antes de reservar um item em manutenção.</p>
+      </main>
+    </AppShell>
+  );
+}
