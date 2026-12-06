@@ -84,7 +84,7 @@ export default function CommunicationsPage() {
     setCompanyId(workspace.companyId); setCompanyName(workspace.companyName); setEmail(workspace.email); setRole(workspace.role);
     const [templateResult, rentalResult, customerResult, logResult] = await Promise.all([
       supabase.from('customer_message_templates').select('id,title,category,body,is_active,builtin_key').eq('company_id', workspace.companyId).eq('is_active', true).order('created_at', { ascending: false }),
-      supabase.from('rentals').select('id,rental_number,start_date,start_time,status,delivery_address,customer:customers!rentals_company_customer_fkey(id,name,phone),items:rental_items(quantity,product:products(name))').eq('company_id', workspace.companyId).gte('start_date', new Date().toISOString().slice(0,10)).not('status','in','("cancelled","canceled","completed")').order('start_date').limit(100),
+      supabase.from('rentals').select('id,rental_number,start_date,start_time,status,delivery_address,customer:customers!rentals_company_customer_fkey(id,name,phone),items:rental_items(quantity,product:products!rental_items_company_product_fkey(name))').eq('company_id', workspace.companyId).gte('start_date', new Date().toISOString().slice(0,10)).not('status','in','("cancelled","canceled","completed")').order('start_date').limit(100),
       supabase.from('customers').select('id,name,phone').eq('company_id', workspace.companyId).order('name').limit(500),
       supabase.from('customer_message_logs').select('id,recipient_name,recipient_phone,message_body,status,created_at,sent_at,rental_id').eq('company_id', workspace.companyId).order('created_at', { ascending: false }).limit(100),
     ]);
