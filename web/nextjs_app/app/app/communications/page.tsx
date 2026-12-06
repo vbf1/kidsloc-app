@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../../components/app-shell';
 import { supabase } from '../../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../../lib/workspace-session-cache';
 
 type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean };
 type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null; items?: { quantity: number; product: { name: string } | null }[] };
+type RentalQueryRow = Omit<Rental, 'customer'> & { customer: Rental['customer'] | NonNullable<Rental['customer']>[] };
 type MessageLog = { id: string; recipient_name: string; recipient_phone: string; message_body: string; status: 'prepared' | 'sent'; created_at: string; sent_at: string | null; rental_id: string | null };
 
 const BUILT_INS: Template[] = [
@@ -36,6 +38,7 @@ function fillTemplate(body: string, rental: Rental | null) {
 }
 
 export default function CommunicationsPage() {
+  const router = useRouter();
   const cached = getWorkspaceSessionCache();
   const [companyId, setCompanyId] = useState(cached?.companyId ?? '');
   const [companyName, setCompanyName] = useState(cached?.companyName ?? '');
@@ -60,7 +63,7 @@ export default function CommunicationsPage() {
   const load = useCallback(async () => {
     if (!supabase) { setError('Banco de dados não configurado.'); setLoading(false); return; }
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { clearWorkspaceSessionCache(); window.location.assign('/login/'); return; }
+    if (!user) { clearWorkspaceSessionCache(); router.replace('/login/'); return; }
     setUserId(user.id);
     let workspace = getWorkspaceSessionCache();
     if (!workspace || workspace.userId !== user.id) {
@@ -78,15 +81,15 @@ export default function CommunicationsPage() {
       supabase.from('customer_message_logs').select('id,recipient_name,recipient_phone,message_body,status,created_at,sent_at,rental_id').eq('company_id', workspace.companyId).order('created_at', { ascending: false }).limit(100),
     ]);
     if (templateResult.error) setError('Não foi possível carregar os modelos salvos. Os modelos de exemplo continuam disponíveis.');
-    else setTemplates([...BUILT_INS, ...(templateResult.data ?? []).map((item: any) => ({ ...item, builtin: false }))]);
+    else { const savedTemplates = (templateResult.data ?? []) as Omit<Template, 'builtin'>[]; setTemplates([...BUILT_INS, ...savedTemplates.map((item) => ({ ...item, builtin: false }))]); }
     if (rentalResult.error) setError('Não foi possível carregar as próximas locações.');
-    else setRentals((rentalResult.data ?? []).map((item: any) => ({ ...item, customer: Array.isArray(item.customer) ? item.customer[0] ?? null : item.customer })));
+    else { const rentalRows = (rentalResult.data ?? []) as RentalQueryRow[]; setRentals(rentalRows.map((item) => ({ ...item, customer: Array.isArray(item.customer) ? item.customer[0] ?? null : item.customer }))); }
     if (logResult.error) setError('Não foi possível carregar o histórico de mensagens.');
     else setLogs((logResult.data ?? []) as MessageLog[]);
     setLoading(false);
-  }, []);
+  }, [router]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
   const chosenRental = rentals.find((item) => item.id === selectedRental) ?? rentals[0] ?? null;
   const chosenTemplate = templates.find((item) => item.id === selectedTemplate) ?? templates[0];
