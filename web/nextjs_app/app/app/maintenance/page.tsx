@@ -16,6 +16,7 @@ type Maintenance = {
 
 const inputClass = 'w-full rounded-xl border border-[#e6e1ed] bg-white px-3.5 py-3 text-sm text-[#302a3d] outline-none transition focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100';
 const buttonClass = 'rounded-xl bg-[#7043c5] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#5931a8] disabled:cursor-not-allowed disabled:opacity-50';
+const localDateString = (value = new Date()) => [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
 
 export default function MaintenancePage() {
   const router = useRouter();
@@ -29,7 +30,7 @@ export default function MaintenancePage() {
   const [notice, setNotice] = useState('');
   const [productId, setProductId] = useState('');
   const [description, setDescription] = useState('');
-  const [startedAt, setStartedAt] = useState(new Date().toISOString().slice(0, 10));
+  const [startedAt, setStartedAt] = useState(localDateString());
   const [cost, setCost] = useState('0');
   const [notes, setNotes] = useState('');
 
@@ -94,11 +95,11 @@ export default function MaintenancePage() {
   }
 
   async function finishMaintenance(record: Maintenance) {
-    if (!supabase || !workspace || record.status !== 'open') return;
+    if (!supabase || !workspace || !['open', 'in_progress'].includes(record.status)) return;
     setError(''); setNotice('');
     const { error: updateError } = await supabase.from('maintenance_records')
-      .update({ status: 'completed', completed_at: new Date().toISOString().slice(0, 10), updated_at: new Date().toISOString() })
-      .eq('id', record.id).eq('company_id', workspace.companyId).eq('status', 'open');
+      .update({ status: 'completed', completed_at: localDateString(), updated_at: new Date().toISOString() })
+      .eq('id', record.id).eq('company_id', workspace.companyId).in('status', ['open', 'in_progress']);
     if (updateError) setError('Não foi possível concluir a manutenção. Atualize a lista e tente novamente.');
     else { setNotice('Manutenção concluída.'); await load(workspace.companyId); }
   }
@@ -173,7 +174,7 @@ export default function MaintenancePage() {
               </article>)}
             </div>}
         </section>
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Atenção:</strong> este módulo registra e acompanha manutenções. O bloqueio automático de disponibilidade na agenda e nas reservas ainda depende de uma etapa de integração; até ela ser concluída, confira manualmente a agenda antes de reservar um item em manutenção.</p>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Importante:</strong> o banco bloqueia automaticamente novas locações que coincidam com uma manutenção aberta ou em andamento. A indicação visual desses bloqueios na agenda ainda está em integração.</p>
       </main>
     </AppShell>
   );
