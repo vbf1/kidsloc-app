@@ -93,26 +93,24 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Somente o proprietário ou administrador pode gerar o link do portal." }, 403);
       }
 
-      // Roll out Premium enforcement only after the subscription migration and
-      // billing workflow are live. When enabled, missing/invalid state fails closed.
-      if (Deno.env.get("KIDSLOC_PREMIUM_ENFORCEMENT") === "true") {
-        const { data: subscription, error: subscriptionError } = await admin
-          .from("company_subscriptions")
-          .select("plan,status,current_period_end,grace_period_ends_at")
-          .eq("company_id", rental.company_id)
-          .maybeSingle();
-        const periodEnd = subscription?.current_period_end;
-        const gracePeriodEnd = subscription?.grace_period_ends_at;
-        const periodValid = typeof periodEnd === "string" &&
-          new Date(periodEnd).getTime() > Date.now();
-        const gracePeriodValid = subscription?.status === "past_due" &&
-          typeof gracePeriodEnd === "string" &&
-          new Date(gracePeriodEnd).getTime() > Date.now();
-        const entitled = subscription?.plan === "premium" &&
-          ((["active", "trialing"].includes(subscription.status) && periodValid) || gracePeriodValid);
-        if (subscriptionError || !entitled) {
-          return json({ error: "O Portal do Cliente é um recurso do KidsLoc Premium. Consulte os planos com o administrador da empresa." }, 402);
-        }
+      // Premium access is always checked server-side. Manual Pix activation is
+      // performed by the platform owner through the audited admin RPC.
+      const { data: subscription, error: subscriptionError } = await admin
+        .from("company_subscriptions")
+        .select("plan,status,current_period_end,grace_period_ends_at")
+        .eq("company_id", rental.company_id)
+        .maybeSingle();
+      const periodEnd = subscription?.current_period_end;
+      const gracePeriodEnd = subscription?.grace_period_ends_at;
+      const periodValid = typeof periodEnd === "string" &&
+        new Date(periodEnd).getTime() > Date.now();
+      const gracePeriodValid = subscription?.status === "past_due" &&
+        typeof gracePeriodEnd === "string" &&
+        new Date(gracePeriodEnd).getTime() > Date.now();
+      const entitled = subscription?.plan === "premium" &&
+        ((["active", "trialing"].includes(subscription.status) && periodValid) || gracePeriodValid);
+      if (subscriptionError || !entitled) {
+        return json({ error: "O Portal do Cliente é um recurso do KidsLoc Premium. Solicite a ativação ao administrador da plataforma após a confirmação do Pix." }, 402);
       }
 
       const token = randomToken();
