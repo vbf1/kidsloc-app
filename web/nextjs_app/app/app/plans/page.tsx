@@ -34,11 +34,12 @@ const premiumFeatures = [
   { title: 'Personalização da experiência', detail: 'Logo e dados da empresa nos documentos, além de cores e mensagem de boas-vindas no Portal do Cliente.', status: 'available' },
   { title: 'Gestão avançada da equipe', detail: 'Controle individual de acesso por módulo e ação, com histórico de alterações. A visualização financeira pode ser delegada; alterações financeiras continuam restritas aos administradores.', status: 'available' },
   { title: 'Logística e rotas', detail: 'Agrupe entregas e retiradas por dia, ordene as paradas, acompanhe a execução e abra o trajeto no Google Maps.', status: 'available' },
-  { title: 'Agenda inteligente', detail: 'Visualizações semanais e diárias, alertas de conflito e programação operacional das equipes.', status: 'development' },
+  { title: 'Agenda inteligente', detail: 'Visualizações mensais, semanais e diárias, com alertas de disponibilidade e alta procura.', status: 'available' },
   { title: 'Recuperação de orçamentos', detail: 'Identifique propostas sem retorno, programe contatos, abra mensagens personalizadas no WhatsApp e acompanhe a conclusão dos retornos.', status: 'available' },
   { title: 'Comunicação programada', detail: 'Organize lembretes e mensagens por etapa da locação, com integração de WhatsApp mediante provedor compatível.', status: 'development' },
   { title: 'Histórico de avarias e fotos', detail: 'Registre fotos de evidência privadas, custos e histórico de cada brinquedo junto às manutenções.', status: 'available' },
-  { title: 'Assistente inteligente KidsLoc', detail: 'Resumos e recomendações com base nos dados da empresa; respostas por IA dependem da configuração segura do serviço de IA.', status: 'development' },
+  { title: 'Inteligência gerencial', detail: 'Indicadores de receita e despesas, equipamentos mais locados, itens parados, orçamentos pendentes e recomendações operacionais.', status: 'available' },
+  { title: 'Assistente de IA KidsLoc', detail: 'Perguntas em linguagem natural e análises generativas; requer configuração segura da chave do provedor de IA.', status: 'development' },
 ] as const;
 
 export default function PlansPage() {
