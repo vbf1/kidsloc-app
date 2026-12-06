@@ -12,14 +12,14 @@ type NavItem = {
   shortLabel: string;
   href: string;
   active: boolean;
-  icon: 'home' | 'users' | 'toy' | 'calendar' | 'team' | 'funnel' | 'map-pin' | 'chart' | 'settings' | 'wrench' | 'crown';
+  icon: 'home' | 'users' | 'toy' | 'calendar' | 'team' | 'funnel' | 'map-pin' | 'chart' | 'settings' | 'wrench' | 'crown' | 'message-square';
 };
 
 function NavIcon({ name }: { name: NavItem['icon'] }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] shrink-0" {...common}>
-      {name === 'wrench' && <><path d="m14.7 6.3 3 3M4 20l7.5-7.5M14 4a5 5 0 0 0 6 6l-4 4-6-6 4-4Z"/><path d="m13 11 6 6-2 2-6-6"/></>}{name === 'crown' && <><path d="m2 7 5 4 5-7 5 7 5-4-2 13H4L2 7Z"/><path d="M4 20h16"/></>}{name === 'home' && <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>}
+      {name === 'wrench' && <><path d="m14.7 6.3 3 3M4 20l7.5-7.5M14 4a5 5 0 0 0 6 6l-4 4-6-6 4-4Z"/><path d="m13 11 6 6-2 2-6-6"/></>}{name === 'crown' && <><path d="m2 7 5 4 5-7 5 7 5-4-2 13H4L2 7Z"/><path d="M4 20h16"/></>}{name === 'message-square' && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8h8M8 11.5h5"/></>}{name === 'home' && <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>}
       {name === 'users' && <><circle cx="9" cy="8" r="3" /><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1" /><path d="M16 11a3 3 0 1 0-2.5-4.7M14 14a5 5 0 0 1 6.5 4.8V20h-5" /></>}
       {name === 'toy' && <><path d="M5 9.5 12 5l7 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5z" /><path d="M9 20v-6h6v6M8 9h.01M16 9h.01" /></>}
       {name === 'calendar' && <><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h3M8 17h3" /></>}
@@ -106,17 +106,19 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isCalendar = pathname.endsWith('/app/calendar') || pathname.endsWith('/app/calendar/');
   const isTeam = pathname.endsWith('/equipe') || pathname.endsWith('/equipe/');
   const isSettings = pathname.endsWith('/app/settings') || pathname.endsWith('/app/settings/');
+  const isCommunications = pathname.endsWith('/app/communications') || pathname.endsWith('/app/communications/');
   const isMaintenance = pathname.endsWith('/app/maintenance') || pathname.endsWith('/app/maintenance/');
   const isPlans = pathname.endsWith('/app/plans') || pathname.endsWith('/app/plans/');
   const isLeadFesta = (pathname.endsWith('/app/leads') || pathname.endsWith('/app/leads/')) && !pathname.includes('/prospeccao');
   const isProspecting = pathname.includes('/app/leads/prospeccao');
-  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isPlans;
+  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isPlans && !isCommunications;
 
   const companyItems: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
     : [
       { label: 'Visão geral', shortLabel: 'Início', href: basePath + '/app/', active: isDashboard, icon: 'home' },
       { label: 'Clientes', shortLabel: 'Clientes', href: basePath + '/app/customers/', active: isCustomers, icon: 'users' },
+      { label: 'Mensagens para clientes', shortLabel: 'Mensagens', href: basePath + '/app/communications/', active: isCommunications, icon: 'message-square' },
       { label: 'Brinquedos e serviços', shortLabel: 'Brinquedos', href: basePath + '/app/products/', active: isProducts, icon: 'toy' },
       { label: 'Manutenção', shortLabel: 'Manutenção', href: basePath + '/app/maintenance/', active: isMaintenance, icon: 'wrench' },
       { label: 'Locações', shortLabel: 'Locações', href: basePath + '/app/rentals/', active: isRentals, icon: 'calendar' },
