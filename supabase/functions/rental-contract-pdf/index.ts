@@ -39,22 +39,22 @@ function clean(value: unknown, max = 1200) {
 }
 function formatCpf(value: unknown) {
   const raw = clean(value, 40);
-  const digits = raw.replace(/\\D/g, "");
+  const digits = raw.replace(/\D/g, "");
   if (digits.length !== 11) return raw || "Nao informado";
-  return digits.replace(/^(\\d{3})(\\d{3})(\\d{3})(\\d{2})$/, "$1.$2.$3-$4");
+  return digits.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
 }
 function formatCnpj(value: unknown) {
   const raw = clean(value, 40);
-  const digits = raw.replace(/\\D/g, "");
+  const digits = raw.replace(/\D/g, "");
   if (digits.length !== 14) return raw || "Nao informado";
-  return digits.replace(/^(\\d{2})(\\d{3})(\\d{3})(\\d{4})(\\d{2})$/, "$1.$2.$3/$4-$5");
+  return digits.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 }
 function formatPhone(value: unknown) {
   const raw = clean(value, 40);
-  let digits = raw.replace(/\\D/g, "");
+  let digits = raw.replace(/\D/g, "");
   if (digits.length === 12 || digits.length === 13) digits = digits.replace(/^55/, "");
-  if (digits.length === 10) return digits.replace(/^(\\d{2})(\\d{4})(\\d{4})$/, "($1) $2-$3");
-  if (digits.length === 11) return digits.replace(/^(\\d{2})(\\d{5})(\\d{4})$/, "($1) $2-$3");
+  if (digits.length === 10) return digits.replace(/^(\d{2})(\d{4})(\d{4})$/, "($1) $2-$3");
+  if (digits.length === 11) return digits.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3");
   return raw || "Nao informado";
 }
 function dateBr(value: unknown) {
