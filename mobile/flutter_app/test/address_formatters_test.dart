@@ -18,7 +18,7 @@ void main() {
     });
 
     test('CPF input formatter places the cursor at the end', () {
-      const formatter = BrazilCpfInputFormatter();
+      final formatter = BrazilCpfInputFormatter();
       final value = formatter.formatEditUpdate(
         const TextEditingValue(text: ''),
         const TextEditingValue(text: '12345678901'),
@@ -49,7 +49,7 @@ void main() {
     });
 
     test('phone input formatter places the cursor at the end', () {
-      const formatter = BrazilPhoneInputFormatter();
+      final formatter = BrazilPhoneInputFormatter();
       final value = formatter.formatEditUpdate(
         const TextEditingValue(text: ''),
         const TextEditingValue(text: '31999990000'),
@@ -61,7 +61,7 @@ void main() {
 
   group('CEP formatting', () {
     test('formats CEP and limits the value to eight digits', () {
-      const formatter = CepInputFormatter();
+      final formatter = CepInputFormatter();
       final value = formatter.formatEditUpdate(
         const TextEditingValue(text: ''),
         const TextEditingValue(text: '3012345699'),
@@ -71,7 +71,7 @@ void main() {
     });
 
     test('formats partial CEP values', () {
-      const formatter = CepInputFormatter();
+      final formatter = CepInputFormatter();
       final value = formatter.formatEditUpdate(
         const TextEditingValue(text: ''),
         const TextEditingValue(text: '30123'),
