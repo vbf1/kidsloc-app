@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 select ok(exists (select 1 from information_schema.columns where table_schema='public' and table_name='company_subscriptions' and column_name='activation_method'), 'manual activation method is recorded');
 select ok(exists (select 1 from information_schema.columns where table_schema='public' and table_name='company_subscriptions' and column_name='payment_reference'), 'Pix payment reference can be recorded');
 select ok(exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscription_audit'), 'manual activation audit table exists');
