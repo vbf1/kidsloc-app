@@ -63,7 +63,7 @@ class _MaintenancePageState extends State<MaintenancePage> {
             .eq('active', true).inFilter('item_type', ['toy', 'machine'])
             .order('name').order('id'),
         client.from('maintenance_records')
-            .select('id,product_id,status,description,started_at,completed_at,cost,notes,products(name)')
+            .select('id,product_id,status,description,started_at,completed_at,cost,notes,products!maintenance_records_company_product_fkey(name)')
             .eq('company_id', widget.companyId).order('started_at', ascending: false)
             .order('created_at', ascending: false),
       ]);
