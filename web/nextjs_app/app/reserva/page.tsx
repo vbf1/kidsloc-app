@@ -9,9 +9,9 @@ type PortalData = {
   rental: {
     number: number; start_date: string; end_date: string; start_time: string | null; end_time: string | null;
     status: string; delivery_method: string; delivery_address: string; delivery_fee: number; discount: number;
-    total: number; deposit_target: number; paid: number; balance: number;
+    total: number; deposit_target: number; deposit_paid: number; paid: number; balance: number;
   };
-  items: Array<{ name: string; description: string; quantity: number; image_url: string | null }>;
+  items: Array<{ name: string; description: string; quantity: number; subtotal: number; image_url: string | null }>;
   contract: { number: number; status: string; pdf_url: string | null } | null;
   link_expires_at: string;
 };
@@ -103,7 +103,7 @@ export default function CustomerRentalPortalPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {data.items.map((item, index) => <article key={index} className="overflow-hidden rounded-xl border border-slate-100">
               {item.image_url ? <img src={item.image_url} alt={item.name} className="h-44 w-full bg-slate-50 object-contain p-2" /> : <div className="grid h-28 place-items-center bg-purple-50 text-3xl text-purple-300">✦</div>}
-              <div className="p-4"><h3 className="font-bold text-slate-900">{item.name}</h3><p className="mt-1 text-sm text-slate-500">Quantidade: {item.quantity}</p>{item.description && <p className="mt-2 text-xs leading-5 text-slate-500">{item.description}</p>}</div>
+              <div className="p-4"><h3 className="font-bold text-slate-900">{item.name}</h3><p className="mt-1 text-sm text-slate-500">Quantidade: {item.quantity}</p><p className="mt-1 text-sm font-semibold text-slate-700">{item.subtotal > 0 ? brl(item.subtotal) : 'Incluído no valor total do combo'}</p>{item.description && <p className="mt-2 text-xs leading-5 text-slate-500">{item.description}</p>}</div>
             </article>)}
           </div>
         </section>
@@ -113,7 +113,8 @@ export default function CustomerRentalPortalPage() {
           <div className="mt-4 space-y-3">
             <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Valor total</span><strong className="text-slate-900">{brl(data.rental.total)}</strong></div>
             <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Sinal previsto</span><strong className="text-slate-900">{brl(data.rental.deposit_target)}</strong></div>
-            <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Valor recebido</span><strong className="text-emerald-700">{brl(data.rental.paid)}</strong></div>
+            <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Sinal recebido</span><strong className="text-emerald-700">{brl(data.rental.deposit_paid)}</strong></div>
+            <div className="flex justify-between gap-3 text-sm"><span className="text-slate-500">Valor recebido no total</span><strong className="text-emerald-700">{brl(data.rental.paid)}</strong></div>
             <div className="border-t border-slate-100 pt-3"><div className="flex justify-between gap-3"><span className="font-bold text-slate-700">Saldo restante</span><strong className="text-xl font-extrabold text-[#6840bd]">{brl(data.rental.balance)}</strong></div></div>
             {(data.rental.delivery_fee > 0 || data.rental.discount > 0) && <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500"><span>Taxa de entrega: {brl(data.rental.delivery_fee)}</span><span>Desconto: {brl(data.rental.discount)}</span></div>}
           </div>
