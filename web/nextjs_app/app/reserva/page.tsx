@@ -1,5 +1,7 @@
 'use client';
 
+/* eslint-disable react-hooks/set-state-in-effect */
+
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
@@ -44,7 +46,6 @@ export default function CustomerRentalPortalPage() {
 
   // The token is read from the URL after hydration to keep the page compatible with static export.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setToken(new URLSearchParams(window.location.search).get('token') ?? '');
     setReady(true);
   }, []);
