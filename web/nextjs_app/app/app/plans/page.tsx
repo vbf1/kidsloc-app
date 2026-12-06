@@ -106,7 +106,7 @@ export default function PlansPage() {
 
   const premiumAccess = Boolean(subscription?.premium_access);
 
-  if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando planos...</main>;
+  if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando Plano Premium...</main>;
   if (error || !workspace) return <main className="mx-auto max-w-xl p-6"><p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error || 'Não foi possível carregar sua empresa.'}</p></main>;
 
   return (
@@ -114,8 +114,8 @@ export default function PlansPage() {
       basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
       <div className="mx-auto w-full max-w-5xl space-y-6 pb-10">
         <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-[#6840bd] via-[#8054d8] to-[#9b79e8] p-6 text-white shadow-lg sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-purple-100">Planos KidsLoc</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Escolha como sua empresa quer crescer</h1>
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-purple-100">KIDSLOC PREMIUM</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Plano Premium</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-purple-50 sm:text-base">O plano gratuito oferece o essencial para organizar suas locações. O Premium foi pensado para profissionalizar o atendimento, economizar tempo e dar mais visibilidade aos resultados.</p>
           <span className="mt-5 inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/25">Ativação manual após confirmação do Pix</span>
         </header>
@@ -166,10 +166,6 @@ export default function PlansPage() {
           </section>
         </div>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-          <h2 className="text-lg font-bold text-slate-900">Por que as notificações ficam no Gratuito?</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Porque avisos básicos de agenda, reservas, pagamentos e manutenção são parte essencial de um aplicativo de gestão. O Premium não retira o que é fundamental: ele acrescenta ferramentas avançadas para gerar mais valor ao negócio.</p>
-        </section>
         <p className="text-center text-xs leading-5 text-slate-500">Os recursos Premium são liberados para a empresa quando a assinatura estiver ativa e cada recurso estiver concluído.</p>
       </div>
     </AppShell>
