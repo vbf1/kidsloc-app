@@ -76,11 +76,11 @@ select lives_ok(
 );
 
 select throws_ok(
-  $ update public.rentals
+  $$ update public.rentals
        set start_date = current_date + 8, end_date = current_date + 9
      where company_id = 'd9200000-0000-4000-8000-000000000001'
        and customer_id = 'd9300000-0000-4000-8000-000000000001'
-       and start_date = current_date + 4 $,
+       and start_date = current_date + 4 $$,
   'P0001',
   'Equipamento em manutenção no período selecionado e não pode ser reservado.',
   'editing an existing rental into a maintenance window is rejected'
