@@ -91,6 +91,10 @@ export default function PlansPage() {
       } else {
         const row = Array.isArray(data) ? data[0] : data;
         setSubscription(row ? row as SubscriptionView : null);
+        if (row?.premium_access === true) {
+          router.replace('/app/');
+          return;
+        }
       }
       setSubscriptionLoading(false);
     }
