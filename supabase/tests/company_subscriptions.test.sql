@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 select ok(
   exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscriptions'),
@@ -83,6 +83,10 @@ select ok(
   (select prosecdef from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure)
   and (select proconfig @> array['search_path=""'] from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure),
   'subscription status RPC is security definer with an empty search path'
+);
+select ok(
+  pg_get_function_result('public.get_company_subscription_status(uuid)'::regprocedure) like '%premium_access boolean%',
+  'subscription status RPC returns server-computed Premium entitlement'
 );
 
 select ok(
