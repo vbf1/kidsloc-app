@@ -53,8 +53,6 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
 
   useEffect(() => {
     if (!companyId || (role !== 'admin' && role !== 'staff') || !supabase) {
-      setPremiumActive(false);
-      setPremiumStatusLoaded(false);
       return;
     }
     let active = true;
