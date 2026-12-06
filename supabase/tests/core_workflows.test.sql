@@ -432,3 +432,5 @@ select ok(
 
 select * from finish();
 rollback;
+
+-- Keep the stock concurrency regression checks visible to CI.
