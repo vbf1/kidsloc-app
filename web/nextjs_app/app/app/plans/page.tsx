@@ -27,13 +27,13 @@ const freeFeatures = [
 ];
 
 const premiumFeatures = [
-  { title: 'Portal exclusivo do cliente', detail: 'Link individual para acompanhar cada locação.' },
-  { title: 'Galeria dos brinquedos contratados', detail: 'Fotos, nomes, quantidades e detalhes dos itens da reserva.' },
-  { title: 'Acompanhamento da reserva', detail: 'Data, horário, endereço, contrato, valores, sinal e saldo.' },
-  { title: 'Relatórios avançados', detail: 'Indicadores de faturamento, desempenho e evolução da empresa.' },
-  { title: 'Personalização da experiência', detail: 'Identidade visual da empresa nos documentos e no portal do cliente.' },
-  { title: 'Gestão avançada da equipe', detail: 'Mais recursos para organizar acessos e responsabilidades.' },
-];
+  { title: 'Portal exclusivo do cliente', detail: 'Link individual para acompanhar cada locação.', status: 'available' },
+  { title: 'Galeria dos brinquedos contratados', detail: 'Fotos, nomes, quantidades e detalhes dos itens da reserva.', status: 'available' },
+  { title: 'Acompanhamento da reserva', detail: 'Data, horário, endereço, contrato, valores, sinal e saldo.', status: 'available' },
+  { title: 'Relatórios avançados', detail: 'Indicadores de faturamento, desempenho e evolução da empresa.', status: 'development' },
+  { title: 'Personalização da experiência', detail: 'Identidade visual ampliada da empresa nos documentos e no portal.', status: 'development' },
+  { title: 'Gestão avançada da equipe', detail: 'Mais recursos para organizar acessos e responsabilidades.', status: 'development' },
+] as const;
 
 export default function PlansPage() {
   const router = useRouter();
@@ -147,7 +147,7 @@ export default function PlansPage() {
             <div className="absolute right-4 top-4 rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-[#6840bd]">Mais recursos</div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#8054d8]">Para profissionalizar</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">Premium</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">Tudo do Gratuito, mais recursos que melhoram a experiência do cliente e ajudam na gestão.</p>
-            <ul className="mt-5 space-y-4">{premiumFeatures.map((feature) => <li key={feature.title} className="flex items-start gap-3"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-purple-50 text-sm text-[#8054d8]">✦</span><span><strong className="block text-sm text-slate-900">{feature.title}</strong><span className="mt-0.5 block text-xs leading-5 text-slate-500">{feature.detail}</span></span></li>)}</ul>
+            <ul className="mt-5 space-y-4">{premiumFeatures.map((feature) => <li key={feature.title} className="flex items-start gap-3"><span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-purple-50 text-sm text-[#8054d8]">✦</span><span className="min-w-0 flex-1"><span className="flex flex-wrap items-center gap-2"><strong className="text-sm text-slate-900">{feature.title}</strong><span className={feature.status === 'available' ? 'rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700' : 'rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800'}>{feature.status === 'available' ? 'Disponível' : 'Em desenvolvimento'}</span></span><span className="mt-0.5 block text-xs leading-5 text-slate-500">{feature.detail}</span></span></li>)}</ul>
             <p className="mt-5 rounded-xl bg-purple-50 p-3 text-xs leading-5 text-purple-800">O Premium é ativado pelo proprietário da plataforma após confirmar o recebimento do Pix. Consulte o responsável pela plataforma para obter as instruções. Esta página não realiza cobranças.</p>
           </section>
         </div>
