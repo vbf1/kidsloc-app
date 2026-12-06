@@ -460,7 +460,7 @@ export default function RentalsPage() {
         setPortalLinkError(data?.error ?? error?.message ?? 'Não foi possível gerar o link. Tente novamente.');
         return;
       }
-      const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '/kidsloc-app').replace(/\\/$/, '');
+      const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '/kidsloc-app').replace(/\/$/, '');
       setPortalLink(window.location.origin + basePath + '/reserva/?token=' + encodeURIComponent(data.token));
       setNotice('Link do portal gerado. Ele é válido por 180 dias.');
     } catch {
