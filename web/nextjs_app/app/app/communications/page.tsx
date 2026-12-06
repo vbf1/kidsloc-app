@@ -50,6 +50,7 @@ export default function CommunicationsPage() {
   const [customTitle, setCustomTitle] = useState('');
   const [customBody, setCustomBody] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<Template | null>(null);
   const [activeTab, setActiveTab] = useState<'messages' | 'templates' | 'history'>('messages');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -133,8 +134,9 @@ export default function CommunicationsPage() {
   }
 
   async function removeTemplate(template: Template) {
-    if (!supabase || template.builtin || !window.confirm('Excluir este modelo?')) return;
+    if (!supabase || template.builtin) return;
     const { error: deleteError } = await supabase.from('customer_message_templates').delete().eq('id', template.id).eq('company_id', companyId);
+    setDeleteCandidate(null);
     if (deleteError) setError('Não foi possível excluir o modelo.');
     else { setNotice('Modelo excluído.'); await load(); }
   }
@@ -184,9 +186,12 @@ export default function CommunicationsPage() {
           </form>
           <div className="space-y-3">
             <h2 className="text-lg font-bold text-gray-900">Biblioteca de modelos</h2>
-            {templates.map((t) => <article key={t.id} className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4"><div className="min-w-0"><h3 className="text-sm font-semibold text-gray-900">{t.title}</h3><p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-gray-500">{t.body}</p><span className="mt-2 inline-block rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">{t.builtin ? 'Modelo de exemplo' : 'Personalizado'}</span></div>{!t.builtin && <div className="flex shrink-0 flex-col gap-2"><button type="button" onClick={() => editTemplate(t)} className="text-xs font-semibold text-[#8054d8]">Editar</button><button type="button" onClick={() => void removeTemplate(t)} className="text-xs font-semibold text-red-600">Excluir</button></div>}</article>)}
+            {templates.map((t) => <article key={t.id} className="flex items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white p-4"><div className="min-w-0"><h3 className="text-sm font-semibold text-gray-900">{t.title}</h3><p className="mt-1 line-clamp-3 whitespace-pre-wrap text-xs text-gray-500">{t.body}</p><span className="mt-2 inline-block rounded-full bg-gray-100 px-2 py-1 text-[10px] font-semibold text-gray-500">{t.builtin ? 'Modelo de exemplo' : 'Personalizado'}</span></div>{!t.builtin && <div className="flex shrink-0 flex-col gap-2"><button type="button" onClick={() => editTemplate(t)} className="text-xs font-semibold text-[#8054d8]">Editar</button><button type="button" onClick={() => setDeleteCandidate(t)} className="text-xs font-semibold text-red-600">Excluir</button></div>}</article>)}
           </div>
         </div>}
+
+
+        {deleteCandidate && <div role="dialog" aria-modal="true" aria-labelledby="delete-template-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"><div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"><h2 id="delete-template-title" className="text-lg font-bold text-gray-900">Excluir modelo?</h2><p className="mt-2 text-sm text-gray-600">O modelo “{deleteCandidate.title}” será removido da sua biblioteca. Essa ação não pode ser desfeita.</p><div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setDeleteCandidate(null)} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700">Cancelar</button><button type="button" onClick={() => void removeTemplate(deleteCandidate)} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white">Excluir modelo</button></div></div></div>}
 
         {activeTab === 'history' && <div className="space-y-3">
           <h2 className="text-lg font-bold text-gray-900">Histórico de mensagens preparadas</h2>
