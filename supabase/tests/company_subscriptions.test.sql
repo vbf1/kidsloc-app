@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 select ok(
   exists (select 1 from information_schema.tables where table_schema='public' and table_name='company_subscriptions'),
@@ -31,6 +31,19 @@ select ok(
 select ok(
   exists (select 1 from pg_indexes where schemaname='public' and indexname='company_subscriptions_provider_subscription_uidx'),
   'provider subscription identifiers are unique when present'
+);
+select ok(
+  exists (select 1 from pg_indexes where schemaname='public' and indexname='company_subscriptions_provider_customer_uidx'),
+  'provider customer identifiers are unique when present'
+);
+select ok(
+  exists (
+    select 1 from pg_trigger
+    where tgrelid='public.company_subscriptions'::regclass
+      and tgname='company_subscriptions_updated_at'
+      and not tgisinternal
+  ),
+  'subscription updated_at is maintained automatically'
 );
 select ok(
   exists (select 1 from pg_indexes where schemaname='public' and indexname='company_subscriptions_status_period_idx'),
