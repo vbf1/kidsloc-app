@@ -47,6 +47,37 @@ begin
     return new;
   end if;
 
+  if tg_table_name = 'rentals' then
+    if new.status in ('pending', 'confirmed', 'ongoing') then
+      -- Keep the same product lock order used by rental-item and maintenance writes.
+      perform p.id
+        from public.products p
+        join public.rental_items ri
+          on ri.product_id = p.id
+         and ri.company_id = p.company_id
+       where ri.rental_id = new.id
+         and ri.company_id = new.company_id
+       order by p.id
+       for update of p;
+
+      if exists (
+        select 1
+          from public.rental_items ri
+          join public.maintenance_records m
+            on m.company_id = ri.company_id
+           and m.product_id = ri.product_id
+         where ri.rental_id = new.id
+           and ri.company_id = new.company_id
+           and m.status in ('open', 'in_progress')
+           and m.started_at <= new.end_date
+           and coalesce(m.completed_at, 'infinity'::date) >= new.start_date
+      ) then
+        raise exception 'Equipamento em manutenção no período selecionado e não pode ser reservado.';
+      end if;
+    end if;
+    return new;
+  end if;
+
   if tg_table_name = 'rental_items' then
     select r.company_id, r.start_date, r.end_date, r.status
       into v_company_id, v_start_date, v_end_date, v_status
@@ -95,4 +126,10 @@ drop trigger if exists prevent_maintenance_during_active_rental on public.mainte
 create trigger prevent_maintenance_during_active_rental
 before insert or update of product_id, company_id, status, started_at, completed_at
 on public.maintenance_records
+for each row execute function public.enforce_rental_maintenance_window();
+
+drop trigger if exists enforce_maintenance_window_before_rental_update on public.rentals;
+create trigger enforce_maintenance_window_before_rental_update
+before update of start_date, end_date, status
+on public.rentals
 for each row execute function public.enforce_rental_maintenance_window();
