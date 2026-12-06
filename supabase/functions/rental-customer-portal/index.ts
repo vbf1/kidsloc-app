@@ -190,25 +190,28 @@ Deno.serve(async (req: Request) => {
       };
     }));
 
-    const { data: transaction } = await admin.from("financial_transactions")
+    const { data: transaction, error: transactionError } = await admin.from("financial_transactions")
       .select("id,amount,status").eq("company_id", access.company_id).eq("rental_id", rental.id)
       .eq("transaction_type", "income").eq("category", "locacao").order("created_at").limit(1).maybeSingle();
+    if (transactionError) return json({ error: "Não foi possível carregar os pagamentos desta locação." }, 500);
     let paidTotal = 0;
     let paymentRows: Array<{ amount: unknown; payment_method: string | null; paid_at: string | null; reversed_at: string | null }> = [];
     if (transaction?.id) {
-      const { data: payments } = await admin.from("payments")
+      const { data: payments, error: paymentsError } = await admin.from("payments")
         .select("amount,payment_method,paid_at,reversed_at")
         .eq("company_id", access.company_id).eq("transaction_id", transaction.id).order("paid_at");
+      if (paymentsError) return json({ error: "Não foi possível carregar os pagamentos desta locação." }, 500);
       paymentRows = (payments ?? []).filter((payment) => !payment.reversed_at);
       paidTotal = paymentRows.reduce((sum, payment) => sum + money(payment.amount), 0);
       if (paidTotal === 0 && transaction.status === "paid" && (payments ?? []).length === 0) {
         paidTotal = money(transaction.amount);
       }
     } else {
-      const { data: payments } = await admin.from("payments")
+      const { data: payments, error: paymentsError } = await admin.from("payments")
         .select("amount,payment_method,paid_at,reversed_at")
         .eq("company_id", access.company_id).eq("rental_id", rental.id).is("transaction_id", null)
         .order("paid_at");
+      if (paymentsError) return json({ error: "Não foi possível carregar os pagamentos desta locação." }, 500);
       paymentRows = (payments ?? []).filter((payment) => !payment.reversed_at);
       paidTotal = paymentRows.reduce((sum, payment) => sum + money(payment.amount), 0);
     }
