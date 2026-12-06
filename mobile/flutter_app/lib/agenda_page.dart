@@ -209,7 +209,6 @@ class _AgendaPageState extends State<AgendaPage> {
           !_selected.isAfter(_parse(r['end_date']));
     }).map((r) => r['id'].toString()).toSet();
     final maintenanceProductIds = _maintenanceRecords.where((record) =>
-        record['product_unit_id'] == null &&
         record['started_at'].toString().compareTo(_dateKey(_selected)) <= 0 &&
         (record['completed_at'] == null || record['completed_at'].toString().compareTo(_dateKey(_selected)) >= 0)
     ).map((record) => record['product_id'].toString()).toSet();
