@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(5);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('d9100000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'maintenance-guard@example.test', '', now(), now());
@@ -58,6 +58,29 @@ select throws_ok(
   'P0001',
   'Não é possível iniciar a manutenção: existe locação ativa deste equipamento no período.',
   'maintenance overlapping an existing active rental is rejected'
+);
+
+select lives_ok(
+  $ select public.create_rental_with_items(
+    'd9200000-0000-4000-8000-000000000001',
+    'd9300000-0000-4000-8000-000000000001',
+    current_date + 4, current_date + 5, 'pending', 'customer_pickup',
+    50, jsonb_build_array(jsonb_build_object(
+      'product_id', 'd9400000-0000-4000-8000-000000000001', 'quantity', 1, 'unit_price', 50
+    )), null, array[]::uuid[], time '09:00', time '18:00'
+  ) $,
+  'rental can be created outside the maintenance window before a later date edit'
+);
+
+select throws_ok(
+  $ update public.rentals
+       set start_date = current_date + 8, end_date = current_date + 9
+     where company_id = 'd9200000-0000-4000-8000-000000000001'
+       and customer_id = 'd9300000-0000-4000-8000-000000000001'
+       and start_date = current_date + 4 $,
+  'P0001',
+  'Equipamento em manutenção no período selecionado e não pode ser reservado.',
+  'editing an existing rental into a maintenance window is rejected'
 );
 
 reset role;
