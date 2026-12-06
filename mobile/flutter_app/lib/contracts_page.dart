@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'services/app_language.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'services/company_realtime.dart';
 import 'services/address_formatters.dart';
 import 'widgets/pagination_controls.dart';
@@ -77,6 +78,8 @@ class _ContractSignaturePainter extends CustomPainter {
 class _ContractsPageState extends State<ContractsPage> {
   bool _loading = true;
   bool _saving = false;
+  String? _pdfDownloadingId;
+  bool _isAdmin = false;
   String? _error;
   String? _notice;
   String? _selectedRentalId;
@@ -122,6 +125,40 @@ class _ContractsPageState extends State<ContractsPage> {
   String _money(dynamic value) =>
       'R\$ ${(value is num ? value : num.tryParse(value?.toString() ?? '') ?? 0).toStringAsFixed(2).replaceAll('.', ',')}';
 
+  Future<void> _downloadSignedPdf(Map<String, dynamic> contract) async {
+    final id = contract['id']?.toString();
+    if (id == null || id.isEmpty || !_isAdmin || _pdfDownloadingId != null) return;
+    setState(() { _pdfDownloadingId = id; _error = null; _notice = null; });
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'rental-contract-pdf',
+        body: {'contract_id': id},
+      );
+      final data = response.data;
+      if (response.status < 200 || response.status >= 300 ||
+          data is! Map || data['signed_url'] is! String) {
+        final message = data is Map ? data['error']?.toString() : null;
+        throw Exception(message?.isNotEmpty == true ? message : 'Não foi possível recuperar o PDF assinado.');
+      }
+      final uri = Uri.tryParse(data['signed_url'] as String);
+      if (uri == null || !uri.hasScheme || !['https', 'http'].contains(uri.scheme)) {
+        throw Exception('O link do PDF retornado é inválido.');
+      }
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) throw Exception('Não foi possível abrir o PDF. Verifique o navegador ou leitor de documentos.');
+      if (mounted) {
+        setState(() => _notice = data['recovered'] == true
+            ? 'PDF assinado recuperado e aberto com sucesso.'
+            : 'PDF assinado aberto com sucesso.');
+        await _load(showLoading: false);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _pdfDownloadingId = null);
+    }
+  }
+
   Future<void> _load({bool showLoading = true}) async {
     if (showLoading) setState(() {
       _loading = true;
@@ -130,22 +167,25 @@ class _ContractsPageState extends State<ContractsPage> {
     try {
       final client = Supabase.instance.client;
       final companyFuture = client.from('companies').select('name,contract_settings').eq('id', widget.companyId).maybeSingle();
+      final membershipFuture = client.from('company_members').select('role').eq('company_id', widget.companyId).eq('user_id', client.auth.currentUser!.id).maybeSingle();
       final rentalsFuture = _fetchAllRows((from, to) => client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,deposit_amount,deposit_percentage,delivery_fee,discount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date', ascending: false).order('id').range(from, to));
       final customersFuture = _fetchAllRows((from, to) => client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state').eq('company_id', widget.companyId).order('id').range(from, to));
       final contractsFuture = _fetchAllRows((from, to) => client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg').eq('company_id', widget.companyId).order('created_at', ascending: false).order('id').range(from, to));
       final results = await Future.wait<dynamic>([
         companyFuture,
+        membershipFuture,
         rentalsFuture,
         customersFuture,
         contractsFuture,
       ]);
       final company = results[0] as Map<String, dynamic>?;
-      final rentals = results[1] as List<Map<String, dynamic>>;
+      final membership = results[1] as Map<String, dynamic>?;
+      final rentals = results[2] as List<Map<String, dynamic>>;
       final customers = <String, Map<String, dynamic>>{
-        for (final customer in results[2] as List<Map<String, dynamic>>)
+        for (final customer in results[3] as List<Map<String, dynamic>>)
           customer['id'].toString(): customer,
       };
-      final contractRows = results[3] as List<Map<String, dynamic>>;
+      final contractRows = results[4] as List<Map<String, dynamic>>;
       final ids = rentals.map((e) => e['id'].toString()).toList();
       final Map<String, List<Map<String, dynamic>>> itemsByRental = {};
       if (ids.isNotEmpty) {
@@ -181,6 +221,7 @@ class _ContractsPageState extends State<ContractsPage> {
       if (!mounted) return;
       setState(() {
         _companyName = company?['name']?.toString() ?? 'Empresa';
+        _isAdmin = ['owner', 'admin'].contains(membership?['role']);
         _companySettings = {...Map<String, dynamic>.from(company?['contract_settings'] ?? {}), 'legal_type': (company?['contract_settings']?['legal_type'] ?? 'individual')};
         _rentals = rentals;
         _customers = customers;
@@ -743,6 +784,17 @@ class _ContractsPageState extends State<ContractsPage> {
                               Text('Locação em ${_date(rental['start_date'])} · ${_money(rental['total_amount'])}', style: Theme.of(context).textTheme.bodySmall),
                               if (contract['status'] == 'signed')
                                 Padding(padding: const EdgeInsets.only(top: 6), child: Text('Assinado por ${contract['signer_name'] ?? 'cliente'}', style: const TextStyle(color: Colors.green))),
+                              if (contract['status'] == 'signed' && _isAdmin)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: _pdfDownloadingId == null ? () => _downloadSignedPdf(contract) : null,
+                                    icon: _pdfDownloadingId == contract['id']
+                                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                        : const Icon(Icons.picture_as_pdf_outlined),
+                                    label: Text(_pdfDownloadingId == contract['id'] ? 'Preparando PDF...' : 'Baixar PDF assinado'),
+                                  ),
+                                ),
                               Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
                                 TextButton.icon(
                                   onPressed: () => _showContractDetails(contract),
