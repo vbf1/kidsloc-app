@@ -22,7 +22,13 @@ class BrazilCpfInputFormatter extends TextInputFormatter {
   }
 }
 
-String onlyPhoneDigits(String value) => value.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^55(?=\d{10,11}$)'), '');
+String onlyPhoneDigits(String value) {
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+  final national = (digits.length == 12 || digits.length == 13) && digits.startsWith('55')
+      ? digits.substring(2)
+      : digits;
+  return national.length > 11 ? national.substring(0, 11) : national;
+}
 
 String formatBrazilPhone(String value) {
   final digits = onlyPhoneDigits(value);
