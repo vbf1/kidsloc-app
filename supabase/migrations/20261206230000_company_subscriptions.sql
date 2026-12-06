@@ -77,7 +77,8 @@ returns table (
   current_period_start timestamptz,
   current_period_end timestamptz,
   grace_period_ends_at timestamptz,
-  cancel_at_period_end boolean
+  cancel_at_period_end boolean,
+  premium_access boolean
 )
 language sql
 stable
@@ -90,7 +91,14 @@ as $function$
     s.current_period_start,
     s.current_period_end,
     s.grace_period_ends_at,
-    coalesce(s.cancel_at_period_end, false)
+    coalesce(s.cancel_at_period_end, false),
+    coalesce(
+      s.plan = 'premium' and (
+        (s.status in ('active', 'trialing') and s.current_period_end > now())
+        or (s.status = 'past_due' and s.grace_period_ends_at > now())
+      ),
+      false
+    )
   from public.company_members cm
   left join public.company_subscriptions s on s.company_id = cm.company_id
   where cm.company_id = p_company_id
