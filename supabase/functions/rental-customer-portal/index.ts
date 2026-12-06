@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "revoke") {
       const authorization = req.headers.get("authorization") ?? "";
-      const accessToken = authorization.replace(/^Bearer\\s+/i, "");
+      const accessToken = authorization.replace(/^Bearer\s+/i, "");
       if (!accessToken || accessToken === authorization) {
         return json({ error: "Faça login novamente para desativar o link." }, 401);
       }
