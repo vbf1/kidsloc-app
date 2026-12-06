@@ -32,6 +32,8 @@ void main() {
     test('removes the Brazil country code only when it is present', () {
       expect(onlyPhoneDigits('+55 (31) 99999-0000'), '31999990000');
       expect(onlyPhoneDigits('(31) 3333-4444'), '3133334444');
+      expect(onlyPhoneDigits('319999900001234'), '31999990000');
+      expect(onlyPhoneDigits('+55 31 99999 0000 123'), '31999990000');
     });
 
     test('formats mobile and landline numbers', () {
