@@ -1,6 +1,6 @@
 name: Supabase migration checks
 concurrency:
-  group: supabase-migrations-${{ github.ref }}
+  group: supabase-migrations-v2-${{ github.ref }}
   cancel-in-progress: true
 on:
   push:
