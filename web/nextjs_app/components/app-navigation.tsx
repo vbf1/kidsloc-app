@@ -47,8 +47,7 @@ function toNextHref(href: string, basePath: string): string {
 export function AppNavigation({ basePath, role, companyId }: AppNavigationProps) {
   const pathname = usePathname() ?? '';
   const [leadFestaEnabled, setLeadFestaEnabled] = useState(false);
-  const [premiumActive, setPremiumActive] = useState(false);
-  const [premiumStatusLoaded, setPremiumStatusLoaded] = useState(false);
+  const [premiumStatus, setPremiumStatus] = useState<{ companyId: string; active: boolean | null } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
@@ -61,8 +60,8 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       const { data, error } = await client.rpc('get_company_subscription_status', { p_company_id: companyId });
       if (!active) return;
       const row = Array.isArray(data) ? data[0] : data;
-      setPremiumActive(!error && row?.premium_access === true);
-      setPremiumStatusLoaded(true);
+      const confirmed = !error && typeof row?.premium_access === 'boolean';
+      setPremiumStatus({ companyId, active: confirmed ? row.premium_access : null });
     };
     void refreshPremiumStatus();
     const refreshOnFocus = () => { if (document.visibilityState === 'visible') void refreshPremiumStatus(); };
@@ -93,6 +92,10 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [moreOpen]);
+
+  const premiumStatusForCompany = premiumStatus?.companyId === companyId ? premiumStatus.active : null;
+  const premiumActive = premiumStatusForCompany === true;
+  const premiumInactiveConfirmed = premiumStatusForCompany === false;
 
   const isCustomers = pathname.endsWith('/app/customers') || pathname.endsWith('/app/customers/');
   const isProducts = pathname.endsWith('/app/products') || pathname.endsWith('/app/products/');
@@ -130,7 +133,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     ] : []),
     ...(role === 'admin' ? [
       { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
-      ...(role === 'admin' && !premiumActive && premiumStatusLoaded ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
+      ...(role === 'admin' && premiumInactiveConfirmed ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
     ] : []),
     ...(role !== 'platform_owner' ? [{ label: 'Configurações', shortLabel: 'Config.', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const }] : []),
   ];
