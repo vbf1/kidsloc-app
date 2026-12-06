@@ -15,6 +15,7 @@ create table if not exists public.company_subscriptions (
   grace_period_ends_at timestamptz,
   current_period_start timestamptz,
   current_period_end timestamptz,
+  grace_period_ends_at timestamptz,
   cancel_at_period_end boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -76,6 +77,7 @@ returns table (
   status text,
   current_period_start timestamptz,
   current_period_end timestamptz,
+  grace_period_ends_at timestamptz,
   cancel_at_period_end boolean
 )
 language sql
@@ -88,6 +90,7 @@ as $function$
     coalesce(s.status, 'active'),
     s.current_period_start,
     s.current_period_end,
+    s.grace_period_ends_at,
     coalesce(s.cancel_at_period_end, false)
   from public.company_members cm
   left join public.company_subscriptions s on s.company_id = cm.company_id
