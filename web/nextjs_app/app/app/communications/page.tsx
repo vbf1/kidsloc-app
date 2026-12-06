@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AppShell } from '../../../../components/app-shell';
-import { supabase } from '../../../../lib/supabase';
-import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../../lib/workspace-session-cache';
+import { AppShell } from '../../../components/app-shell';
+import { supabase } from '../../../lib/supabase';
+import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Template = { id: string; title: string; category: string; body: string; is_active: boolean; builtin?: boolean };
 type Rental = { id: string; rental_number: number; start_date: string; start_time: string | null; status: string; delivery_address: string | null; customer: { id: string; name: string; phone: string | null } | null; items?: { quantity: number; product: { name: string } | null }[] };
