@@ -179,7 +179,7 @@ export default function CommunicationsPage() {
         {activeTab === 'templates' && <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <form onSubmit={saveTemplate} className="space-y-3 rounded-2xl border border-purple-100 bg-white p-4 sm:p-5">
             <h2 className="text-lg font-bold text-gray-900">{editingId ? 'Editar modelo' : 'Criar modelo personalizado'}</h2>
-            <p className="text-sm text-gray-500">Use campos como {{'{{nome_cliente}}'}}, {{'{{data_evento}}'}}, {{'{{horario}}'}} e {{'{{endereco}}'}}.</p>
+            <p className="text-sm text-gray-500">Use campos como {'{{nome_cliente}}'}, {'{{data_evento}}'}, {'{{horario}}'} e {'{{endereco}}'}.</p>
             <input required minLength={2} maxLength={100} value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="Nome do modelo" className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
             <textarea required maxLength={5000} rows={7} value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Escreva sua mensagem..." className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
             <div className="flex gap-2"><button disabled={saving} type="submit" className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar modelo'}</button>{editingId && <button type="button" onClick={() => { setEditingId(null); setCustomTitle(''); setCustomBody(''); }} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button>}</div>
