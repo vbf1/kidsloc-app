@@ -55,7 +55,7 @@ select ok(
 );
 select ok(
   (select prosecdef from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure)
-  and (select proconfig @> array['search_path='] from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure),
+  and (select proconfig @> array['search_path=""'] from pg_proc where oid='public.get_company_subscription_status(uuid)'::regprocedure),
   'subscription status RPC is security definer with an empty search path'
 );
 
