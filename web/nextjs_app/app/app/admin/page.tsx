@@ -271,7 +271,7 @@ export default function PlatformAdminPage() {
           <article className="kl-admin-stat"><span className="kl-admin-stat-icon">▦</span><p>Empresas cadastradas</p><strong>{companies.length}</strong><small>Contas de empresas na plataforma</small></article>
           <article className="kl-admin-stat"><span className="kl-admin-stat-icon">☷</span><p>Conversas da empresa</p><strong>{selectedCompanyId ? conversations.length : '—'}</strong><small>{selectedCompany?.name ?? 'Selecione uma empresa abaixo'}</small></article>
         </section>
-        <Link href="/app/admin/users/" className="kl-admin-module-link">
+        <Link href="/app/admin/premium/" className="kl-admin-module-link">\n          <span className="kl-admin-module-mark">PR</span>\n          <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-[#30264a]">Gestão do Premium</span><span className="mt-1 block text-xs leading-5 text-[#777187]">Ative e desative o Premium após confirmar o Pix recebido.</span></span>\n          <span className="kl-admin-module-action">Gerenciar Premium <span aria-hidden="true">→</span></span>\n        </Link>\n        <Link href="/app/admin/users/" className="kl-admin-module-link">
           <span className="kl-admin-module-mark">US</span>
           <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-[#30264a]">Usuários da plataforma</span><span className="mt-1 block text-xs leading-5 text-[#777187]">Consulte contas, empresas vinculadas, perfis e acessos.</span></span>
           <span className="kl-admin-module-action">Abrir usuários <span aria-hidden="true">→</span></span>
