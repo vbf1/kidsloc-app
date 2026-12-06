@@ -170,7 +170,7 @@ class _ContractsPageState extends State<ContractsPage> {
       final membershipFuture = client.from('company_members').select('role').eq('company_id', widget.companyId).eq('user_id', client.auth.currentUser!.id).maybeSingle();
       final rentalsFuture = _fetchAllRows((from, to) => client.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_method,delivery_address,total_amount,deposit_amount,deposit_percentage,delivery_fee,discount').eq('company_id', widget.companyId).neq('status', 'cancelled').order('start_date', ascending: false).order('id').range(from, to));
       final customersFuture = _fetchAllRows((from, to) => client.from('customers').select('id,name,phone,email,address,cpf,rg,zip,neighborhood,city_state').eq('company_id', widget.companyId).order('id').range(from, to));
-      final contractsFuture = _fetchAllRows((from, to) => client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg').eq('company_id', widget.companyId).order('created_at', ascending: false).order('id').range(from, to));
+      final contractsFuture = _fetchAllRows((from, to) => client.from('rental_contracts').select('id,contract_number,rental_id,status,created_at,contract_snapshot,token_expires_at,signed_at,signer_name,signer_document,signature_svg,signed_pdf_path').eq('company_id', widget.companyId).order('created_at', ascending: false).order('id').range(from, to));
       final results = await Future.wait<dynamic>([
         companyFuture,
         membershipFuture,
@@ -792,7 +792,7 @@ class _ContractsPageState extends State<ContractsPage> {
                                     icon: _pdfDownloadingId == contract['id']
                                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                                         : const Icon(Icons.picture_as_pdf_outlined),
-                                    label: Text(_pdfDownloadingId == contract['id'] ? 'Preparando PDF...' : 'Baixar PDF assinado'),
+                                    label: Text(_pdfDownloadingId == contract['id'] ? 'Preparando PDF...' : (contract['signed_pdf_path'] == null ? 'Recuperar PDF assinado' : 'Baixar PDF assinado')),
                                   ),
                                 ),
                               Wrap(alignment: WrapAlignment.end, spacing: 4, children: [
