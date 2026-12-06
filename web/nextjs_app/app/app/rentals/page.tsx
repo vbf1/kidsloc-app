@@ -46,7 +46,7 @@ function localDateValue() {
 function formatSaveError(message: string | undefined): string {
   if (message) {
     const known = [
-      'Estoque insuficiente', 'Unidades individuais disponíveis insuficientes',
+      'Estoque insuficiente', 'Unidades individuais disponíveis insuficientes', 'Equipamento em manutenção no período selecionado',
       'Você não tem permissão', 'Cliente não encontrado nesta empresa',
       'Período da locação inválido', 'Horário da locação inválido',
       'Informe o endereço de entrega', 'Funcionário foi selecionado',
