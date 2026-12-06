@@ -173,7 +173,13 @@ Deno.serve(async (req: Request) => {
     const receivedTotal = Math.min(total, paidTotal);
     const settings = (company.contract_settings ?? {}) as Record<string, unknown>;
     const rawLogo = safeString(company.contract_logo_url, 1000);
-    const logoUrl = rawLogo.startsWith("https://") ? rawLogo : null;
+    let logoUrl: string | null = rawLogo.startsWith("https://") ? rawLogo : null;
+    const logoPath = settings.logo_path;
+    if (!logoUrl && validStoragePath(logoPath, access.company_id + "/")) {
+      const { data: logoFile } = await admin.storage.from("company-branding")
+        .createSignedUrl(logoPath, 3600);
+      logoUrl = logoFile?.signedUrl ?? null;
+    }
 
     let contract: { number: number; status: string; pdf_url: string | null } | null = null;
     const contractRow = contractResult.data;
