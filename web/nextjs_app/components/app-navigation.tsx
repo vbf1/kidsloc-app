@@ -52,12 +52,13 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
-    if (!companyId || (role !== 'admin' && role !== 'staff') || !supabase) {
+    const client = supabase;
+    if (!companyId || (role !== 'admin' && role !== 'staff') || !client) {
       return;
     }
     let active = true;
     const refreshPremiumStatus = async () => {
-      const { data, error } = await supabase.rpc('get_company_subscription_status', { p_company_id: companyId });
+      const { data, error } = await client.rpc('get_company_subscription_status', { p_company_id: companyId });
       if (!active) return;
       const row = Array.isArray(data) ? data[0] : data;
       setPremiumActive(!error && row?.premium_access === true);
