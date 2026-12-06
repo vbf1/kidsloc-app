@@ -93,7 +93,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [moreOpen]);
 
-  const premiumStatusForCompany = premiumStatus?.companyId === companyId ? premiumStatus.active : null;
+  const premiumStatusForCompany = premiumStatus && premiumStatus.companyId === companyId ? premiumStatus.active : null;
   const premiumActive = premiumStatusForCompany === true;
   const premiumInactiveConfirmed = premiumStatusForCompany === false;
 
