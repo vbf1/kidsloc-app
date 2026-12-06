@@ -314,11 +314,18 @@ class _ReportsPageState extends State<ReportsPage> {
                                 Icons.payments_outlined),
                             _card('Despesas', _money(s['expense']),
                                 Icons.trending_down),
-                            _card('Resultado', _money(s['result']), Icons.balance),
-                            _card('A receber', _money(s['pending']),
+                            _card('Resultado lançado', _money(s['result']), Icons.balance),
+                            _card('Saldo em aberto', _money(s['pending']),
                                 Icons.account_balance_wallet_outlined),
                             _card('Locações', s['rentals'].toString(), Icons.event),
                           ]),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Receitas e despesas são agrupadas pelo vencimento (ou pela data de pagamento quando não há vencimento). Recebimentos usam a data efetiva do pagamento. O saldo em aberto mostra o valor ainda não baixado hoje das receitas com vencimento neste período.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
                       const SizedBox(height: 18),
                       Card(
                           child: Padding(
