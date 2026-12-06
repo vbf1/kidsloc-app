@@ -76,9 +76,11 @@ export default function PlansPage() {
   useEffect(() => {
     if (!workspace || !supabase) return;
     let active = true;
+    const client = supabase;
+    const companyId = workspace.companyId;
     async function loadSubscription() {
-      const { data, error: subscriptionError } = await supabase.rpc('get_company_subscription_status', {
-        p_company_id: workspace.companyId,
+      const { data, error: subscriptionError } = await client.rpc('get_company_subscription_status', {
+        p_company_id: companyId,
       });
       if (!active) return;
       if (subscriptionError) {
