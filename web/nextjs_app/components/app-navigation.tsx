@@ -47,7 +47,31 @@ function toNextHref(href: string, basePath: string): string {
 export function AppNavigation({ basePath, role, companyId }: AppNavigationProps) {
   const pathname = usePathname() ?? '';
   const [leadFestaEnabled, setLeadFestaEnabled] = useState(false);
+  const [premiumActive, setPremiumActive] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => {
+    if (!companyId || role !== 'admin' || !supabase) {
+      setPremiumActive(false);
+      return;
+    }
+    let active = true;
+    const refreshPremiumStatus = async () => {
+      const { data, error } = await supabase.rpc('get_company_subscription_status', { p_company_id: companyId });
+      if (!active) return;
+      const row = Array.isArray(data) ? data[0] : data;
+      setPremiumActive(!error && row?.premium_access === true);
+    };
+    void refreshPremiumStatus();
+    const refreshOnFocus = () => { if (document.visibilityState === 'visible') void refreshPremiumStatus(); };
+    window.addEventListener('focus', refreshOnFocus);
+    document.addEventListener('visibilitychange', refreshOnFocus);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshOnFocus);
+      document.removeEventListener('visibilitychange', refreshOnFocus);
+    };
+  }, [companyId, role]);
 
   useEffect(() => {
     let active = true;
@@ -102,7 +126,10 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       { label: 'LeadFesta', shortLabel: 'Leads', href: basePath + '/app/leads/', active: isLeadFesta, icon: 'funnel' as const },
       { label: 'Prospectar empresas', shortLabel: 'Prospectar', href: basePath + '/app/leads/prospeccao/', active: isProspecting, icon: 'map-pin' as const },
     ] : []),
-    ...(role === 'admin' ? [{ label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const }, { label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
+    ...(role === 'admin' ? [
+      { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
+      ...(!premiumActive ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
+    ] : []),
     ...(role !== 'platform_owner' ? [{ label: 'Configurações', shortLabel: 'Config.', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const }] : []),
   ];
 
@@ -122,6 +149,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
             <NavIcon name={item.icon} />{item.label}
             {item.active && <span className="ml-auto size-2 rounded-full bg-[#ffd34e]" />}
           </Link>)}
+          {role === 'admin' && premiumActive && <div className="mt-2 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-[18px] shrink-0 place-items-center rounded-full bg-emerald-600 text-xs text-white">✓</span>Premium ativo</div>}
         </div>
       </div>
 
@@ -144,6 +172,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
                 </span>
                 <span className="leading-tight">{item.label}</span>
               </Link>)}
+              {role === 'admin' && premiumActive && <div className="col-span-2 flex min-h-14 items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-800" role="status"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700">✓</span><span>Premium ativo</span></div>}
             </div>
           </section>
         </>}
