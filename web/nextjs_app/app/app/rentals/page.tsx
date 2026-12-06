@@ -85,6 +85,9 @@ export default function RentalsPage() {
   const [rentalPaymentError, setRentalPaymentError] = useState('');
   const [rentalPaymentReversal, setRentalPaymentReversal] = useState<'deposit' | 'balance' | null>(null);
   const [rentalPaymentReversalReason, setRentalPaymentReversalReason] = useState('');
+  const [portalLink, setPortalLink] = useState('');
+  const [portalLinkLoading, setPortalLinkLoading] = useState(false);
+  const [portalLinkError, setPortalLinkError] = useState('');
   const [confirmationRental, setConfirmationRental] = useState<RentalRecord | null>(null);
   const [confirmationText, setConfirmationText] = useState('');
   const [rentalToComplete, setRentalToComplete] = useState<RentalRecord | null>(null);
@@ -444,6 +447,39 @@ export default function RentalsPage() {
     }
   }
 
+  async function createCustomerPortalLink() {
+    if (!supabase || !viewingRental || portalLinkLoading) return;
+    setPortalLinkLoading(true);
+    setPortalLinkError('');
+    setPortalLink('');
+    try {
+      const { data, error } = await supabase.functions.invoke('rental-customer-portal', {
+        body: { action: 'create', rental_id: viewingRental.id },
+      });
+      if (error || !data?.token) {
+        setPortalLinkError(data?.error ?? error?.message ?? 'Não foi possível gerar o link. Tente novamente.');
+        return;
+      }
+      const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? '/kidsloc-app').replace(/\\/$/, '');
+      setPortalLink(window.location.origin + basePath + '/reserva/?token=' + encodeURIComponent(data.token));
+      setNotice('Link do portal gerado. Ele é válido por 180 dias.');
+    } catch {
+      setPortalLinkError('Ocorreu um erro ao gerar o link. Confira sua conexão e tente novamente.');
+    } finally {
+      setPortalLinkLoading(false);
+    }
+  }
+
+  async function copyCustomerPortalLink() {
+    if (!portalLink) return;
+    try {
+      await navigator.clipboard.writeText(portalLink);
+      setNotice('Link do portal copiado. Você já pode enviar ao cliente.');
+    } catch {
+      setPortalLinkError('Não foi possível copiar automaticamente. Selecione e copie o endereço exibido.');
+    }
+  }
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPage(0);
@@ -538,6 +574,18 @@ export default function RentalsPage() {
             </div>
             <div><h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-purple-700">Itens da locação</h3><div className="divide-y divide-gray-100 rounded-xl border border-gray-100">{viewingRental.items.map(item => <div key={item.id} className="flex justify-between gap-3 p-3 text-sm"><span className="text-gray-700">{item.product_name} × {item.quantity}</span><strong className="text-gray-900">{item.unit_price === 0 ? 'Incluído no combo' : 'R$ ' + Number(item.subtotal).toFixed(2).replace('.', ',')}</strong></div>)}</div></div>
             <div className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-gray-50 p-4"><p className="text-xs text-gray-500">Responsáveis</p><p className="mt-1 text-sm font-semibold text-gray-900">{viewingRental.responsible_names.join(', ') || 'Não definidos'}</p></div><div className="rounded-xl bg-gray-50 p-4"><p className="text-xs text-gray-500">Valor total</p><p className="mt-1 text-2xl font-bold text-gray-900">R$ {Number(viewingRental.total_amount).toFixed(2).replace('.', ',')}</p><p className="mt-2 text-xs text-gray-500">Sinal configurado: <strong className="text-gray-800">R$ {Number(viewingRental.deposit_amount ?? 0).toFixed(2).replace('.', ',')}</strong></p></div></div>
+            {role !== 'staff' && <section className="space-y-3 rounded-xl border border-purple-100 bg-purple-50/60 p-4">
+              <div><h3 className="text-sm font-bold text-purple-950">Portal exclusivo do cliente · Premium</h3><p className="mt-1 text-xs leading-5 text-purple-800">Gere um link individual para o cliente consultar os itens contratados, fotos, datas, endereço, valores e contrato disponível. O link expira em 180 dias; gerar outro desativa o anterior.</p></div>
+              {portalLink ? <div className="space-y-2">
+                <label htmlFor="customer-portal-link" className="block text-xs font-semibold text-purple-900">Link individual desta locação</label>
+                <input id="customer-portal-link" readOnly value={portalLink} onFocus={(event) => event.currentTarget.select()} className="w-full rounded-lg border border-purple-200 bg-white px-3 py-2.5 text-xs text-slate-700" />
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void copyCustomerPortalLink()} className="rounded-xl bg-[#6840bd] px-4 py-2.5 text-sm font-semibold text-white">Copiar link</button>
+                  <button type="button" onClick={() => void createCustomerPortalLink()} disabled={portalLinkLoading} className="rounded-xl border border-purple-200 bg-white px-4 py-2.5 text-sm font-semibold text-purple-800 disabled:opacity-50">{portalLinkLoading ? 'Gerando...' : 'Gerar novo link'}</button>
+                </div>
+              </div> : <button type="button" onClick={() => void createCustomerPortalLink()} disabled={portalLinkLoading} className="rounded-xl bg-[#6840bd] px-4 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-50">{portalLinkLoading ? 'Gerando link seguro...' : 'Gerar link do portal do cliente'}</button>}
+              {portalLinkError && <p role="alert" className="rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-700">{portalLinkError}</p>}
+            </section>}
             {role !== 'staff' && <section className="space-y-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-4">
               <div><h3 className="text-sm font-bold text-emerald-900">Pagamentos da locação</h3><p className="mt-1 text-xs text-emerald-800">Registre o sinal ou quite o saldo com um toque, sem digitar valores.</p></div>
               {rentalPaymentLoading ? <p className="text-sm text-gray-600">Consultando pagamentos...</p> : rentalPaymentSummary ? <div className="grid gap-2 sm:grid-cols-3">
@@ -623,7 +671,7 @@ export default function RentalsPage() {
         </form>
         {listError && <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"><p role="alert">{listError}</p><button type="button" onClick={() => setRefreshIndex((current) => current + 1)} className="font-semibold underline">Tentar novamente</button></div>}
         <RentalList rentals={visibleRentals} loading={listLoading} totalCount={filteredRentals.length} page={page} pageSize={pageSize}
-          onPageChange={(next) => setPage(Math.max(0, Math.min(next, pageCount - 1)))} onEdit={openEditRental} onComplete={(rental) => { setCompletionError(''); setRentalToComplete(rental); }} onView={(rental) => { setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(Boolean(companyId && supabase && role !== 'staff')); setViewingRental(rental); }} />
+          onPageChange={(next) => setPage(Math.max(0, Math.min(next, pageCount - 1)))} onEdit={openEditRental} onComplete={(rental) => { setCompletionError(''); setRentalToComplete(rental); }} onView={(rental) => { setRentalPaymentSummary(null); setRentalPaymentError(''); setPortalLink(''); setPortalLinkError(''); setRentalPaymentLoading(Boolean(companyId && supabase && role !== 'staff')); setViewingRental(rental); }} />
         {!listLoading && filteredRentals.length > 0 && <p className="mt-3 text-right text-xs text-gray-400">Exibindo somente locações às quais sua conta tem acesso.</p>}
       </section>
     </AppShell>
