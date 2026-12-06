@@ -204,9 +204,13 @@ Deno.serve(async (req: Request) => {
     if (["cancelled", "expired", "signed"].includes(contract.status)) {
       return json({ error: contract.status === "signed" ? "Este contrato já foi assinado." : "Este contrato não está mais disponível." }, 410);
     }
-    if (contract.token_expires_at && new Date(contract.token_expires_at).getTime() < Date.now()) {
-      await admin.from("rental_contracts").update({ status: "expired", updated_at: new Date().toISOString() }).eq("id", contract.id);
-      return json({ error: "O prazo deste link expirou. Solicite um novo contrato à empresa." }, 410);
+    const tokenExpiry = contract.token_expires_at ? new Date(contract.token_expires_at).getTime() : Number.NaN;
+    if (!Number.isFinite(tokenExpiry) || tokenExpiry <= Date.now()) {
+      if (Number.isFinite(tokenExpiry)) {
+        await admin.from("rental_contracts").update({ status: "expired", updated_at: new Date().toISOString() })
+          .eq("id", contract.id).eq("token_hash", tokenHash).in("status", ["sent", "viewed"]);
+      }
+      return json({ error: "O prazo deste link expirou ou não está definido. Solicite um novo contrato à empresa." }, 410);
     }
     if (body.action === "view") {
       if (!["sent", "viewed"].includes(contract.status)) {
@@ -247,7 +251,11 @@ Deno.serve(async (req: Request) => {
         signer_ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
         signer_user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
         signed_pdf_path: null, updated_at: signedAt,
-      }).eq("id", contract.id).in("status", ["sent", "viewed"]).select("id, signed_at").maybeSingle();
+      }).eq("id", contract.id)
+        .eq("token_hash", tokenHash)
+        .gt("token_expires_at", signedAt)
+        .in("status", ["sent", "viewed"])
+        .select("id, signed_at").maybeSingle();
       if (updateError || !updated) {
         return json({ error: "Este contrato já foi assinado ou não pode mais ser assinado." }, 409);
       }
