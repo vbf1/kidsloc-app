@@ -270,3 +270,136 @@ end;
 $function$;
 
 -- Regression coverage for sequential and truly simultaneous reservations lives in core_workflows.test.sql.
+
+
+-- Enforce stock availability for direct Data API writes as well as validated RPCs.
+-- The product row lock serializes overlapping inserts/updates for the same item.
+create or replace function public.enforce_rental_item_stock_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_rental public.rentals%rowtype;
+  v_product public.products%rowtype;
+  v_used integer := 0;
+  v_same_rental integer := 0;
+  v_excluded_rental uuid;
+begin
+  select r.* into v_rental
+  from public.rentals r
+  where r.id = new.rental_id and r.company_id = new.company_id
+  for share;
+
+  if not found then
+    raise exception 'Locação não encontrada nesta empresa.';
+  end if;
+
+  if v_rental.status not in ('pending', 'confirmed', 'ongoing') then
+    return new;
+  end if;
+
+  select p.* into v_product
+  from public.products p
+  where p.id = new.product_id and p.company_id = new.company_id
+  for update;
+
+  if not found then
+    raise exception 'Brinquedo não encontrado nesta empresa.';
+  end if;
+
+  if v_product.item_type = 'service' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    v_excluded_rental := new.rental_id;
+    select coalesce(sum(ri.quantity), 0)::integer into v_same_rental
+    from public.rental_items ri
+    where ri.rental_id = new.rental_id
+      and ri.company_id = new.company_id
+      and ri.product_id = new.product_id
+      and ri.id <> old.id;
+  end if;
+
+  v_used := public.max_reserved_quantity(
+    v_product.id,
+    v_rental.start_date + coalesce(v_rental.start_time, time '00:00'),
+    v_rental.end_date + coalesce(v_rental.end_time, time '24:00'),
+    v_excluded_rental
+  );
+
+  if v_used + v_same_rental + new.quantity > v_product.total_quantity then
+    raise exception 'Estoque insuficiente para o brinquedo: %.', v_product.name;
+  end if;
+
+  return new;
+end;
+$function$;
+
+create or replace function public.enforce_rental_stock_limit_before_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_item record;
+  v_product public.products%rowtype;
+  v_used integer;
+begin
+  if new.status not in ('pending', 'confirmed', 'ongoing') then
+    return new;
+  end if;
+
+  for v_item in
+    select ri.product_id, sum(ri.quantity)::integer as quantity
+    from public.rental_items ri
+    where ri.rental_id = new.id and ri.company_id = new.company_id
+    group by ri.product_id
+    order by ri.product_id
+  loop
+    select p.* into v_product
+    from public.products p
+    where p.id = v_item.product_id and p.company_id = new.company_id
+    for update;
+
+    if not found then
+      raise exception 'Brinquedo não encontrado nesta empresa.';
+    end if;
+
+    if v_product.item_type = 'service' then
+      continue;
+    end if;
+
+    v_used := public.max_reserved_quantity(
+      v_product.id,
+      new.start_date + coalesce(new.start_time, time '00:00'),
+      new.end_date + coalesce(new.end_time, time '24:00'),
+      new.id
+    );
+
+    if v_used + v_item.quantity > v_product.total_quantity then
+      raise exception 'Estoque insuficiente para o brinquedo: %.', v_product.name;
+    end if;
+  end loop;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.enforce_rental_item_stock_limit() from public, anon, authenticated;
+revoke all on function public.enforce_rental_stock_limit_before_update() from public, anon, authenticated;
+
+drop trigger if exists enforce_rental_item_stock_limit on public.rental_items;
+create trigger enforce_rental_item_stock_limit
+before insert or update of rental_id, company_id, product_id, quantity
+on public.rental_items
+for each row execute function public.enforce_rental_item_stock_limit();
+
+drop trigger if exists enforce_rental_stock_limit_before_update on public.rentals;
+create trigger enforce_rental_stock_limit_before_update
+before update of start_date, end_date, start_time, end_time, status
+on public.rentals
+for each row execute function public.enforce_rental_stock_limit_before_update();
