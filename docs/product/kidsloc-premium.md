@@ -1,6 +1,6 @@
 # KidsLoc Premium — especificação de produto
 
-Status: proposta funcional; cobrança ainda não ativada.
+Status: estrutura técnica em implementação; cobrança ainda não ativada.
 
 ## Plano Gratuito
 
@@ -41,3 +41,18 @@ Inclui tudo do Gratuito e acrescenta:
 4. Regra para links do Portal do Cliente quando a assinatura expirar.
 
 Nenhuma cobrança ou assinatura real está habilitada enquanto essas decisões e o fluxo de webhook não estiverem implementados e testados.
+
+## Base técnica já preparada
+
+- Tabela de assinatura por empresa, com plano, estado, período, provedor, preço, valor, moeda e tolerância de inadimplência.
+- Tabela de eventos de cobrança com identificador único por provedor e hash do payload para idempotência; não armazena dados brutos de cartão.
+- A tabela de assinatura e o ledger não são acessíveis diretamente por usuários do navegador; operações de cobrança ficam reservadas ao servidor.
+- RPC de leitura do plano verifica a associação do usuário à empresa solicitada.
+- A função do Portal do Cliente possui um bloqueio de entitlement preparado para ser ativado após a migration e a integração de cobrança estarem prontas.
+
+## Critérios de conclusão do Portal do Cliente
+
+- Testar geração do link por administrador autenticado em uma locação real.
+- Abrir o link em sessão anônima e confirmar fotos, dados, valores, contrato e contato.
+- Confirmar expiração, revogação do link anterior e bloqueio após expiração.
+- A base de produção tem locações e contratos de teste, mas ainda não há links ativos; a validação real do fluxo autenticado permanece pendente.
