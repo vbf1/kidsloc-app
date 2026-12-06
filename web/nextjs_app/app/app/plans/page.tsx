@@ -43,6 +43,7 @@ export default function PlansPage() {
   const [subscription, setSubscription] = useState<SubscriptionView | null>(null);
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
   const [subscriptionUnavailable, setSubscriptionUnavailable] = useState(false);
+  const [premiumRedirecting, setPremiumRedirecting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -92,6 +93,7 @@ export default function PlansPage() {
         const row = Array.isArray(data) ? data[0] : data;
         setSubscription(row ? row as SubscriptionView : null);
         if (row?.premium_access === true) {
+          setPremiumRedirecting(true);
           router.replace('/app/');
           return;
         }
@@ -110,7 +112,7 @@ export default function PlansPage() {
 
   const premiumAccess = Boolean(subscription?.premium_access);
 
-  if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando Plano Premium...</main>;
+  if (loading || premiumRedirecting) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">{premiumRedirecting ? 'Sua empresa já tem o Premium ativo. Redirecionando...' : 'Carregando Plano Premium...'}</main>;
   if (error || !workspace) return <main className="mx-auto max-w-xl p-6"><p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error || 'Não foi possível carregar sua empresa.'}</p></main>;
   if (subscriptionUnavailable) return (
     <AppShell companyName={workspace.companyName} email={workspace.email} role="admin" companyId={workspace.companyId}
