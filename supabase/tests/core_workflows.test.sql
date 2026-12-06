@@ -81,9 +81,9 @@ select is(
   'converted rental starts in pending status'
 );
 select lives_ok(
-  $$$ select public.set_rental_deposit_amount(
+  $q$ select public.set_rental_deposit_amount(
        'd2000000-0000-4000-8000-000000000001', current_setting('test.rental_id')::uuid, 25
-     ) $$$,
+     ) $q$,
   'company admin can record a rental deposit'
 );
 select is(
@@ -106,9 +106,9 @@ select is(
   'payment summary exposes the full remaining balance'
 );
 select throws_ok(
-  $$$ select public.set_rental_deposit_amount(
+  $q$ select public.set_rental_deposit_amount(
        'd2000000-0000-4000-8000-000000000001', current_setting('test.rental_id')::uuid, 106
-     ) $$$,
+     ) $q$,
   'P0001',
   'O sinal não pode ser maior que o valor total da locação.',
   'rental deposit cannot exceed the rental total'
@@ -139,11 +139,11 @@ select set_config(
 );
 
 select lives_ok(
-  $$$ select public.register_rental_payment_stage(
+  $q$ select public.register_rental_payment_stage(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.rental_id')::uuid,
        'deposit', 'Pix', current_date
-     ) $$$,
+     ) $q$,
   'company admin can register the configured deposit with one action'
 );
 select is(
@@ -153,9 +153,9 @@ select is(
 );
 
 select lives_ok(
-  $$$ select public.register_financial_payment(
+  $q$ select public.register_financial_payment(
        current_setting('test.transaction_id')::uuid, 40, 'Pix', current_date, 'Primeira parcela'
-     ) $$$,
+     ) $q$,
   'company admin can register a partial payment'
 );
 select is(
@@ -164,11 +164,11 @@ select is(
   'partial payment keeps the transaction pending'
 );
 select lives_ok(
-  $$$ select public.register_rental_payment_stage(
+  $q$ select public.register_rental_payment_stage(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.rental_id')::uuid,
        'balance', 'Pix', current_date
-     ) $$$,
+     ) $q$,
   'company admin can quit the entire remaining balance with one action'
 );
 select is(
@@ -187,9 +187,9 @@ select is(
   'one-tap balance action completes the rental total'
 );
 select throws_ok(
-  $$$ select public.register_rental_payment_stage(
+  $q$ select public.register_rental_payment_stage(
        'd2000000-0000-4000-8000-000000000001', current_setting('test.rental_id')::uuid, 'deposit'
-     ) $$$,
+     ) $q$,
   'P0001',
   'O sinal desta locação já foi registrado.',
   'deposit action cannot register the same deposit twice'
@@ -203,34 +203,34 @@ select is(
 );
 
 select throws_ok(
-  $$$ insert into public.payments(
+  $q$ insert into public.payments(
        company_id, rental_id, transaction_id, amount, payment_method, paid_at, created_by
      ) values (
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.rental_id')::uuid,
        current_setting('test.transaction_id')::uuid,
        1, 'Pix', current_date, 'd1000000-0000-4000-8000-000000000001'
-     ) $$,
+     ) $q$,
   'P0001',
   'O recebimento ultrapassa o saldo pendente.',
   'direct payment insert cannot over-collect a fully paid transaction'
 );
 
 select throws_ok(
-  $$$ insert into public.payments(
+  $q$ insert into public.payments(
        company_id, rental_id, amount, payment_method, paid_at, created_by
      ) values (
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.rental_id')::uuid,
        1, 'Pix', current_date, 'd1000000-0000-4000-8000-000000000001'
-     ) $$,
+     ) $q$,
   'P0001',
   'Todo recebimento deve estar vinculado a um lançamento financeiro.',
   'direct payment insert cannot create an unlinked receipt'
 );
 
 select throws_ok(
-  $$$ select public.create_rental_with_items(
+  $q$ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 10,
@@ -247,7 +247,7 @@ select throws_ok(
        array[]::uuid[],
        time '10:00',
        time '11:00'
-     ) $$$,
+     ) $q$,
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'overlapping rental cannot exceed available quantity'
@@ -256,7 +256,7 @@ select throws_ok(
 -- Reservations sequentially inside a larger requested window must be counted
 -- by peak simultaneous occupancy, not by summing every intersecting rental.
 select lives_ok(
-  $$$ select public.create_rental_with_items(
+  $q$ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 40, current_date + 40, 'pending', 'delivery', 50,
@@ -265,11 +265,11 @@ select lives_ok(
          'quantity', 1, 'unit_price', 50
        )),
        'Rua QA, 100', array[]::uuid[], time '09:00', time '10:00'
-     ) $$$,
+     ) $q$,
   'first sequential rental reserves stock'
 );
 select lives_ok(
-  $$$ select public.create_rental_with_items(
+  $q$ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 40, current_date + 40, 'pending', 'delivery', 50,
@@ -278,11 +278,11 @@ select lives_ok(
          'quantity', 1, 'unit_price', 50
        )),
        'Rua QA, 100', array[]::uuid[], time '11:00', time '12:00'
-     ) $$$,
+     ) $q$,
   'second non-overlapping rental can use the same stock later'
 );
 select lives_ok(
-  $$$ select public.create_rental_with_items(
+  $q$ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 40, current_date + 40, 'pending', 'delivery', 50,
@@ -291,11 +291,11 @@ select lives_ok(
          'quantity', 1, 'unit_price', 50
        )),
        'Rua QA, 100', array[]::uuid[], time '09:00', time '12:00'
-     ) $$$,
+     ) $q$,
   'long rental is accepted when peak concurrent quantity remains within stock'
 );
 select throws_ok(
-  $$$ select public.create_rental_with_items(
+  $q$ select public.create_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 40, current_date + 40, 'pending', 'delivery', 100,
@@ -304,7 +304,7 @@ select throws_ok(
          'quantity', 2, 'unit_price', 50
        )),
        'Rua QA, 100', array[]::uuid[], time '10:00', time '11:00'
-     ) $$,
+     ) $q$,
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'truly overlapping rental is rejected when peak concurrent stock is exceeded'
@@ -323,13 +323,13 @@ insert into public.rentals(
   'pending', 'delivery', 100, 'd1000000-0000-4000-8000-000000000001'
 );
 select throws_ok(
-  $$$ insert into public.rental_items(company_id, rental_id, product_id, quantity, unit_price, subtotal)
+  $q$ insert into public.rental_items(company_id, rental_id, product_id, quantity, unit_price, subtotal)
      values (
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.direct_rental_id')::uuid,
        'd4000000-0000-4000-8000-000000000001',
        2, 50, 100
-     ) $$,
+     ) $q$,
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'direct rental item insert cannot bypass stock availability'
@@ -350,10 +350,10 @@ select set_config(
   true
 );
 select throws_ok(
-  $$$ update public.rentals
+  $q$ update public.rentals
        set start_date = current_date + 40, end_date = current_date + 40,
            start_time = time '10:00', end_time = time '11:00'
-     where id = current_setting('test.direct_update_rental_id')::uuid $$,
+     where id = current_setting('test.direct_update_rental_id')::uuid $q$,
   'P0001',
   'Estoque insuficiente para o brinquedo: Brinquedo QA.',
   'direct rental date update cannot exceed peak available stock'
@@ -362,7 +362,7 @@ select throws_ok(
 -- Atomic rental + deposit writes: a deposit validation failure must roll back
 -- the rental creation or edit performed earlier in the same RPC transaction.
 select throws_ok(
-  $$$ select public.create_rental_with_items_and_deposit(
+  $q$ select public.create_rental_with_items_and_deposit(
        'd2000000-0000-4000-8000-000000000001',
        'd3000000-0000-4000-8000-000000000001',
        current_date + 60, current_date + 60, 'pending', 'customer_pickup', 100,
@@ -371,7 +371,7 @@ select throws_ok(
          'quantity', 1, 'unit_price', 100
        )),
        null, array[]::uuid[], time '09:00', time '10:00', 101
-     ) $$$,
+     ) $q$,
   'P0001',
   'O sinal não pode ser maior que o valor total da locação.',
   'invalid deposit rejects the entire rental creation'
@@ -405,7 +405,7 @@ select is(
   'atomic creation persists rental and deposit together'
 );
 select throws_ok(
-  $$$ select public.update_rental_with_items_and_deposit(
+  $q$ select public.update_rental_with_items_and_deposit(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.atomic_rental_id')::uuid,
        'd3000000-0000-4000-8000-000000000001',
@@ -415,7 +415,7 @@ select throws_ok(
          'quantity', 1, 'unit_price', 120
        )),
        null, array[]::uuid[], time '09:00', time '10:00', 121
-     ) $$$,
+     ) $q$,
   'P0001',
   'O sinal não pode ser maior que o valor total da locação.',
   'invalid deposit rejects the entire rental update'
@@ -457,7 +457,7 @@ select set_config(
 );
 
 select lives_ok(
-  $$$ select public.update_rental_with_items(
+  $q$ select public.update_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.status_rental_id')::uuid,
        'd3000000-0000-4000-8000-000000000001',
@@ -475,7 +475,7 @@ select lives_ok(
        array[]::uuid[],
        time '09:00',
        time '18:00'
-     ) $$$,
+     ) $q$,
   'editing a rental to cancelled status succeeds'
 );
 select ok(
@@ -497,7 +497,7 @@ select is(
 
 -- Rental totals cannot be reduced below amounts already received.
 select throws_ok(
-  $$$ select public.update_rental_with_items_and_deposit(
+  $q$ select public.update_rental_with_items_and_deposit(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.rental_id')::uuid,
        'd3000000-0000-4000-8000-000000000001',
@@ -507,7 +507,7 @@ select throws_ok(
          'quantity', 2, 'unit_price', 50
        )),
        'Rua QA, 100', array[]::uuid[], time '09:00', time '18:00', 25
-     ) $$$,
+     ) $q$,
   'P0001',
   'O novo valor da locação não pode ser menor que o total já recebido (R$ 105.00). Estorne ou ajuste os recebimentos antes de reduzir o valor.',
   'rental total cannot be reduced below recorded payments'
@@ -550,7 +550,7 @@ select is(
   'legacy paid transaction has no individual payment history'
 );
 select throws_ok(
-  $$$ select public.update_rental_with_items(
+  $q$ select public.update_rental_with_items(
        'd2000000-0000-4000-8000-000000000001',
        current_setting('test.legacy_paid_rental_id')::uuid,
        'd3000000-0000-4000-8000-000000000001',
@@ -560,7 +560,7 @@ select throws_ok(
          'quantity', 1, 'unit_price', 50
        )),
        null, array[]::uuid[], time '09:00', time '10:00'
-     ) $$$,
+     ) $q$,
   'P0001',
   'O novo valor da locação não pode ser menor que o total já recebido (R$ 60.00). Estorne ou ajuste os recebimentos antes de reduzir o valor.',
   'legacy fully-paid rental without payment rows cannot be reduced'
@@ -574,25 +574,25 @@ select is(
 
 select set_config('request.jwt.claim.sub', 'd1000000-0000-4000-8000-000000000002', true);
 select throws_ok(
-  $$$ select public.register_rental_payment_stage(
+  $q$ select public.register_rental_payment_stage(
        'd2000000-0000-4000-8000-000000000001', current_setting('test.rental_id')::uuid, 'balance'
-     ) $$$,
+     ) $q$,
   'P0001',
   'Somente proprietários e administradores podem registrar recebimentos.',
   'staff cannot register one-tap rental payments'
 );
 select throws_ok(
-  $$$ select public.set_rental_deposit_amount(
+  $q$ select public.set_rental_deposit_amount(
        'd2000000-0000-4000-8000-000000000001', current_setting('test.rental_id')::uuid, 30
-     ) $$$,
+     ) $q$,
   'P0001',
   'Você não tem permissão para editar esta locação.',
   'staff without rental assignment cannot edit the deposit'
 );
 select throws_ok(
-  $$$ select public.register_financial_payment(
+  $q$ select public.register_financial_payment(
        current_setting('test.transaction_id')::uuid, 1, 'Pix', current_date, null
-     ) $$$,
+     ) $q$,
   'P0001',
   'Lançamento financeiro não encontrado ou sem acesso.',
   'staff cannot register financial payments'
