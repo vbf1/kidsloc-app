@@ -16,7 +16,7 @@ const button = 'rounded-xl px-4 py-2.5 text-sm font-bold transition disabled:opa
 function localDate(value: string | null) {
   return value ? new Intl.DateTimeFormat('pt-BR').format(new Date(value)) : '—';
 }
-function defaultEndDate() {
+function isCurrentPremium(row: Row) {\n  return row.plan === 'premium' && row.status === 'active' && Boolean(row.current_period_end) && new Date(row.current_period_end as string).getTime() > Date.now();\n}\nfunction defaultEndDate() {
   const date = new Date(); date.setDate(date.getDate() + 30);
   return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 }
@@ -104,7 +104,7 @@ export default function PremiumAdminPage() {
             {filtered.map((row) => <button type="button" key={row.company_id} onClick={() => { setSelectedId(row.company_id); setConfirmAction(null); setError(''); setNotice(''); setNote(''); }}
               className={'rounded-xl border p-4 text-left transition ' + (selectedId === row.company_id ? 'border-[#8054d8] bg-purple-50 ring-2 ring-purple-100' : 'border-gray-200 hover:border-purple-200')}>
               <span className="block text-sm font-bold">{row.company_name}</span>
-              <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{row.plan === 'premium' && row.status === 'active' ? 'Premium' : 'Gratuito'}</span>
+              <span className="mt-2 inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{isCurrentPremium(row) ? 'Premium ativo' : row.plan === 'premium' ? 'Premium vencido/inativo' : 'Gratuito'}</span>
               <span className="mt-2 block text-xs text-gray-500">Validade: {localDate(row.current_period_end)}</span>
             </button>)}
             {!filtered.length && <p className="text-sm text-gray-500">Nenhuma empresa encontrada.</p>}
@@ -114,8 +114,8 @@ export default function PremiumAdminPage() {
           <p className="text-xs font-bold uppercase tracking-wider text-[#8054d8]">Empresa selecionada</p>
           <h2 className="mt-1 text-xl font-extrabold">{selected.company_name}</h2>
           <p className="mt-2 text-sm text-gray-600">Plano: <strong>{selected.plan === 'premium' ? 'Premium' : 'Gratuito'}</strong> · Situação: <strong>{selected.status}</strong></p>
-          {selected.plan === 'premium' && selected.status === 'active' ? <div className="mt-4 space-y-3">
-            <p className="text-sm text-gray-600">Ativado em {localDate(selected.activated_at)} · Válido até {localDate(selected.current_period_end)} · Origem: Pix manual</p>
+          {isCurrentPremium(selected) ? <div className="mt-4 space-y-3">
+            <p className="text-sm text-gray-600">Ativado em {localDate(selected.activated_at)} · Válido até {localDate(selected.current_period_end)} · Origem: {selected.activation_method === 'manual_pix' ? 'Pix manual' : 'outra ativação'}</p>
             {selected.payment_reference && <p className="text-xs text-gray-500">Referência: {selected.payment_reference}</p>}
             <label className="block text-sm font-semibold">Observação administrativa (opcional)
               <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={3} className="mt-1 w-full rounded-xl border border-gray-200 p-3 text-sm font-normal" />
