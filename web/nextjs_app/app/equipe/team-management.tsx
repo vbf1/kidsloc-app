@@ -11,6 +11,21 @@ import { getModuleData, setModuleData } from '@/lib/module-data-cache';
 type Role = 'admin' | 'staff';
 type Company = { id: string; name: string; role: Role };
 type Member = { id: string; user_id: string; role: Role; created_at: string; name: string; email: string; phone: string | null };
+type PermissionAction = 'view' | 'create' | 'update' | 'delete';
+type PermissionModule = 'customers' | 'inventory' | 'rentals' | 'quotes' | 'finance' | 'maintenance';
+type MemberPermissions = Record<PermissionModule, Record<PermissionAction, boolean>>;
+const permissionModules: { key: PermissionModule; label: string }[] = [
+  { key: 'customers', label: 'Clientes' }, { key: 'inventory', label: 'Estoque e brinquedos' },
+  { key: 'rentals', label: 'Locações e agenda' }, { key: 'quotes', label: 'Orçamentos e documentos' },
+  { key: 'finance', label: 'Financeiro' }, { key: 'maintenance', label: 'Manutenção' },
+];
+const permissionActions: { key: PermissionAction; label: string }[] = [
+  { key: 'view', label: 'Visualizar' }, { key: 'create', label: 'Cadastrar' },
+  { key: 'update', label: 'Editar' }, { key: 'delete', label: 'Excluir' },
+];
+const defaultMemberPermissions = (): MemberPermissions => Object.fromEntries(
+  permissionModules.map(({ key }) => [key, { view: true, create: true, update: true, delete: true }]),
+) as MemberPermissions;
 
 const roleLabels: Record<Role, string> = {
   admin: 'Administrador', staff: 'Funcionário',
@@ -31,6 +46,10 @@ export default function TeamManagement() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
+  const [premiumAccess, setPremiumAccess] = useState(false);
+  const [permissionRows, setPermissionRows] = useState<Record<string, MemberPermissions>>({});
+  const [permissionMember, setPermissionMember] = useState<Member | null>(null);
+  const [editingPermissions, setEditingPermissions] = useState<MemberPermissions>(defaultMemberPermissions());
   const [busy, setBusy] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [message, setMessage] = useState('');
@@ -135,6 +154,54 @@ export default function TeamManagement() {
       void loadMembers().catch((e) => setError(e instanceof Error ? e.message : 'Falha ao carregar a equipe.'));
     });
   }, [loadMembers]);
+
+  useEffect(() => {
+    let mounted = true;
+    if (!supabase || !companyId || !canManage) {
+      setPremiumAccess(false); setPermissionRows({});
+      return;
+    }
+    void (async () => {
+      try {
+        const { data: subscriptionData, error: subscriptionError } = await supabase.rpc('get_company_subscription_status', { p_company_id: companyId });
+        if (subscriptionError) throw subscriptionError;
+        const subscription = Array.isArray(subscriptionData) ? subscriptionData[0] : subscriptionData;
+        const active = subscription?.premium_access === true;
+        if (!mounted) return;
+        setPremiumAccess(active);
+        if (!active) { setPermissionRows({}); return; }
+        const { data, error: permissionsError } = await supabase.rpc('admin_list_company_member_permissions', { p_company_id: companyId });
+        if (permissionsError) throw permissionsError;
+        const next: Record<string, MemberPermissions> = {};
+        for (const row of data ?? []) next[row.user_id] = row.permissions ? { ...defaultMemberPermissions(), ...row.permissions } as MemberPermissions : defaultMemberPermissions();
+        if (mounted) setPermissionRows(next);
+      } catch (e) {
+        if (mounted) setError(e instanceof Error ? e.message : 'Não foi possível carregar as permissões avançadas.');
+      }
+    })();
+    return () => { mounted = false; };
+  }, [companyId, canManage]);
+
+  function openMemberPermissions(member: Member) {
+    setPermissionMember(member);
+    setEditingPermissions(permissionRows[member.user_id] ?? defaultMemberPermissions());
+  }
+
+  async function saveMemberPermissions() {
+    if (!supabase || !companyId || !permissionMember) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const { error: saveError } = await supabase.rpc('admin_set_company_member_permissions', {
+        p_company_id: companyId, p_user_id: permissionMember.user_id, p_permissions: editingPermissions,
+      });
+      if (saveError) throw saveError;
+      setPermissionRows((current) => ({ ...current, [permissionMember.user_id]: editingPermissions }));
+      setMessage('Permissões do funcionário atualizadas e aplicadas pelo banco de dados.');
+      setPermissionMember(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível salvar as permissões.');
+    } finally { setBusy(false); }
+  }
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -259,12 +326,32 @@ export default function TeamManagement() {
           <WorkspaceModal open={inviteOpen} title="Adicionar funcionário" description="Enviaremos um convite para o e-mail informado. Se a pessoa já tiver conta, ela será vinculada à empresa." onClose={() => { if (!busy) setInviteOpen(false); }} size="md">
             <form onSubmit={invite} className="space-y-4"><label className="block text-sm font-semibold text-gray-700">E-mail do funcionário<input required type="email" autoComplete="email" placeholder="nome@empresa.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="kl-input mt-2" /></label><div className="flex justify-end gap-2 border-t border-gray-100 pt-4"><button type="button" disabled={busy} onClick={() => setInviteOpen(false)} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button><button disabled={busy} className="kl-button-primary">{busy ? 'Enviando…' : 'Enviar convite'}</button></div></form>
           </WorkspaceModal>
+          <WorkspaceModal open={Boolean(permissionMember)} title="Permissões do funcionário" description={permissionMember ? 'Defina o que ' + permissionMember.name + ' pode fazer em cada módulo.' : ''} onClose={() => { if (!busy) setPermissionMember(null); }} size="lg">
+            {permissionMember && <div className="space-y-4">
+              <p className="text-xs leading-5 text-gray-500">Desmarque as ações que deseja bloquear. As regras atuais de segurança continuam valendo; estas permissões não concedem acesso a funções exclusivas de administradores.</p>
+              <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
+                {permissionModules.map((module) => <fieldset key={module.key} className="rounded-xl border border-gray-200 p-3">
+                  <legend className="px-1 text-sm font-bold text-gray-800">{module.label}</legend>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {permissionActions.map((action) => <label key={action.key} className="flex items-center gap-2 text-xs font-medium text-gray-700">
+                      <input type="checkbox" checked={editingPermissions[module.key][action.key]} onChange={(event) => setEditingPermissions((current) => ({ ...current, [module.key]: { ...current[module.key], [action.key]: event.target.checked } }))} className="h-4 w-4 rounded border-gray-300 text-violet-600 focus:ring-violet-500" />
+                      {action.label}
+                    </label>)}
+                  </div>
+                </fieldset>)}
+              </div>
+              <div className="flex justify-end gap-2 border-t border-gray-100 pt-4">
+                <button type="button" disabled={busy} onClick={() => setPermissionMember(null)} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button>
+                <button type="button" disabled={busy || !premiumAccess} onClick={() => void saveMemberPermissions()} className="kl-button-primary">{busy ? 'Salvando…' : 'Salvar permissões'}</button>
+              </div>
+            </div>}
+          </WorkspaceModal>
           <WorkspaceModal open={Boolean(memberToRemove)} title="Remover funcionário?" description={memberToRemove ? 'Confirme a remoção de ' + memberToRemove.name + ' da empresa.' : ''} onClose={() => { if (!busy) setMemberToRemove(null); }} size="md">
             {memberToRemove && <div className="space-y-5"><div className="rounded-2xl border border-red-100 bg-red-50 p-4"><p className="text-sm font-semibold text-red-800">O acesso aos dados desta empresa será encerrado imediatamente.</p><p className="mt-1 text-xs text-red-700">Essa ação não exclui a conta da pessoa no KidsLoc.</p></div><div className="flex justify-end gap-2"><button type="button" disabled={busy} onClick={() => setMemberToRemove(null)} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Cancelar</button><button type="button" disabled={busy} onClick={() => void removeMember(memberToRemove)} className="rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? 'Removendo…' : 'Confirmar remoção'}</button></div></div>}
           </WorkspaceModal>
           <section className="kl-card overflow-visible !p-0"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0edf4] px-5 py-4"><div><h2 className="kl-card-title">Membros cadastrados</h2><p className="mt-1 text-xs text-gray-500">{members.length} pessoa(s) com acesso à empresa</p></div><label className="w-full text-xs font-semibold text-gray-500 sm:w-72">Buscar membro<input value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Nome ou e-mail..." className="kl-input mt-1" /></label></div>
             {members.length === 0 ? <p className="p-6 text-sm text-gray-500">Nenhum membro encontrado.</p> : filteredMembers.length === 0 ? <p className="p-6 text-sm text-gray-500">Nenhum membro corresponde à busca.</p> : <div className="divide-y">{filteredMembers.map((member) => <div key={member.id} className="kl-member-row"><div className="min-w-0"><p className="font-medium">{member.name}</p><p className="mt-1 break-all text-xs text-gray-500">{member.email}</p><p className="mt-1 text-xs text-gray-400">{member.phone ? member.phone + ' · ' : ''}Desde {new Date(member.created_at).toLocaleDateString('pt-BR')}</p></div>
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-gray-100 px-3 py-2 text-sm">{roleLabels[member.role]}</span>{canManage && member.role === 'staff' && <button type="button" disabled={busy} onClick={() => setMemberToRemove(member)} className="rounded-xl border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">Remover</button>}</div>
+              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-gray-100 px-3 py-2 text-sm">{roleLabels[member.role]}</span>{canManage && member.role === 'staff' && <><button type="button" disabled={busy || !premiumAccess} onClick={() => openMemberPermissions(member)} className="rounded-xl border border-violet-200 px-3 py-2 text-sm font-medium text-violet-700 hover:bg-violet-50 disabled:opacity-50">Permissões</button><button type="button" disabled={busy} onClick={() => setMemberToRemove(member)} className="rounded-xl border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">Remover</button></>}</div>
             </div>)}</div>}
           </section>
           <p className="mt-4 px-1 text-xs leading-5 text-gray-400">A remoção é aplicada no banco de dados; as políticas de segurança bloqueiam o acesso do membro removido aos dados da empresa.</p>
