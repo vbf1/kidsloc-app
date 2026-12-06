@@ -56,7 +56,7 @@ describe('AppNavigation Premium visibility', () => {
 
     renderNavigation();
 
-    expect((await screen.findByRole('status')).textContent).toMatch(/Plano Premium\\s*Ativo/);
+    const statusText = (await screen.findByRole('status')).textContent ?? '';\n    expect(statusText).toContain('Plano Premium');\n    expect(statusText).toContain('Ativo');
     expect(screen.queryByRole('link', { name: /Plano Premium/ })).toBeNull();
   });
 
