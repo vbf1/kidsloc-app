@@ -174,7 +174,7 @@ export default function MaintenancePage() {
               </article>)}
             </div>}
         </section>
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Importante:</strong> a agenda mostra como indisponível o equipamento com manutenção aberta ou em andamento. Ao salvar uma locação, o banco valida o período novamente e impede conflitos.</p>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Atenção:</strong> a agenda mostra os equipamentos com manutenção ativa. O bloqueio definitivo ao salvar a locação já está preparado no código, mas depende da aplicação da migração no banco de produção. Até essa etapa ser autorizada e concluída, confira a agenda antes de confirmar uma reserva.</p>
       </main>
     </AppShell>
   );
