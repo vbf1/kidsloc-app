@@ -470,27 +470,6 @@ export default function RentalsPage() {
     }
   }
 
-  async function revokeCustomerPortalLink() {
-    if (!supabase || !viewingRental || !portalLink || portalLinkLoading) return;
-    setPortalLinkLoading(true);
-    setPortalLinkError('');
-    try {
-      const { data, error } = await supabase.functions.invoke('rental-customer-portal', {
-        body: { action: 'revoke', rental_id: viewingRental.id },
-      });
-      if (error || data?.error || !data?.revoked) {
-        setPortalLinkError(data?.error ?? error?.message ?? 'Não foi possível desativar o link.');
-        return;
-      }
-      setPortalLink('');
-      setNotice('Link do portal desativado. O cliente não poderá mais acessá-lo.');
-    } catch {
-      setPortalLinkError('Ocorreu um erro ao desativar o link. Tente novamente.');
-    } finally {
-      setPortalLinkLoading(false);
-    }
-  }
-
   async function copyCustomerPortalLink() {
     if (!portalLink) return;
     try {
@@ -603,7 +582,6 @@ export default function RentalsPage() {
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => void copyCustomerPortalLink()} className="rounded-xl bg-[#6840bd] px-4 py-2.5 text-sm font-semibold text-white">Copiar link</button>
                   <button type="button" onClick={() => void createCustomerPortalLink()} disabled={portalLinkLoading} className="rounded-xl border border-purple-200 bg-white px-4 py-2.5 text-sm font-semibold text-purple-800 disabled:opacity-50">{portalLinkLoading ? 'Gerando...' : 'Gerar novo link'}</button>
-                  <button type="button" onClick={() => void revokeCustomerPortalLink()} disabled={portalLinkLoading} className="rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-50">{portalLinkLoading ? 'Aguarde...' : 'Desativar link'}</button>
                 </div>
               </div> : <button type="button" onClick={() => void createCustomerPortalLink()} disabled={portalLinkLoading} className="rounded-xl bg-[#6840bd] px-4 py-3 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-50">{portalLinkLoading ? 'Gerando link seguro...' : 'Gerar link do portal do cliente'}</button>}
               {portalLinkError && <p role="alert" className="rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-700">{portalLinkError}</p>}
