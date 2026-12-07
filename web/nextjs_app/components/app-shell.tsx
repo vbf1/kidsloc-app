@@ -20,7 +20,7 @@ const REALTIME_TABLES = [
   'financial_transactions', 'payments', 'leads', 'lead_activities',
   'lead_pipeline_stages', 'documents', 'maintenance_records', 'stock_movements',
   'occurrence_reports', 'occurrence_photos', 'team_conversations',
-  'team_conversation_members', 'team_messages',
+  'team_conversation_members', 'team_messages', 'company_notifications',
 ] as const;
 
 type AppShellProps = {
