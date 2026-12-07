@@ -26,6 +26,27 @@ class PushNotifications {
   static String? _pendingCompanyId;
   static String? _pendingUserId;
   static String? _pendingAccessToken;
+  static int _sessionGeneration = 0;
+  static Future<void> _tokenWriteQueue = Future<void>.value();
+
+  static Future<void> _enqueueTokenWrite(
+    Future<void> Function() operation,
+  ) async {
+    final previous = _tokenWriteQueue;
+    final completer = Completer<void>();
+    _tokenWriteQueue = completer.future;
+
+    try {
+      try {
+        await previous;
+      } catch (_) {
+        // A previous write must not permanently block device cleanup.
+      }
+      await operation();
+    } finally {
+      completer.complete();
+    }
+  }
 
   static Future<void> initialize() async {
     if (defaultTargetPlatform != TargetPlatform.android || _initialized) return;
@@ -95,6 +116,7 @@ class PushNotifications {
       return;
     }
 
+    final generation = ++_sessionGeneration;
     final client = Supabase.instance.client;
     final resolvedUserId = client.auth.currentUser?.id ?? userId;
     if (resolvedUserId == null || resolvedUserId.isEmpty) return;
@@ -106,68 +128,96 @@ class PushNotifications {
     _userId = resolvedUserId;
 
     try {
+      await _tokenRefreshSubscription?.cancel();
+      _tokenRefreshSubscription = null;
+      if (generation != _sessionGeneration) return;
+
       final permission = await FirebaseMessaging.instance.requestPermission(
         alert: true,
         badge: true,
         sound: true,
       );
-      if (permission.authorizationStatus == AuthorizationStatus.denied) return;
-
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null && token.isNotEmpty) {
-        await _saveToken(token);
+      if (generation != _sessionGeneration ||
+          permission.authorizationStatus == AuthorizationStatus.denied) {
+        return;
       }
 
-      _tokenRefreshSubscription ??=
-          FirebaseMessaging.instance.onTokenRefresh.listen(_saveToken);
+      final token = await FirebaseMessaging.instance.getToken();
+      if (generation != _sessionGeneration) return;
+      if (token != null && token.isNotEmpty) {
+        await _saveToken(token, generation: generation);
+      }
+
+      if (generation != _sessionGeneration) return;
+      _tokenRefreshSubscription =
+          FirebaseMessaging.instance.onTokenRefresh.listen((refreshedToken) {
+        unawaited(_saveToken(refreshedToken, generation: generation));
+      });
     } catch (error) {
       debugPrint('KidsLoc: não foi possível registrar o dispositivo para push: $error');
     }
   }
 
-  static Future<void> _saveToken(String token) async {
+  static Future<void> _saveToken(
+    String token, {
+    required int generation,
+  }) async {
+    if (generation != _sessionGeneration) return;
     final companyId = _companyId;
     final userId = _userId;
     if (companyId == null || userId == null) return;
 
     try {
-      await Supabase.instance.client.from('fcm_device_tokens').upsert(
-        {
-          'company_id': companyId,
-          'user_id': userId,
-          'token': token,
-          'platform': 'android',
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
-        },
-        onConflict: 'token',
-      );
+      await _enqueueTokenWrite(() async {
+        // A logout or a newer login can invalidate a queued token write.
+        if (generation != _sessionGeneration) return;
+        await Supabase.instance.client.from('fcm_device_tokens').upsert(
+          {
+            'company_id': companyId,
+            'user_id': userId,
+            'token': token,
+            'platform': 'android',
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          },
+          onConflict: 'token',
+        );
+      });
     } catch (error) {
       debugPrint('KidsLoc: não foi possível salvar o token FCM: $error');
     }
   }
 
   static Future<void> unregisterCurrentDevice() async {
-    if (!_initialized) return;
+    // Clear any registration waiting for Firebase initialization first.
+    _pendingCompanyId = null;
+    _pendingUserId = null;
+    _pendingAccessToken = null;
 
-    final userId = _userId ?? Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return;
+    final client = Supabase.instance.client;
+    final userId = _userId ?? client.auth.currentUser?.id;
+    ++_sessionGeneration;
+    _companyId = null;
+    _userId = null;
+
+    await _tokenRefreshSubscription?.cancel();
+    _tokenRefreshSubscription = null;
+    if (!_initialized || userId == null) return;
 
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null && token.isNotEmpty) {
-        await Supabase.instance.client
-            .from('fcm_device_tokens')
-            .delete()
-            .eq('token', token)
-            .eq('user_id', userId);
+        // Queue deletion after any in-flight upsert so logout cannot be undone
+        // by a registration request that started just before the session ended.
+        await _enqueueTokenWrite(() async {
+          await client
+              .from('fcm_device_tokens')
+              .delete()
+              .eq('token', token)
+              .eq('user_id', userId);
+        });
       }
     } catch (error) {
       debugPrint('KidsLoc: não foi possível remover o registro deste dispositivo: $error');
-    } finally {
-      await _tokenRefreshSubscription?.cancel();
-      _tokenRefreshSubscription = null;
-      _companyId = null;
-      _userId = null;
     }
   }
 }
