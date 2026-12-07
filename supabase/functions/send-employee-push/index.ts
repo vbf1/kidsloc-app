@@ -230,6 +230,7 @@ async function sendWebPushNotifications(
   title: string,
   body: string,
   targetUserId?: string,
+  targetUrl = APP_URL,
 ) {
   let query = admin.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("company_id", companyId);
   if (targetUserId) query = query.eq("user_id", targetUserId);
