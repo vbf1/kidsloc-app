@@ -136,7 +136,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
         { label: 'Recuperar orçamentos', shortLabel: 'Retornos', href: basePath + '/app/followups/', active: isFollowups, icon: 'funnel' as const },
         { label: 'Inteligência gerencial', shortLabel: 'Insights', href: basePath + '/app/insights/', active: isInsights, icon: 'chart' as const },
         { label: 'Mensagens programadas', shortLabel: 'Programadas', href: basePath + '/app/message-schedules/', active: isMessageSchedules, icon: 'message-square' as const },
-        { label: 'Tarefas da equipe', shortLabel: 'Tarefas', href: basePath + '/app/team-tasks/', active: isTeamTasks, icon: 'list-checks' as const },
+        { label: 'Tarefas da equipe', shortLabel: 'Tarefas', href: basePath + '/app/team-tasks/', active: isTeamTasks, icon: 'team' as const },
       ] : []),
     ];
   const items: NavItem[] = [
