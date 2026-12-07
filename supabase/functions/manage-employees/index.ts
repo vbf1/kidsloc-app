@@ -146,71 +146,90 @@ Deno.serve(async (req) => {
     }
 
     if (action === "invite") {
-      const name = String(body.name || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
       const role = String(body.role || "staff");
-      if (name.length < 2 || name.length > 100) return reply({ error: "Informe um nome entre 2 e 100 caracteres." }, 400);
+      const name = String(body.name || email.split("@")[0] || "Funcionário").trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ error: "Informe um e-mail válido." }, 400);
+      if (name.length < 1 || name.length > 100) return reply({ error: "Informe um nome entre 2 e 100 caracteres." }, 400);
       if (!["staff", "admin"].includes(role)) return reply({ error: "Perfil solicitado inválido." }, 400);
       if (role !== "staff" && callerRole !== "platform_owner") return reply({ error: "Somente o proprietário da plataforma pode cadastrar administradores." }, 403);
+      if (authData.user.email?.trim().toLowerCase() === email) return reply({ error: "Você não pode convidar sua própria conta." }, 409);
 
-      const [{ data: company, error: companyError }, { data: inviterProfile }] = await Promise.all([
-        admin.from("companies").select("name").eq("id", companyId).maybeSingle(),
-        admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
-      ]);
-      if (companyError) throw companyError;
-      const companyName = String(company?.name || "Sua empresa").trim();
-      const inviterName = String(
-        inviterProfile?.full_name ||
-        authData.user.user_metadata?.full_name ||
-        authData.user.email ||
-        "Equipe da empresa"
-      ).trim();
-      const roleLabel = role === "admin" ? "Administrador" : "Funcionário";
-
-      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-        data: {
-          full_name: name,
-          company_name: companyName,
-          invited_by_name: inviterName,
-          invited_by_email: authData.user.email || "",
-          invited_role: roleLabel,
-          app_name: "KidsLoc App",
-        },
-        redirectTo: "https://vbf1.github.io/kidsloc-app/",
-      });
-      if (inviteError) {
-        const lower = inviteError.message.toLowerCase();
-        let message = "Falha no envio do convite: " + inviteError.message;
-        if (lower.includes("already") || lower.includes("registered")) {
-          message = "Este e-mail já possui uma conta no Supabase. Use outro e-mail ou solicite a recuperação de acesso.";
-        } else if (lower.includes("rate limit") || lower.includes("too many")) {
-          message = "O Supabase limitou o envio de e-mails. Aguarde alguns minutos e tente novamente.";
-        } else if (lower.includes("smtp") || lower.includes("email provider") || lower.includes("email rate")) {
-          message = "O serviço de e-mail do Supabase recusou o convite. Verifique a configuração SMTP e os limites de envio em Authentication > SMTP Settings.";
-        }
-        console.error("manage-employees inviteUserByEmail:", inviteError);
-        return reply({ error: message });
+      // Reuse one invitation flow for both existing and new Auth accounts.
+      // Existing users are linked to the company; new users receive an email invitation.
+      let targetUser: { id: string } | null = null;
+      for (let page = 1; page <= 100; page += 1) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error) throw error;
+        const match = (data.users || []).find((user) => user.email?.trim().toLowerCase() === email);
+        if (match) { targetUser = { id: match.id }; break; }
+        if ((data.users || []).length < 1000) break;
       }
-      if (!invited.user) return reply({ error: "O convite não retornou um usuário válido." }, 500);
-      const { error: profileError } = await admin.from("profiles").upsert({
-        id: invited.user.id, full_name: name, updated_at: new Date().toISOString(),
-      }, { onConflict: "id" });
-      if (profileError) return reply({ error: "Convite enviado, mas não foi possível salvar o perfil. Verifique a equipe antes de reenviar." }, 500);
-      // Re-check authorization and insert the membership in one database transaction.
-      // Use the caller's JWT (not the service-role client) so auth.uid() is the inviter.
+
+      let invited = false;
+      if (!targetUser) {
+        const [{ data: company, error: companyError }, { data: inviterProfile }] = await Promise.all([
+          admin.from("companies").select("name").eq("id", companyId).maybeSingle(),
+          admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
+        ]);
+        if (companyError) throw companyError;
+        const companyName = String(company?.name || "Sua empresa").trim();
+        const inviterName = String(
+          inviterProfile?.full_name ||
+          authData.user.user_metadata?.full_name ||
+          authData.user.email ||
+          "Equipe da empresa"
+        ).trim();
+        const roleLabel = role === "admin" ? "Administrador" : "Funcionário";
+        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+          data: {
+            full_name: name,
+            company_name: companyName,
+            invited_by_name: inviterName,
+            invited_by_email: authData.user.email || "",
+            invited_role: roleLabel,
+            app_name: "KidsLoc App",
+          },
+          redirectTo: "https://vbf1.github.io/kidsloc-app/",
+        });
+        if (error) {
+          const lower = error.message.toLowerCase();
+          let message = "Falha no envio do convite: " + error.message;
+          if (lower.includes("already") || lower.includes("registered")) {
+            message = "Este e-mail já possui uma conta no Supabase. Atualize a página e tente novamente.";
+          } else if (lower.includes("rate limit") || lower.includes("too many")) {
+            message = "O Supabase limitou o envio de e-mails. Aguarde alguns minutos e tente novamente.";
+          } else if (lower.includes("smtp") || lower.includes("email provider") || lower.includes("email rate")) {
+            message = "O serviço de e-mail do Supabase recusou o convite. Verifique a configuração SMTP e os limites de envio em Authentication > SMTP Settings.";
+          }
+          console.error("manage-employees inviteUserByEmail:", error);
+          return reply({ error: message }, 400);
+        }
+        if (!data.user) return reply({ error: "O convite não retornou um usuário válido." }, 500);
+        targetUser = { id: data.user.id };
+        invited = true;
+        const { error: profileError } = await admin.from("profiles").upsert({
+          id: data.user.id, full_name: name, updated_at: new Date().toISOString(),
+        }, { onConflict: "id" });
+        if (profileError) return reply({ error: "Convite enviado, mas não foi possível salvar o perfil. Verifique a equipe antes de reenviar." }, 500);
+      }
+
+      if (targetUser.id === authData.user.id) return reply({ error: "Você não pode convidar sua própria conta." }, 409);
       const { error: memberError } = await authClient.rpc("invite_company_member", {
         p_company_id: companyId,
-        p_user_id: invited.user.id,
+        p_user_id: targetUser.id,
         p_role: role,
       });
       if (memberError) {
         console.error("manage-employees invite_company_member:", memberError);
-        return reply({
-          error: "O convite foi enviado, mas o vínculo com a empresa não foi concluído. Confira a equipe antes de reenviar.",
-        }, 500);
+        if (memberError.code === "23505") return reply({ error: "Este e-mail já está vinculado à equipe desta empresa." }, 409);
+        const status = memberError.code === "42501" ? 403 : 400;
+        return reply({ error: memberError.message || "Não foi possível vincular o usuário à empresa." }, status);
       }
-      return reply({ message: "Convite enviado com sucesso." });
+      return reply({
+        invited,
+        message: invited ? "Convite enviado com sucesso." : "Usuário vinculado à empresa.",
+      });
     }
 
     if (action === "change_role") {
