@@ -22,7 +22,7 @@ Inclui tudo do Gratuito e acrescenta:
 - Tarefas de equipe com responsáveis, prioridades, prazos, status, visibilidade por funcionário e trilha de auditoria.
 - Agenda inteligente com visualizações mensal, semanal e diária, alertas de disponibilidade e destaque de dias de maior procura.
 - Logística com rotas por data, paradas ordenadas de entrega/retirada, status operacional e abertura do trajeto no Google Maps.
-- Recuperação de orçamentos com retornos agendados, acompanhamento de pendências e mensagens personalizadas.
+- Recuperação de orçamentos com retornos agendados, notificações push para o responsável, acompanhamento de pendências e mensagens personalizadas.
 - Evidências de manutenção com fotos privadas vinculadas ao histórico dos equipamentos.
 - Fila de mensagens programadas com lembretes internos e texto pronto para abertura no WhatsApp.
 - Painel de inteligência gerencial com indicadores financeiros e operacionais, itens mais locados, equipamentos sem movimentação e recomendações.
