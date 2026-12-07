@@ -60,6 +60,7 @@ describe('AppNavigation Premium visibility', () => {
     expect(await screen.findByRole('link', { name: /Recuperar orçamentos/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /Inteligência gerencial/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /Mensagens programadas/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Tarefas da equipe/ })).toBeTruthy();
   });
 
   it('hides the offer and displays the active status for subscribed companies', async () => {
