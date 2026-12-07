@@ -60,6 +60,11 @@ begin
         end
   returning request_count into v_count;
 
+  -- Opportunistically prune expired rows on a small fraction of new buckets.
+  if v_count = 1 and pg_catalog.substr(v_hash, 1, 2) = '00' then
+    delete from private.edge_rate_limits where expires_at < v_now;
+  end if;
+
   return v_count <= p_limit;
 end;
 $$;
