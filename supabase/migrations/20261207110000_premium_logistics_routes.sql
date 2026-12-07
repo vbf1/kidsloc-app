@@ -182,7 +182,7 @@ create or replace function public.move_delivery_run_stop(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $function$
 declare
   v_company_id uuid;
   v_run_id uuid;
@@ -269,7 +269,7 @@ begin
     set position = v_adjacent_position
   where id = p_stop_id and company_id = v_company_id;
 end;
-$;
+$function$;
 revoke all on function public.move_delivery_run_stop(uuid, text) from public, anon;
 grant execute on function public.move_delivery_run_stop(uuid, text) to authenticated;
 
