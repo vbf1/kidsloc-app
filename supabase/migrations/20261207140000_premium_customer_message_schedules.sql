@@ -14,6 +14,7 @@ create table if not exists public.customer_message_schedules (
   opened_at timestamptz,
   sent_at timestamptz,
   reminder_notified_at timestamptz,
+  reminder_attempted_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint customer_message_schedules_company_rental_fk
@@ -27,7 +28,7 @@ create index if not exists customer_message_schedules_company_rental_idx
   on public.customer_message_schedules(company_id, rental_id, created_at desc);
 create index if not exists customer_message_schedules_due_reminder_idx
   on public.customer_message_schedules(scheduled_at)
-  where status = 'pending' and reminder_notified_at is null;
+  where status = 'pending' and reminder_attempted_at is null;
 
 create or replace function public.touch_customer_message_schedule_updated_at()
 returns trigger language plpgsql set search_path = ''
