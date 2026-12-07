@@ -40,7 +40,6 @@ Deno.serve(async (req) => {
     const apiUrl = Deno.env.get("KIDSLOC_AI_API_URL") || "https://api.openai.com/v1/chat/completions";
     const model = Deno.env.get("KIDSLOC_AI_MODEL") || "gpt-4o-mini";
     if (!supabaseUrl || !anonKey) return reply({ error: "Configuração do Supabase incompleta." }, 500);
-    if (!apiKey) return reply({ error: "O assistente está pronto, mas falta configurar a chave privada do provedor de IA no servidor." }, 503);
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return reply({ error: "Sessão não identificada. Entre novamente." }, 401);
@@ -66,6 +65,7 @@ Deno.serve(async (req) => {
     if (subscriptionError) throw subscriptionError;
     const subscriptionRow = Array.isArray(subscription) ? subscription[0] : subscription;
     if (subscriptionRow?.premium_access !== true) return reply({ error: "Este recurso exige o Plano Premium ativo." }, 403);
+    if (!apiKey) return reply({ error: "O assistente está pronto, mas falta configurar a chave privada do provedor de IA no servidor." }, 503);
 
     const now = new Date();
     const monthKey = now.toISOString().slice(0, 7);
