@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(3);
+select plan(7);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('d9500000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'premium-logistics@example.test', '', now(), now());
@@ -54,14 +54,47 @@ select set_config(
 
 select lives_ok(
   $q$ insert into public.delivery_run_stops(
-       company_id, delivery_run_id, rental_id, stop_type, position, address_snapshot, customer_name_snapshot
+       id, company_id, delivery_run_id, rental_id, stop_type, position, address_snapshot, customer_name_snapshot
      ) values (
+       'd9910000-0000-4000-8000-000000000001',
        'd9600000-0000-4000-8000-000000000001',
        current_setting('test.logistics_run_id')::uuid,
        current_setting('test.logistics_rental_id')::uuid,
        'delivery', 1, 'Rua QA, 100', 'Cliente QA rota'
      ) $q$,
   'Premium company can add a company-scoped route stop'
+);
+
+select lives_ok(
+  $q$ insert into public.delivery_run_stops(
+       id, company_id, delivery_run_id, rental_id, stop_type, position, address_snapshot, customer_name_snapshot
+     ) values (
+       'd9920000-0000-4000-8000-000000000001',
+       'd9600000-0000-4000-8000-000000000001',
+       current_setting('test.logistics_run_id')::uuid,
+       current_setting('test.logistics_rental_id')::uuid,
+       'pickup', 2, 'Rua QA, 100', 'Cliente QA rota'
+     ) $q$,
+  'Premium company can add a second route stop'
+);
+
+select lives_ok(
+  $q$ select public.move_delivery_run_stop(
+       'd9920000-0000-4000-8000-000000000001', 'up'
+     ) $q$,
+  'Premium company can reorder route stops transactionally'
+);
+
+select is(
+  (select position from public.delivery_run_stops where id = 'd9920000-0000-4000-8000-000000000001'),
+  1,
+  'Moved stop receives the previous position'
+);
+
+select is(
+  (select position from public.delivery_run_stops where id = 'd9910000-0000-4000-8000-000000000001'),
+  2,
+  'Previous stop moves down without a duplicate position'
 );
 
 select throws_ok(
