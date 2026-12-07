@@ -425,7 +425,8 @@ Deno.serve(async (req: Request) => {
       const { data: updated, error: updateError } = await admin.from("rental_contracts").update({
         status: "signed", signed_at: signedAt, signer_name: signerName, signer_document: signerDocument || null,
         signer_phone: signerPhone || null, signature_svg: signatureSvg, consent_text: consent,
-        signer_ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+        // Record only the client IP supplied by the trusted hosting ingress.
+        signer_ip: req.headers.get("cf-connecting-ip")?.slice(0, 64) ?? null,
         signer_user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
         signed_pdf_path: null, updated_at: signedAt,
       }).eq("id", contract.id)
