@@ -1,5 +1,6 @@
 -- Atomic fixed-window rate limiting for public Edge Function endpoints.
 -- Buckets are stored as hashes; raw IPs, tokens and user IDs are never persisted.
+-- Fixed windows use one atomic upsert so concurrent requests cannot bypass limits.
 create table if not exists private.edge_rate_limits (
   bucket_hash text primary key,
   window_started_at timestamptz not null,
