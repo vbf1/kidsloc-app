@@ -89,7 +89,7 @@ export default function InsightsPage() {
       const names = new Map(products.map((product) => [product.id, product.name]));
       const counts = new Map<string, number>();
       for (const item of items) counts.set(item.product_id, (counts.get(item.product_id) ?? 0) + Number(item.quantity || 0));
-      const topProducts = [...counts.entries()].map(([id, count]) => ({ name: names.get(id) ?? 'Equipamento', units: count })).sort((a, b) => b.rentals - a.rentals).slice(0, 5);
+      const topProducts = [...counts.entries()].map(([id, count]) => ({ name: names.get(id) ?? 'Equipamento', units: count })).sort((a, b) => b.units - a.units).slice(0, 5);
       const used = new Set(items.map((item) => item.product_id));
       const idleProducts = products.filter((product) => !used.has(product.id)).map((product) => product.name).slice(0, 8);
       const saturdayRentals = rentals.filter((rental) => new Date(rental.start_date + 'T00:00:00').getDay() === 6).length;
