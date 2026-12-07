@@ -116,10 +116,10 @@ class PushNotifications {
       return;
     }
 
-    final generation = ++_sessionGeneration;
     final client = Supabase.instance.client;
     final resolvedUserId = client.auth.currentUser?.id ?? userId;
     if (resolvedUserId == null || resolvedUserId.isEmpty) return;
+    final generation = ++_sessionGeneration;
     if (accessToken != null && accessToken.isNotEmpty) {
       client.rest.setAuth(accessToken);
     }
