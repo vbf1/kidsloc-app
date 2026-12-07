@@ -154,15 +154,13 @@ class FoundationScreen extends StatelessWidget {
 }
 
 class _BrandHeader extends StatelessWidget {
-  const _BrandHeader({this.size = 72});
-
-  final double size;
+  const _BrandHeader();
 
   @override
   Widget build(BuildContext context) => Image.asset(
         'assets/brand/kidsloc-logo.jpg',
-        width: size,
-        height: size,
+        width: 72,
+        height: 72,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
       );
