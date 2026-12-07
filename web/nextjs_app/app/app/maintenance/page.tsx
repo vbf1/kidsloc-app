@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Role = 'admin' | 'staff';
 type Product = { id: string; name: string; item_type: string; total_quantity: number };
+type MaintenanceAttachment = { id: string; maintenance_record_id: string; storage_path: string; file_name: string; mime_type: string; size_bytes: number; signedUrl?: string };
 type Maintenance = {
   id: string; product_id: string; product_unit_id: string | null; status: string;
   description: string; started_at: string; completed_at: string | null;
@@ -24,6 +26,9 @@ export default function MaintenancePage() {
   const [workspace, setWorkspace] = useState(cached);
   const [products, setProducts] = useState<Product[]>([]);
   const [records, setRecords] = useState<Maintenance[]>([]);
+  const [attachments, setAttachments] = useState<Record<string, MaintenanceAttachment[]>>({});
+  const [premium, setPremium] = useState(false);
+  const [uploadingRecordId, setUploadingRecordId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +39,7 @@ export default function MaintenancePage() {
   const [cost, setCost] = useState('0');
   const [notes, setNotes] = useState('');
 
-  const load = useCallback(async (companyId: string) => {
+  const load = useCallback(async (companyId: string, premiumAccess = false) => {
     if (!supabase) return;
     setError('');
     const [productResult, maintenanceResult] = await Promise.all([
@@ -46,7 +51,21 @@ export default function MaintenancePage() {
       return;
     }
     setProducts((productResult.data ?? []) as Product[]);
-    setRecords((maintenanceResult.data ?? []) as unknown as Maintenance[]);
+    const maintenanceRows = (maintenanceResult.data ?? []) as unknown as Maintenance[];
+    setRecords(maintenanceRows);
+    if (premiumAccess) {
+      const { data: attachmentRows, error: attachmentError } = await supabase.from('maintenance_attachments')
+        .select('id,maintenance_record_id,storage_path,file_name,mime_type,size_bytes')
+        .eq('company_id', companyId).order('created_at', { ascending: false });
+      if (attachmentError) { setError('Não foi possível carregar as fotos das manutenções.'); return; }
+      const rows = (attachmentRows ?? []) as MaintenanceAttachment[];
+      const signed = rows.length ? await supabase.storage.from('maintenance-evidence').createSignedUrls(rows.map((row) => row.storage_path), 3600) : { data: [], error: null };
+      if (signed.error) { setError('Não foi possível abrir as fotos das manutenções.'); return; }
+      const urls = new Map((signed.data ?? []).map((row) => [row.path, row.signedUrl]));
+      const grouped: Record<string, MaintenanceAttachment[]> = {};
+      for (const row of rows) (grouped[row.maintenance_record_id] ??= []).push({ ...row, signedUrl: urls.get(row.storage_path) ?? undefined });
+      setAttachments(grouped);
+    } else setAttachments({});
   }, []);
 
   useEffect(() => {
@@ -66,7 +85,11 @@ export default function MaintenancePage() {
       if (role !== 'admin' && role !== 'staff') { setError('Seu perfil não possui acesso a este módulo.'); setLoading(false); return; }
       const next = { userId: user.id, email: user.email ?? '', companyName: typeof name === 'string' ? name : 'Empresa', companyId: membership.company_id, role };
       setWorkspace(next); setWorkspaceSessionCache(next);
-      await load(next.companyId);
+      const { data: subscription } = await supabase.rpc('get_company_subscription_status', { p_company_id: next.companyId });
+      const subscriptionRow = Array.isArray(subscription) ? subscription[0] : subscription;
+      const hasPremium = subscriptionRow?.premium_access === true;
+      setPremium(hasPremium);
+      await load(next.companyId, hasPremium);
       if (active) setLoading(false);
     }
     void init();
@@ -92,6 +115,29 @@ export default function MaintenancePage() {
       await load(workspace.companyId);
     }
     setSaving(false);
+  }
+
+  async function uploadEvidence(record: Maintenance, file: File) {
+    if (!supabase || !workspace || !premium || uploadingRecordId) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setError('Envie uma foto JPG, PNG ou WebP.'); return; }
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) { setError('Cada foto pode ter no máximo 5 MB.'); return; }
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
+    const path = workspace.companyId + '/' + record.id + '/' + crypto.randomUUID() + '.' + extension;
+    setUploadingRecordId(record.id); setError(''); setNotice('');
+    const { error: uploadError } = await supabase.storage.from('maintenance-evidence').upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) { setError('Não foi possível enviar a foto. Verifique suas permissões e tente novamente.'); setUploadingRecordId(null); return; }
+    const { error: insertError } = await supabase.from('maintenance_attachments').insert({
+      company_id: workspace.companyId, maintenance_record_id: record.id, storage_path: path,
+      file_name: file.name.slice(0, 255), mime_type: file.type, size_bytes: file.size, created_by: workspace.userId,
+    });
+    if (insertError) {
+      await supabase.storage.from('maintenance-evidence').remove([path]);
+      setError('A foto foi enviada, mas não foi possível registrar sua evidência.');
+    } else {
+      setNotice('Foto anexada ao histórico de manutenção.');
+      await load(workspace.companyId, premium);
+    }
+    setUploadingRecordId(null);
   }
 
   async function finishMaintenance(record: Maintenance) {
@@ -169,12 +215,16 @@ export default function MaintenancePage() {
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-[#514b60]">{record.description}</p>
                 {record.notes && <p className="mt-1 whitespace-pre-wrap break-words text-[11px] text-[#777187]">{record.notes}</p>}
+                {premium ? <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {(attachments[record.id] ?? []).map((attachment) => attachment.signedUrl ? <a key={attachment.id} href={attachment.signedUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-purple-100 bg-purple-50 px-3 py-2 text-xs font-semibold text-[#6840bd]">Ver foto · {attachment.file_name}</a> : null)}
+                  <label className="inline-flex cursor-pointer items-center rounded-lg border border-dashed border-purple-300 px-3 py-2 text-xs font-semibold text-[#6840bd] hover:bg-purple-50">{uploadingRecordId === record.id ? 'Enviando foto...' : '＋ Anexar foto'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingRecordId !== null} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void uploadEvidence(record, file); event.currentTarget.value = ''; }} /></label>
+                </div> : <Link href="/app/plans/" className="mt-3 inline-block text-xs font-semibold text-[#6840bd]">Fotos e evidências no Premium →</Link>}
                 {record.completed_at && <p className="mt-2 text-xs text-emerald-700">Concluída em {new Date(record.completed_at + 'T00:00:00').toLocaleDateString('pt-BR')}</p>}
                 {['open', 'in_progress'].includes(record.status) && <button type="button" onClick={() => void finishMaintenance(record)} className="mt-2 rounded-lg border border-emerald-200 px-3 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-50">Marcar como concluída</button>}
               </article>)}
             </div>}
         </section>
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900"><strong>Atenção:</strong> a agenda mostra os equipamentos com manutenção ativa. O bloqueio definitivo ao salvar a locação já está preparado no código, mas depende da aplicação da migração no banco de produção. Até essa etapa ser autorizada e concluída, confira a agenda antes de confirmar uma reserva.</p>
+        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-5 text-emerald-900"><strong>Proteção ativa:</strong> o banco impede a criação ou alteração de locações que conflitem com períodos de manutenção, tanto no site quanto no aplicativo.</p>
       </main>
     </AppShell>
   );

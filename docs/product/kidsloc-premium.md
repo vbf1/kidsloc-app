@@ -1,6 +1,6 @@
 # KidsLoc Premium — especificação de produto
 
-Status: recursos principais implementados; validação automatizada concluída. Teste ponta a ponta com uma empresa Premium ativa ainda pendente. Cobrança automática desativada.
+Status: base Premium existente e expansão funcional em validação automatizada nesta branch. A publicação depende da aprovação dos checks e da aplicação das novas migrações. Teste ponta a ponta com uma empresa Premium ativa ainda pendente. Cobrança automática desativada.
 
 ## Plano Gratuito
 - Cadastro de clientes, brinquedos e serviços.
@@ -19,6 +19,13 @@ Inclui tudo do Gratuito e acrescenta:
 - Relatórios gerenciais avançados.
 - Personalização de documentos e do portal com a identidade visual da empresa (logo, cores e mensagem de boas-vindas).
 - Gestão avançada da equipe com permissões individuais por módulo e ação, sujeitas às regras de acesso existentes; visualização financeira delegável, enquanto alterações financeiras permanecem restritas a administradores.
+- Tarefas de equipe com responsáveis, prioridades, prazos, status, visibilidade por funcionário e trilha de auditoria.
+- Agenda inteligente com visualizações mensal, semanal e diária, alertas de disponibilidade e destaque de dias de maior procura.
+- Logística com rotas por data, paradas ordenadas de entrega/retirada, status operacional e abertura do trajeto no Google Maps.
+- Recuperação de orçamentos com retornos agendados, notificações push para o responsável, acompanhamento de pendências e mensagens personalizadas.
+- Evidências de manutenção com fotos privadas vinculadas ao histórico dos equipamentos.
+- Fila de mensagens programadas com lembretes internos e texto pronto para abertura no WhatsApp.
+- Painel de inteligência gerencial com indicadores financeiros e operacionais, itens mais locados, equipamentos sem movimentação e recomendações.
 
 ### Permissões avançadas da equipe
 - Disponível apenas para administradores de empresas com Premium ativo.
@@ -44,6 +51,11 @@ Inclui tudo do Gratuito e acrescenta:
 - A tabela de assinatura não é acessível diretamente pelo navegador.
 - Ações administrativas são autorizadas no banco por verificação do papel de proprietário da plataforma e registradas em tabela de auditoria.
 - Ao encerrar Premium, dados já cadastrados não serão apagados.
+
+## Integrações ainda necessárias
+- O agendamento de mensagens prepara o texto e dispara uma notificação push para quem agendou em até dez minutos após o horário previsto, se o aparelho estiver inscrito. O envio pelo WhatsApp ainda é confirmado manualmente pelo usuário.
+- O envio automático e a confirmação de entrega exigem integração oficial com um provedor WhatsApp Business e credenciais próprias da empresa/plataforma.
+- O painel gerencial atual calcula indicadores e recomendações por regras determinísticas. Perguntas em linguagem natural e análises generativas exigem uma chave de provedor de IA guardada no servidor (nunca no navegador).
 
 ## Cobrança futura
 - Integração de cartão, checkout, recorrência e webhooks ficam desativados e não serão ativados sem decisão posterior.

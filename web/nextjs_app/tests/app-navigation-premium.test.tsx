@@ -33,8 +33,8 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
-function renderNavigation(companyId = 'company-1') {
-  return render(<AppNavigation basePath="" role="admin" companyId={companyId} />);
+function renderNavigation(companyId = 'company-1', role: 'admin' | 'staff' = 'admin') {
+  return render(<AppNavigation basePath="" role={role} companyId={companyId} />);
 }
 
 describe('AppNavigation Premium visibility', () => {
@@ -45,6 +45,35 @@ describe('AppNavigation Premium visibility', () => {
     expect(mockRpc).toHaveBeenCalledWith('get_company_subscription_status', {
       p_company_id: 'company-1',
     });
+  });
+
+  it('shows the Premium logistics route when the subscription is active', async () => {
+    mockRpc.mockImplementation((name: string) => Promise.resolve(
+      name === 'get_company_subscription_status'
+        ? { data: { premium_access: true }, error: null }
+        : { data: false, error: null },
+    ));
+
+    renderNavigation();
+
+    expect(await screen.findByRole('link', { name: /Logística e rotas/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Recuperar orçamentos/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Inteligência gerencial/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Mensagens programadas/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Tarefas da equipe/ })).toBeTruthy();
+  });
+
+  it('does not show management intelligence to staff members', async () => {
+    mockRpc.mockImplementation((name: string) => Promise.resolve(
+      name === 'get_company_subscription_status'
+        ? { data: { premium_access: true }, error: null }
+        : { data: false, error: null },
+    ));
+
+    renderNavigation('company-1', 'staff');
+
+    expect(await screen.findByRole('link', { name: /Tarefas da equipe/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Inteligência gerencial/ })).toBeNull();
   });
 
   it('hides the offer and displays the active status for subscribed companies', async () => {

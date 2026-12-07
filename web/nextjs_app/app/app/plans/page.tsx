@@ -33,6 +33,15 @@ const premiumFeatures = [
   { title: 'Relatórios avançados', detail: 'Indicadores financeiros e operacionais por período e por brinquedo, com exportação CSV.', status: 'available' },
   { title: 'Personalização da experiência', detail: 'Logo e dados da empresa nos documentos, além de cores e mensagem de boas-vindas no Portal do Cliente.', status: 'available' },
   { title: 'Gestão avançada da equipe', detail: 'Controle individual de acesso por módulo e ação, com histórico de alterações. A visualização financeira pode ser delegada; alterações financeiras continuam restritas aos administradores.', status: 'available' },
+  { title: 'Tarefas e produtividade da equipe', detail: 'Distribua tarefas, defina responsáveis e prazos, acompanhe prioridades e registre alterações de status.', status: 'available' },
+  { title: 'Logística e rotas', detail: 'Agrupe entregas e retiradas por dia, ordene as paradas, acompanhe a execução e abra o trajeto no Google Maps.', status: 'available' },
+  { title: 'Agenda inteligente', detail: 'Visualizações mensais, semanais e diárias, com alertas de disponibilidade e alta procura.', status: 'available' },
+  { title: 'Recuperação de orçamentos', detail: 'Identifique propostas sem retorno, programe contatos, abra mensagens personalizadas no WhatsApp e acompanhe a conclusão dos retornos.', status: 'available' },
+  { title: 'Fila de mensagens programadas', detail: 'Agende lembretes internos, prepare mensagens personalizadas e abra o WhatsApp para confirmar o envio.', status: 'available' },
+  { title: 'Envio automático pelo WhatsApp', detail: 'Disparo automático e confirmação de entrega dependem da integração oficial com um provedor WhatsApp Business.', status: 'development' },
+  { title: 'Histórico de avarias e fotos', detail: 'Registre fotos de evidência privadas, custos e histórico de cada brinquedo junto às manutenções.', status: 'available' },
+  { title: 'Inteligência gerencial', detail: 'Indicadores de receita e despesas, equipamentos mais locados, itens parados, orçamentos pendentes e recomendações operacionais.', status: 'available' },
+  { title: 'Assistente de IA KidsLoc', detail: 'Perguntas em linguagem natural e análises generativas; requer configuração segura da chave do provedor de IA.', status: 'development' },
 ] as const;
 
 export default function PlansPage() {

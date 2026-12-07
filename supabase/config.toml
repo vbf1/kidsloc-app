@@ -48,3 +48,6 @@ verify_jwt = false
 
 [functions.rental-customer-portal]
 verify_jwt = false
+
+[functions.kidsloc-ai-assistant]
+verify_jwt = false

@@ -13,6 +13,7 @@ class ReportsPage extends StatefulWidget {
 
 class _ReportsPageState extends State<ReportsPage> {
   bool _loading = true;
+  bool _premiumAccess = false;
   String? _error;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   int _topPage = 0;
@@ -89,6 +90,25 @@ class _ReportsPageState extends State<ReportsPage> {
       if (membership?['role'] != 'admin') {
         throw Exception('Relatórios disponíveis apenas para administradores.');
       }
+      final subscription = await db.rpc(
+        'get_company_subscription_status',
+        params: {'p_company_id': widget.companyId},
+      );
+      final subscriptionRow = subscription is List
+          ? (subscription.isEmpty ? null : subscription.first)
+          : subscription;
+      final premiumAccess = subscriptionRow is Map &&
+          subscriptionRow['premium_access'] == true;
+      if (!premiumAccess) {
+        if (mounted) {
+          setState(() {
+            _premiumAccess = false;
+            _loading = false;
+            _error = null;
+          });
+        }
+        return;
+      }
       final results = await Future.wait([
         _fetchAllRows((start, end) => db
             .from('financial_transactions')
@@ -125,6 +145,7 @@ class _ReportsPageState extends State<ReportsPage> {
       ]);
       if (!mounted) return;
       setState(() {
+        _premiumAccess = true;
         _transactions =
             results[0].map((e) => Map<String, dynamic>.from(e)).toList();
         _payments =
@@ -284,8 +305,36 @@ class _ReportsPageState extends State<ReportsPage> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _error != null
+          : !_premiumAccess && _error == null
               ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.workspace_premium_outlined, size: 48),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Relatórios avançados do Plano Premium',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Os relatórios avançados estão disponíveis para empresas com assinatura Premium ativa.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        OutlinedButton(
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          child: const Text('Voltar'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : _error != null
+                  ? Center(
                   child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(_error!, textAlign: TextAlign.center)))
