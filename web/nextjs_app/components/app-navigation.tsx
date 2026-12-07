@@ -123,19 +123,16 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     : [
       { label: 'Visão geral', shortLabel: 'Início', href: basePath + '/app/', active: isDashboard, icon: 'home' },
       { label: 'Clientes', shortLabel: 'Clientes', href: basePath + '/app/customers/', active: isCustomers, icon: 'users' },
-      { label: 'Mensagens para clientes', shortLabel: 'Mensagens', href: basePath + '/app/communications/', active: isCommunications, icon: 'message-square' },
+      { label: 'Comunicação com clientes', shortLabel: 'Comunicação', href: basePath + '/app/communications/', active: isCommunications || isMessageSchedules || isFollowups, icon: 'message-square' },
       { label: 'Brinquedos e serviços', shortLabel: 'Brinquedos', href: basePath + '/app/products/', active: isProducts, icon: 'toy' },
       { label: 'Manutenção', shortLabel: 'Manutenção', href: basePath + '/app/maintenance/', active: isMaintenance, icon: 'wrench' },
-      { label: 'Locações', shortLabel: 'Locações', href: basePath + '/app/rentals/', active: isRentals, icon: 'calendar' },
+      { label: 'Locações e agenda', shortLabel: 'Locações', href: basePath + '/app/rentals/', active: isRentals || isCalendar, icon: 'calendar' },
       { label: 'Orçamentos', shortLabel: 'Orçamentos', href: basePath + '/app/quotes/', active: isQuotes, icon: 'toy' },
       ...(role === 'admin' ? [{ label: 'Financeiro e relatórios', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
       { label: 'Contratos', shortLabel: 'Contratos', href: basePath + '/app/contracts/', active: isContracts, icon: 'toy' },
-      { label: 'Agenda', shortLabel: 'Agenda', href: basePath + '/app/calendar/', active: isCalendar, icon: 'calendar' },
       ...(premiumActive ? [
         { label: 'Logística e rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const },
-        { label: 'Recuperar orçamentos', shortLabel: 'Retornos', href: basePath + '/app/followups/', active: isFollowups, icon: 'funnel' as const },
         ...(role === 'admin' ? [{ label: 'Inteligência gerencial', shortLabel: 'Insights', href: basePath + '/app/insights/', active: isInsights, icon: 'chart' as const }] : []),
-        { label: 'Mensagens programadas', shortLabel: 'Programadas', href: basePath + '/app/message-schedules/', active: isMessageSchedules, icon: 'message-square' as const },
         { label: 'Tarefas da equipe', shortLabel: 'Tarefas', href: basePath + '/app/team-tasks/', active: isTeamTasks, icon: 'team' as const },
       ] : []),
     ];
@@ -143,7 +140,6 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     ...companyItems,
     ...(leadFestaEnabled ? [
       { label: 'LeadFesta', shortLabel: 'Leads', href: basePath + '/app/leads/', active: isLeadFesta, icon: 'funnel' as const },
-      { label: 'Prospectar empresas', shortLabel: 'Prospectar', href: basePath + '/app/leads/prospeccao/', active: isProspecting, icon: 'map-pin' as const },
     ] : []),
     ...(role === 'admin' ? [
       { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
