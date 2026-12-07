@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 select ok(
   to_regclass('private.edge_rate_limits') is not null,
@@ -27,11 +27,19 @@ select ok(
   'authenticated role cannot call rate limit function'
 );
 select ok(
-  public.consume_edge_rate_limit('pgTAP:edge-rate-limit:allowed:' || pg_catalog.gen_random_uuid()::text, 2, 60),
-  'first request is allowed'
+  public.consume_edge_rate_limit('pgTAP:edge-rate-limit:sequence', 2, 60),
+  'first request in a window is allowed'
 );
 select ok(
-  not public.consume_edge_rate_limit('pgTAP:edge-rate-limit:blocked:' || pg_catalog.gen_random_uuid()::text, 0, 60),
+  public.consume_edge_rate_limit('pgTAP:edge-rate-limit:sequence', 2, 60),
+  'second request within the limit is allowed'
+);
+select ok(
+  not public.consume_edge_rate_limit('pgTAP:edge-rate-limit:sequence', 2, 60),
+  'request above the limit is denied'
+);
+select ok(
+  not public.consume_edge_rate_limit('pgTAP:edge-rate-limit:invalid', 0, 60),
   'invalid limits fail closed'
 );
 
