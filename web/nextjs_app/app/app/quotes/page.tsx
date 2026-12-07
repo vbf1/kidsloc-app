@@ -83,6 +83,9 @@ export default function QuotesPage() {
   const [deliveryFee,setDeliveryFee] = useState('0');
   const [discount,setDiscount] = useState('0');
   const [notes,setNotes] = useState('');
+  const [includeMaterials,setIncludeMaterials] = useState(false);
+  const [includeTeam,setIncludeTeam] = useState(false);
+  const [otherInclusions,setOtherInclusions] = useState('');
   const [items,setItems] = useState<QuoteItem[]>([]);
   const [productId,setProductId] = useState('');
   const [quantity,setQuantity] = useState('1');
@@ -106,7 +109,7 @@ export default function QuotesPage() {
   const [editTitle,setEditTitle] = useState('ORÇAMENTO COMERCIAL');
   const [editSubtitle,setEditSubtitle] = useState('Proposta de locação');
   const [editDescription,setEditDescription] = useState('');
-  const [editInclusions,setEditInclusions] = useState('Todo o material necessário\n2 monitores');
+  const [editInclusions,setEditInclusions] = useState('');
   const [editClosing,setEditClosing] = useState('Agradecemos pela oportunidade de fazer parte do seu evento! Será um prazer levar diversão e alegria para sua comemoração.');
   const [editNotes,setEditNotes] = useState('');
   const [editItemsText,setEditItemsText] = useState('');
@@ -221,14 +224,14 @@ export default function QuotesPage() {
     else {
       const customer=customers.find(c=>c.id===customerId);
       const selectedItems=items.map(item=>{const product=products.find(p=>p.id===item.product_id);return {product_id:item.product_id,name:product?.name??'Item',description:product?.name??'Item',quantity:item.quantity,unit_price:item.unit_price,subtotal:item.quantity*item.unit_price};});
-      const snapshot:QuoteSnapshot={company:{name:companyName,logo_url:companyLogoUrl,logo_path:companySettings.logo_path??'',instagram:companySettings.instagram??'',tagline:companySettings.tagline??'Locação de brinquedos para festas e eventos',phone:companySettings.phone??'',email:companySettings.email??'',address:companySettings.address??''},customer:{name:customer?.name??'',phone:customer?.phone??'',email:customer?.email??'',document:customer?.cpf??'',address:customer?.address??''},event:{date:eventDate, name:'',local:address,start_time:startTime,end_time:endTime,delivery_method:deliveryMethod},document:{title:'ORÇAMENTO COMERCIAL',subtitle:'Proposta de locação',description:'Apresentamos nossa proposta de locação para tornar seu evento ainda mais especial.',inclusions:'Todo o material necessário\nEquipe de atendimento',closing:'Agradecemos pela oportunidade! Será um prazer fazer parte do seu evento.'},items:selectedItems,pricing:{delivery_fee:Number(deliveryFee)||0,discount:Number(discount)||0,subtotal,total},notes};
+      const snapshot:QuoteSnapshot={company:{name:companyName,logo_url:companyLogoUrl,logo_path:companySettings.logo_path??'',instagram:companySettings.instagram??'',tagline:companySettings.tagline??'Locação de brinquedos para festas e eventos',phone:companySettings.phone??'',email:companySettings.email??'',address:companySettings.address??''},customer:{name:customer?.name??'',phone:customer?.phone??'',email:customer?.email??'',document:customer?.cpf??'',address:customer?.address??''},event:{date:eventDate, name:'',local:address,start_time:startTime,end_time:endTime,delivery_method:deliveryMethod},document:{title:'ORÇAMENTO COMERCIAL',subtitle:'Proposta de locação',description:'Apresentamos nossa proposta de locação para tornar seu evento ainda mais especial.',inclusions:[includeMaterials?'Todo o material necessário':'',includeTeam?'Equipe de atendimento':'',otherInclusions.trim()].filter(Boolean).join('\n'),closing:'Agradecemos pela oportunidade! Será um prazer fazer parte do seu evento.'},items:selectedItems,pricing:{delivery_fee:Number(deliveryFee)||0,discount:Number(discount)||0,subtotal,total},notes};
       if (!createdQuoteId || typeof createdQuoteId !== 'string') {
         setError('O orçamento foi registrado, mas o sistema não confirmou seu identificador. Atualize a lista antes de tentar novamente.');
         setShowForm(false);
         await load();
       } else {
         const {error:snapshotError}=await supabase.rpc('save_rental_quote_snapshot',{p_quote_id:createdQuoteId,p_snapshot:snapshot});
-        setShowForm(false); setCustomerId('');setItems([]);setAddress('');setNotes('');
+        setShowForm(false); setCustomerId('');setItems([]);setAddress('');setNotes('');setIncludeMaterials(false);setIncludeTeam(false);setOtherInclusions('');
         if(snapshotError) {
           setError('Orçamento criado, mas o documento não foi finalizado. Abra o orçamento e tente salvá-lo novamente: '+snapshotError.message);
         } else {
@@ -317,6 +320,7 @@ export default function QuotesPage() {
           <div className="mt-3 divide-y divide-gray-100">{items.map((item,index)=>{const p=products.find(x=>x.id===item.product_id);return <div key={index} className="flex items-center justify-between gap-3 py-3 text-sm"><span>{p?.name} × {item.quantity}</span><span className="font-semibold">{money(item.quantity*item.unit_price)} <button type="button" onClick={()=>setItems(v=>v.filter((_,i)=>i!==index))} className="ml-2 text-red-600">Remover</button></span></div>;})}{!items.length&&<p className="py-3 text-sm text-gray-400">Nenhum item adicionado.</p>}</div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3"><label className="text-sm font-semibold">Taxa de entrega<input type="number" min="0" step="0.01" value={deliveryFee} onChange={e=>setDeliveryFee(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 p-3 font-normal"/></label><label className="text-sm font-semibold">Desconto<input type="number" min="0" step="0.01" value={discount} onChange={e=>setDiscount(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 p-3 font-normal"/></label><div className="rounded-xl bg-purple-50 p-3"><p className="text-xs text-purple-700">Total do orçamento</p><p className="mt-1 text-2xl font-bold text-gray-900">{money(total)}</p></div></div>
+        <section className="rounded-xl border border-purple-100 bg-purple-50/40 p-4"><div><h3 className="font-bold text-gray-800">O que está incluso no serviço?</h3><p className="mt-1 text-xs text-gray-500">Marque somente o que esta locação realmente oferece. Os itens desmarcados não aparecem no PDF.</p></div><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm font-medium"><input type="checkbox" checked={includeMaterials} onChange={e=>setIncludeMaterials(e.target.checked)} className="h-4 w-4 accent-[#8054d8]"/>Todo o material necessário</label><label className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3 text-sm font-medium"><input type="checkbox" checked={includeTeam} onChange={e=>setIncludeTeam(e.target.checked)} className="h-4 w-4 accent-[#8054d8]"/>Equipe de atendimento</label></div><label className="mt-3 block text-sm font-semibold">Outras inclusões (opcional)<textarea value={otherInclusions} onChange={e=>setOtherInclusions(e.target.value)} rows={2} placeholder="Ex.: montagem, desmontagem, monitor extra..." className="mt-1 w-full rounded-xl border border-gray-200 bg-white p-3 font-normal"/></label></section>
         <label className="block text-sm font-semibold">Observações<textarea value={notes} onChange={e=>setNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-gray-200 p-3 font-normal"/></label>
         <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row"><button type="button" onClick={()=>setShowForm(false)} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold">Cancelar</button><button disabled={busy} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy?'Salvando...':'Salvar orçamento'}</button></div>
       </form>}
