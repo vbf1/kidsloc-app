@@ -1,12 +1,13 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 select has_table('public', 'delivery_runs', 'Premium logistics routes table exists');
 select has_table('public', 'quote_followups', 'Premium quote follow-ups table exists');
 select has_table('public', 'maintenance_attachments', 'Premium maintenance evidence table exists');
 select has_table('public', 'customer_message_schedules', 'Premium scheduled messages table exists');
 select has_column('public', 'customer_message_schedules', 'reminder_notified_at', 'Scheduled messages track push reminder delivery');
+select has_column('public', 'customer_message_schedules', 'reminder_attempted_at', 'Scheduled messages track completed reminder attempts');
 select has_table('public', 'company_team_tasks', 'Premium team task assignments table exists');
 select has_table('public', 'company_team_task_events', 'Premium team task audit history table exists');
 
