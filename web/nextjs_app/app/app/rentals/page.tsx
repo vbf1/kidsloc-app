@@ -114,9 +114,7 @@ export default function RentalsPage() {
   const newRentalDraftKey = companyId && currentUserId
     ? `kidsloc:rental-draft:${companyId}:${currentUserId}:new`
     : '';
-  const activeRentalDraftKey = companyId && currentUserId
-    ? `kidsloc:rental-draft:${companyId}:${currentUserId}:${editingRental?.id ?? 'new'}`
-    : '';
+  const activeRentalDraftKey = !editingRental ? newRentalDraftKey : '';
 
   useEffect(() => {
     let active = true;
@@ -274,6 +272,7 @@ export default function RentalsPage() {
   }
   function closeForm() {
     if (saving) return;
+    try { if (activeRentalDraftKey) window.localStorage.removeItem(activeRentalDraftKey); } catch { /* Ignore unavailable storage. */ }
     setFormOpen(false);
     setEditingRental(null);
     setFormError('');
