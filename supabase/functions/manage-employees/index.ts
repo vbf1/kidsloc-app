@@ -148,9 +148,9 @@ Deno.serve(async (req) => {
     if (action === "invite") {
       const email = String(body.email || "").trim().toLowerCase();
       const role = String(body.role || "staff");
-      const name = String(body.name || email.split("@")[0] || "").trim();
+      const name = String(body.name || email.split("@")[0] || "Funcionário").trim();
       if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return reply({ error: "Informe um e-mail válido." }, 400);
-      if (name.length < 2 || name.length > 100) return reply({ error: "Informe um nome entre 2 e 100 caracteres." }, 400);
+      if (name.length < 1 || name.length > 100) return reply({ error: "Informe um nome entre 2 e 100 caracteres." }, 400);
       if (!["staff", "admin"].includes(role)) return reply({ error: "Perfil solicitado inválido." }, 400);
       if (role !== "staff" && callerRole !== "platform_owner") return reply({ error: "Somente o proprietário da plataforma pode cadastrar administradores." }, 403);
       if (authData.user.email?.trim().toLowerCase() === email) return reply({ error: "Você não pode convidar sua própria conta." }, 409);
