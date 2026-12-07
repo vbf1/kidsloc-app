@@ -22,6 +22,7 @@ class PushNotifications {
   static bool _initialized = false;
   static String? _companyId;
   static String? _userId;
+  static String? _accessToken;
   static StreamSubscription<String>? _tokenRefreshSubscription;
   static String? _pendingCompanyId;
   static String? _pendingUserId;
@@ -117,15 +118,12 @@ class PushNotifications {
     }
 
     final client = Supabase.instance.client;
-    final resolvedUserId = client.auth.currentUser?.id ?? userId;
+    final resolvedUserId = userId ?? client.auth.currentUser?.id;
     if (resolvedUserId == null || resolvedUserId.isEmpty) return;
     final generation = ++_sessionGeneration;
-    if (accessToken != null && accessToken.isNotEmpty) {
-      client.rest.setAuth(accessToken);
-    }
-
     _companyId = companyId;
     _userId = resolvedUserId;
+    _accessToken = accessToken;
 
     try {
       await _tokenRefreshSubscription?.cancel();
@@ -171,6 +169,9 @@ class PushNotifications {
       await _enqueueTokenWrite(() async {
         // A logout or a newer login can invalidate a queued token write.
         if (generation != _sessionGeneration) return;
+        if (_accessToken != null && _accessToken!.isNotEmpty) {
+          Supabase.instance.client.rest.setAuth(_accessToken!);
+        }
         await Supabase.instance.client.from('fcm_device_tokens').upsert(
           {
             'company_id': companyId,
@@ -195,9 +196,11 @@ class PushNotifications {
 
     final client = Supabase.instance.client;
     final userId = _userId ?? client.auth.currentUser?.id;
+    final accessToken = _accessToken;
     ++_sessionGeneration;
     _companyId = null;
     _userId = null;
+    _accessToken = null;
 
     await _tokenRefreshSubscription?.cancel();
     _tokenRefreshSubscription = null;
@@ -209,6 +212,11 @@ class PushNotifications {
       await _enqueueTokenWrite(() async {
         final token = await FirebaseMessaging.instance.getToken();
         if (token == null || token.isEmpty) return;
+        // Restore the departing web session's JWT for its cleanup request.
+        // A newer login may already have changed the shared REST client's auth.
+        if (accessToken != null && accessToken.isNotEmpty) {
+          client.rest.setAuth(accessToken);
+        }
         await client
             .from('fcm_device_tokens')
             .delete()
