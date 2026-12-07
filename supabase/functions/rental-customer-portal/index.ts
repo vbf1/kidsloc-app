@@ -16,6 +16,18 @@ async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+async function consumeRateLimit(admin: any, bucket: string, limit: number, windowSeconds = 60) {
+  const { data, error } = await admin.rpc("consume_edge_rate_limit", {
+    p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error("Rate limit backend unavailable:", error.message);
+    return false;
+  }
+  return data === true;
+}
+
 function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -112,6 +124,10 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const action = safeString(body.action, 20);
+    const clientIp = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const ipHash = await sha256(clientIp);
+    const ipAllowed = await consumeRateLimit(admin, "portal:ip:" + ipHash, action === "view" ? 45 : 12);
+    if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
 
     if (action === "revoke") {
       const authorization = req.headers.get("authorization") ?? "";
@@ -121,6 +137,8 @@ Deno.serve(async (req: Request) => {
       }
       const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
       if (authError || !authData.user) return json({ error: "Sua sessão expirou. Entre novamente." }, 401);
+      const userAllowed = await consumeRateLimit(admin, "portal:user:" + authData.user.id, 10);
+      if (!userAllowed) return json({ error: "Muitas operações nesta conta. Aguarde um minuto e tente novamente." }, 429);
 
       const rentalId = safeString(body.rental_id, 80);
       if (!/^[0-9a-f-]{36}$/i.test(rentalId)) return json({ error: "Locação inválida." }, 400);
@@ -147,6 +165,8 @@ Deno.serve(async (req: Request) => {
       }
       const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
       if (authError || !authData.user) return json({ error: "Sua sessão expirou. Entre novamente." }, 401);
+      const userAllowed = await consumeRateLimit(admin, "portal:user:" + authData.user.id, 10);
+      if (!userAllowed) return json({ error: "Muitas operações nesta conta. Aguarde um minuto e tente novamente." }, 429);
 
       const rentalId = safeString(body.rental_id, 80);
       if (!/^[0-9a-f-]{36}$/i.test(rentalId)) return json({ error: "Locação inválida." }, 400);
@@ -206,6 +226,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Este link é inválido ou está incompleto." }, 400);
     }
     const tokenHash = await sha256(token);
+    const tokenAllowed = await consumeRateLimit(admin, "portal:token:" + tokenHash, 20);
+    if (!tokenAllowed) return json({ error: "Muitas consultas neste link. Aguarde um minuto e tente novamente." }, 429);
     const { data: access, error: accessError } = await admin.from("rental_customer_portal_tokens")
       .select("company_id,rental_id,expires_at")
       .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString())
