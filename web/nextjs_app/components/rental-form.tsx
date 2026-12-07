@@ -21,7 +21,7 @@ type RentalFormProps = {
   products: RentalProduct[];
   members: RentalMember[];
   currentUserId: string;
-  draftStorageKey: string;
+  draftStorageKey?: string;
   onCancel: () => void;
   onSubmit: (values: RentalFormValues) => Promise<void>;
 };
@@ -49,7 +49,7 @@ function amountFromPercentage(totalValue: string, percentageValue: string): stri
 }
 export function RentalForm({
   initialValues = EMPTY_RENTAL, isEditing, saving, error, customers, products, members,
-  currentUserId, draftStorageKey, onCancel, onSubmit,
+  currentUserId, draftStorageKey = '', onCancel, onSubmit,
 }: RentalFormProps) {
   const [values, setValues] = useState<RentalFormValues>(() => ({
     ...initialValues,
