@@ -116,7 +116,8 @@ export default function MessageSchedulesPage() {
   }
 
   function whatsappUrl(item: Schedule) {
-    const phone = item.recipient_phone.replace(/\D/g, '');
+    const rawPhone = item.recipient_phone.replace(/\D/g, '');
+    const phone = rawPhone.length === 10 || rawPhone.length === 11 ? '55' + rawPhone : rawPhone;
     if (!phone) return '';
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(item.message_body);
   }
