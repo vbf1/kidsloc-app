@@ -76,6 +76,8 @@ $function$;
 -- The public UI signs through rental-contract-public; the legacy RPC is not public.
 revoke all on function public.sign_public_rental_contract(text, text, text, text, text, text, text)
   from public, anon, authenticated;
+grant execute on function public.sign_public_rental_contract(text, text, text, text, text, text, text)
+  to service_role;
 
 -- Fail closed for staff without an explicit permission record.
 create or replace function public.has_company_module_permission(
