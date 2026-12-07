@@ -14,6 +14,18 @@ async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+async function consumeRateLimit(admin: any, bucket: string, limit: number, windowSeconds = 60) {
+  const { data, error } = await admin.rpc("consume_edge_rate_limit", {
+    p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error("Rate limit backend unavailable:", error.message);
+    return false;
+  }
+  return data === true;
+}
+
 function safeText(value: unknown, max = 500) {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[·×—–]/g, "-").slice(0, max);
 }
@@ -292,8 +304,15 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const token = typeof body.token === "string" ? body.token : "";
+    const action = typeof body.action === "string" ? body.action : "";
+    const clientIp = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const ipHash = await sha256(clientIp);
+    const ipAllowed = await consumeRateLimit(admin, "contract:ip:" + ipHash, action === "sign" ? 8 : 90);
+    if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
     if (token.length < 40 || token.length > 200) return json({ error: "Link inválido ou incompleto." }, 400);
     const tokenHash = await sha256(token);
+    const tokenAllowed = await consumeRateLimit(admin, "contract:token:" + tokenHash, action === "sign" ? 5 : 30);
+    if (!tokenAllowed) return json({ error: "Muitas tentativas neste link. Aguarde um minuto e tente novamente." }, 429);
     const { data: contract, error } = await admin.from("rental_contracts")
       .select("id, company_id, rental_id, contract_number, status, signature_method, contract_snapshot, token_expires_at, viewed_at")
       .eq("token_hash", tokenHash).maybeSingle();
