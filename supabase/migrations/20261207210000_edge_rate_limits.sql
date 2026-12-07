@@ -51,7 +51,7 @@ begin
         request_count = case
           when current_bucket.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= v_now
             then 1
-          else pg_catalog.least(current_bucket.request_count + 1, 1001)
+          else case when current_bucket.request_count >= 1001 then 1001 else current_bucket.request_count + 1 end
         end,
         expires_at = case
           when current_bucket.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= v_now
