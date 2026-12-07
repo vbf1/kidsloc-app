@@ -158,7 +158,7 @@ export default function MaintenancePage() {
     router.push('/login/');
   }
 
-  if (loading) return <main className="grid min-h-screen place-items-center bg-[#f8f7fc]"><p className="rounded-xl bg-white px-5 py-4 text-sm text-gray-600 shadow">Carregando manutenção...</p></main>;
+  if (loading) return <main className="min-h-screen space-y-5 bg-[#f8f7fc] p-4 sm:p-6"><header><p className="text-xs font-bold uppercase tracking-[.16em] text-purple-500">KidsLoc Premium</p><h1 className="mt-2 text-2xl font-extrabold text-[#262238]">Manutenção</h1><p className="mt-1 text-sm text-[#777187]">Acompanhe os registros e a situação dos equipamentos.</p></header><p role="status" className="rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando informações...</p><div className="h-36 animate-pulse rounded-2xl bg-white"/><div className="h-48 animate-pulse rounded-2xl bg-white"/></main>;
   if (!workspace) return <main className="p-6"><p role="alert">{error || 'Não foi possível abrir o módulo.'}</p></main>;
 
   const openRecords = records.filter((record) => ['open', 'in_progress'].includes(record.status));

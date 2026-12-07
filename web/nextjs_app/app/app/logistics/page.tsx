@@ -161,7 +161,7 @@ export default function LogisticsPage() {
 
   async function signOut() { if (supabase) { await supabase.auth.signOut(); router.push('/login/'); } }
 
-  if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando logística...</main>;
+  if (loading) return <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6"><header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-purple-500">KidsLoc Premium</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#262238] sm:text-3xl">Logística e rotas</h1><p className="mt-1 text-sm text-[#777187]">Organize entregas e retiradas por dia, acompanhe cada parada e abra o trajeto no Google Maps.</p></div></header><p role="status" className="rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando informações...</p><div className="grid gap-4 lg:grid-cols-2"><div className="h-40 animate-pulse rounded-2xl bg-white"/><div className="h-40 animate-pulse rounded-2xl bg-white"/></div></main>;
   if (!workspace) return <main className="mx-auto max-w-xl p-6"><p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error || 'Não foi possível abrir sua empresa.'}</p></main>;
 
   return <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role} companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
