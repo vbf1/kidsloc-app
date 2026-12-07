@@ -564,3 +564,74 @@ html[data-theme="dark"] .app-shell-root .kl-modal-close:hover { background: #302
   html:not([data-theme]) .app-shell-root .kl-modal-title { color: #eef0f7 !important; }
   html:not([data-theme]) .app-shell-root .kl-modal-close { background: #222438 !important; border-color: #41445d !important; color: #d9dced !important; }
 }
+
+
+/* PDF de orçamento: o documento fica ancorado no topo da página, sem herdar
+   a posição vertical do conteúdo do app que permanece apenas invisível. */
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  html, body {
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .quote-print-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 999999 !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  .quote-print-document {
+    position: relative !important;
+    box-sizing: border-box !important;
+    width: 194mm !important;
+    max-width: 194mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    padding: 5mm !important;
+    border-width: 1.5px !important;
+    border-radius: 4mm !important;
+    box-shadow: none !important;
+    break-before: auto !important;
+    page-break-before: auto !important;
+  }
+  .quote-print-document > header {
+    padding: 4mm 3mm !important;
+    border-radius: 3mm !important;
+  }
+  .quote-print-document > header h2 { font-size: 21px !important; }
+  .quote-print-document > header p { margin-top: 3px !important; font-size: 12px !important; }
+  .quote-print-document > div:not(.quote-print-actions) { padding: 3mm 2mm !important; }
+  .quote-print-document > section {
+    margin-top: 3mm !important;
+    padding: 3mm 4mm !important;
+    border-width: 1.5px !important;
+    border-radius: 3mm !important;
+  }
+  .quote-print-document > section h3 { font-size: 14px !important; }
+  .quote-print-document > section > div { gap: 2mm !important; }
+  .quote-print-document > section > div > div {
+    padding: 2mm 2.5mm !important;
+    border-width: 1px !important;
+    border-radius: 2mm !important;
+  }
+  .quote-print-document > section > div > div p:first-child { font-size: 12px !important; }
+  .quote-print-document > section > div > div p:not(:first-child) { margin-top: 2px !important; font-size: 9px !important; }
+  .quote-print-document > footer {
+    margin-top: 3mm !important;
+    padding-top: 2mm !important;
+  }
+  .quote-print-document > footer p { margin-top: 2px !important; font-size: 9px !important; }
+  .quote-print-actions { display: none !important; }
+}
