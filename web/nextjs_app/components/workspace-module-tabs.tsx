@@ -21,7 +21,7 @@ export function WorkspaceModuleTabs({ items, ariaLabel }: WorkspaceModuleTabsPro
     <nav aria-label={ariaLabel} className="mb-5 max-w-full overflow-x-auto">
       <div className="flex min-w-max gap-1 border-b border-purple-100">
         {items.map((item) => {
-          const targetPath = item.href.replace(/\\/+$/, '') || '/';
+          const targetPath = item.href.replace(/\/+$/, '') || '/';
           const active = currentPath === targetPath || currentPath.endsWith(targetPath);
           return (
             <Link
