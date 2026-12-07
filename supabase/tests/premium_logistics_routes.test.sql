@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(3);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values ('d9500000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'premium-logistics@example.test', '', now(), now());
