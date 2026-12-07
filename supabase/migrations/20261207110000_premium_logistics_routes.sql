@@ -175,6 +175,104 @@ using (
   )
 );
 
+create or replace function public.move_delivery_run_stop(
+  p_stop_id uuid,
+  p_direction text
+) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_company_id uuid;
+  v_run_id uuid;
+  v_position integer;
+  v_adjacent_id uuid;
+  v_adjacent_position integer;
+  v_temp_position integer;
+begin
+  if auth.uid() is null or p_direction not in ('up', 'down') then
+    raise exception 'Movimento inválido ou sessão ausente.';
+  end if;
+
+  select s.company_id, s.delivery_run_id
+    into v_company_id, v_run_id
+  from public.delivery_run_stops s
+  where s.id = p_stop_id;
+  if not found then
+    raise exception 'Parada não encontrada.';
+  end if;
+
+  if not public.has_company_module_permission(v_company_id, 'rentals', 'update') then
+    raise exception 'Você não tem permissão para reorganizar esta rota.';
+  end if;
+  if not exists (
+    select 1 from public.get_company_subscription_status(v_company_id) status
+    where status.premium_access = true
+  ) then
+    raise exception 'Este recurso exige o Plano Premium.';
+  end if;
+
+  -- Serialize reordering operations for this route and then re-read locked rows.
+  perform 1 from public.delivery_runs r
+  where r.id = v_run_id and r.company_id = v_company_id
+  for update;
+  if not found then
+    raise exception 'Rota não encontrada.';
+  end if;
+
+  select s.position into v_position
+  from public.delivery_run_stops s
+  where s.id = p_stop_id and s.company_id = v_company_id
+  for update;
+  if not found then
+    raise exception 'Parada não encontrada.';
+  end if;
+
+  if p_direction = 'up' then
+    select s.id, s.position into v_adjacent_id, v_adjacent_position
+    from public.delivery_run_stops s
+    where s.company_id = v_company_id
+      and s.delivery_run_id = v_run_id
+      and s.position < v_position
+    order by s.position desc
+    limit 1
+    for update;
+  else
+    select s.id, s.position into v_adjacent_id, v_adjacent_position
+    from public.delivery_run_stops s
+    where s.company_id = v_company_id
+      and s.delivery_run_id = v_run_id
+      and s.position > v_position
+    order by s.position
+    limit 1
+    for update;
+  end if;
+
+  if v_adjacent_id is null then
+    return;
+  end if;
+
+  select coalesce(max(s.position), 0) + 1 into v_temp_position
+  from public.delivery_run_stops s
+  where s.company_id = v_company_id and s.delivery_run_id = v_run_id;
+
+  update public.delivery_run_stops
+    set position = v_temp_position
+  where id = p_stop_id and company_id = v_company_id;
+
+  update public.delivery_run_stops
+    set position = v_position
+  where id = v_adjacent_id and company_id = v_company_id;
+
+  update public.delivery_run_stops
+    set position = v_adjacent_position
+  where id = p_stop_id and company_id = v_company_id;
+end;
+$;
+revoke all on function public.move_delivery_run_stop(uuid, text) from public, anon;
+grant execute on function public.move_delivery_run_stop(uuid, text) to authenticated;
+
 comment on table public.delivery_runs is
   'Premium route planning groups for deliveries and pickups, scoped to a company.';
 comment on table public.delivery_run_stops is
