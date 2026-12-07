@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 select has_table('public', 'delivery_runs', 'Premium logistics routes table exists');
 select has_table('public', 'quote_followups', 'Premium quote follow-ups table exists');
@@ -8,13 +8,14 @@ select has_table('public', 'maintenance_attachments', 'Premium maintenance evide
 select has_table('public', 'customer_message_schedules', 'Premium scheduled messages table exists');
 select has_column('public', 'customer_message_schedules', 'reminder_notified_at', 'Scheduled messages track push reminder delivery');
 select has_table('public', 'company_team_tasks', 'Premium team task assignments table exists');
+select has_table('public', 'company_team_task_events', 'Premium team task audit history table exists');
 
 select ok(
-  (select count(*) = 5
+  (select count(*) = 7
    from pg_class c
    join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public'
-     and c.relname in ('delivery_runs', 'delivery_run_stops', 'quote_followups', 'maintenance_attachments', 'customer_message_schedules', 'company_team_tasks')
+     and c.relname in ('delivery_runs', 'delivery_run_stops', 'quote_followups', 'maintenance_attachments', 'customer_message_schedules', 'company_team_tasks', 'company_team_task_events')
      and c.relrowsecurity),
   'All new company-scoped Premium data tables enforce RLS'
 );
