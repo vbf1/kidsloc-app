@@ -169,17 +169,39 @@ async function createSignedPdf(snapshot: Record<string, any>, contractNumber: nu
   const field = (label: string,value: unknown) => draw(label+": "+(String(value??"").trim()||"________________________________"),{size:8.5,indent:4});
   stripe(page);
   try {
-    const logoUrl = snapshot.brand?.logoUrl;
-    if (typeof logoUrl === "string" && logoUrl.toLowerCase().startsWith("https://")) {
-      const response=await fetch(logoUrl);
-      if(response.ok){
-        const bytes=new Uint8Array(await response.arrayBuffer());
-        const type=response.headers.get("content-type")??"";
-        const img=type.includes("png")?await pdf.embedPng(bytes):type.includes("jpeg")||type.includes("jpg")?await pdf.embedJpg(bytes):null;
-        if(img){const dims=img.scale(Math.min(105/img.width,58/img.height));page.drawImage(img,{x:48,y:748,width:dims.width,height:dims.height});}
+    const rawLogoUrl = snapshot.brand?.logoUrl;
+    const configuredSupabaseUrl = Deno.env.get("SUPABASE_URL");
+    if (typeof rawLogoUrl === "string" && configuredSupabaseUrl) {
+      const candidate = new URL(rawLogoUrl);
+      const expectedOrigin = new URL(configuredSupabaseUrl).origin;
+      const isOwnStorageObject = candidate.protocol === "https:"
+        && candidate.origin === expectedOrigin
+        && candidate.pathname.startsWith("/storage/v1/object/");
+      if (isOwnStorageObject) {
+        const response = await fetch(candidate, {
+          redirect: "error",
+          signal: AbortSignal.timeout(5000),
+        });
+        const contentLength = Number(response.headers.get("content-length") ?? 0);
+        const maxLogoBytes = 3 * 1024 * 1024;
+        if (response.ok && contentLength > 0 && contentLength <= maxLogoBytes) {
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          if (bytes.byteLength <= maxLogoBytes) {
+            const type = response.headers.get("content-type") ?? "";
+            const img = type.includes("png")
+              ? await pdf.embedPng(bytes)
+              : type.includes("jpeg") || type.includes("jpg")
+                ? await pdf.embedJpg(bytes)
+                : null;
+            if (img) {
+              const dims = img.scale(Math.min(105 / img.width, 58 / img.height));
+              page.drawImage(img, { x: 48, y: 748, width: dims.width, height: dims.height });
+            }
+          }
+        }
       }
     }
-  } catch { /* SVG and unsupported logo formats are omitted from the signed PDF. */ }
+  } catch { /* Untrusted or unsupported logos are omitted from the signed PDF. */ }
   page.drawText("CONTRATO DE LOCAÇÃO DE",{x:180,y:790,size:14,font:bold,color:primary});
   page.drawText("BRINQUEDOS E EQUIPAMENTOS",{x:180,y:771,size:14,font:bold,color:primary});
   page.drawText(safeText(landlord.commercialName||snapshot.companyName,100),{x:180,y:754,size:8,font:regular,color:ink});
