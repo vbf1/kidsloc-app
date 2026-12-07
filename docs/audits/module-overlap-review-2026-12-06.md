@@ -70,13 +70,15 @@ Foram confirmadas duas duplicações exatas de políticas SELECT em `financial_t
 
 ## Aplicativo móvel
 
-O ponto de entrada Flutter abre `KidsLocWebApp` quando a configuração está presente. As telas nativas antigas de Agenda, Financeiro, Relatórios, Contratos e Manutenção permanecem no código, mas não são o caminho de navegação ativo do aplicativo configurado. Devem ser tratadas como legado e removidas somente após conferir a ponte nativa, o registro de notificações push e o fluxo de abertura de links.
+O ponto de entrada Flutter abre `KidsLocWebApp` quando a configuração está presente. As telas nativas antigas de Agenda, Financeiro, Relatórios, Contratos, Manutenção, Orçamentos, Locações e Configurações foram confirmadas como inacessíveis pelo fluxo atual. A PR #177 removeu essas telas e os helpers exclusivos delas. O shell Flutter, tema/idioma, inicialização do Supabase, ponte nativa e inicialização de notificações push foram preservados. Os testes Flutter passaram.
 
 ## Verificações
 
-- PR #175: consolidação da navegação e abas internas; testes, lint e build web concluídos com sucesso.
-- PR #176: centralização do convite de funcionários; verificações web e Supabase concluídas com sucesso.
-- PR #174: testes da migration de políticas duplicadas concluídos com sucesso; aguardando decisão de integração e aplicação.
+- PR #175: consolidação da navegação e abas internas; testes, lint e build web concluídos com sucesso. A alteração foi integrada e publicada no GitHub Pages.
+- PR #176: centralização do convite de funcionários; verificações web e Supabase passaram. As Edge Functions `manage-employees` e `invite-company-member` foram atualizadas no Supabase, ambas ativas com JWT verification.
+- PR #177: remoção das telas nativas Flutter inacessíveis; formatação, análise e testes Flutter concluídos com sucesso.
+- PR #174: políticas SELECT duplicadas removidas do repositório e do Supabase; as políticas equivalentes restantes foram verificadas.
+- PR #178: consolidou os gatilhos `updated_at` no banco remoto; a migration versionada aguarda CI antes da integração ao repositório.
+- PR #179: descontinuação da RPC legada `add_company_member`; em validação.
 - Nenhuma tabela de dados foi apagada ou mesclada.
-- Nenhuma migration de limpeza dos gatilhos foi aplicada ao Supabase remoto.
 - A conferência visual final no navegador/celular ainda precisa ser feita após a publicação.
