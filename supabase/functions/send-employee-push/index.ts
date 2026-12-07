@@ -483,7 +483,15 @@ Deno.serve(async (req: Request) => {
           (["active", "trialing"].includes(subscription.status) && periodEnd > nowMs) ||
           (subscription.status === "past_due" && graceEnd > nowMs)
         );
-        if (!premiumAccess) { skipped++; continue; }
+        if (!premiumAccess) {
+          const { error: skipError } = await admin.from("customer_message_schedules")
+            .update({ reminder_attempted_at: nowIso })
+            .eq("id", schedule.id).eq("status", "pending")
+            .is("reminder_attempted_at", null);
+          if (skipError) throw skipError;
+          skipped++;
+          continue;
+        }
 
         let recipients: string[] = [];
         if (schedule.created_by) {
