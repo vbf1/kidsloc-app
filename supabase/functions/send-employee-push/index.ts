@@ -480,7 +480,14 @@ Deno.serve(async (req: Request) => {
         const row = Array.isArray(subscription) ? subscription[0] : subscription;
         if (row?.premium_access !== true) { skipped++; continue; }
 
-        let recipients: string[] = schedule.created_by ? [schedule.created_by] : [];
+        let recipients: string[] = [];
+        if (schedule.created_by) {
+          const { data: activeCreator, error: creatorError } = await admin.from("company_members")
+            .select("user_id").eq("company_id", schedule.company_id)
+            .eq("user_id", schedule.created_by).maybeSingle();
+          if (creatorError) throw creatorError;
+          if (activeCreator?.user_id) recipients = [String(activeCreator.user_id)];
+        }
         if (!recipients.length) {
           const admins = await fetchAllRows<any>(admin.from("company_members")
             .select("user_id").eq("company_id", schedule.company_id)
