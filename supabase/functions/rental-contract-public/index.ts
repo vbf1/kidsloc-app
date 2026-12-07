@@ -305,11 +305,15 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const token = typeof body.token === "string" ? body.token : "";
     const action = typeof body.action === "string" ? body.action : "";
-    const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
-    const ipHash = await sha256(clientIp);
+    // Never use a shared "unknown" IP bucket: when the ingress header is
+    // absent, token-specific limits below still protect the public contract.
+    const clientIp = req.headers.get("cf-connecting-ip");
     const rateAction = action === "sign" ? "sign" : "read";
-    const ipAllowed = await consumeRateLimit(admin, "contract:" + rateAction + ":ip:" + ipHash, action === "sign" ? 8 : 90);
-    if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
+    if (clientIp) {
+      const ipHash = await sha256(clientIp);
+      const ipAllowed = await consumeRateLimit(admin, "contract:" + rateAction + ":ip:" + ipHash, action === "sign" ? 8 : 90);
+      if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
+    }
     if (token.length < 40 || token.length > 200) return json({ error: "Link inválido ou incompleto." }, 400);
     const tokenHash = await sha256(token);
     const tokenAllowed = await consumeRateLimit(admin, "contract:" + rateAction + ":token:" + tokenHash, action === "sign" ? 5 : 30);
