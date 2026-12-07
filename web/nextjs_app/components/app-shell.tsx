@@ -47,10 +47,7 @@ export function AppShell({
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
 
   useEffect(() => {
-    if (!companyId || !supabase) {
-      setUnreadNotificationCount(0);
-      return;
-    }
+    if (!companyId || !supabase) return;
     const client = supabase;
     let active = true;
     const refreshCount = async () => {
