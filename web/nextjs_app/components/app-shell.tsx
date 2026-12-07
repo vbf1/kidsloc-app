@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
@@ -44,6 +44,35 @@ export function AppShell({
   onSignOut,
   children,
 }: AppShellProps) {
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+
+  useEffect(() => {
+    if (!companyId || !supabase) {
+      setUnreadNotificationCount(0);
+      return;
+    }
+    const client = supabase;
+    let active = true;
+    const refreshCount = async () => {
+      const { count, error } = await client.from('company_notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('company_id', companyId)
+        .is('read_at', null);
+      if (active && !error) setUnreadNotificationCount(count ?? 0);
+    };
+    void refreshCount();
+    const channel = client.channel(`notification-badge-${companyId}`)
+      .on('postgres_changes', {
+        event: '*', schema: 'public', table: 'company_notifications',
+        filter: `company_id=eq.${companyId}`,
+      }, () => { void refreshCount(); })
+      .subscribe();
+    return () => {
+      active = false;
+      void client.removeChannel(channel);
+    };
+  }, [companyId]);
+
   useEffect(() => {
     const applyScale = (choice: string | null) => {
       const scale = choice === 'small' || choice === 'large' ? choice : 'medium';
@@ -142,6 +171,17 @@ export function AppShell({
             <span className="min-w-0 truncate text-sm font-semibold leading-tight text-gray-700 sm:text-base" aria-label="Empresa atual">{companyName}</span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/app/notifications/"
+              aria-label={unreadNotificationCount > 0 ? `Notificações, ${unreadNotificationCount} não lidas` : 'Notificações'}
+              className="relative inline-flex size-10 items-center justify-center rounded-xl border border-purple-100 bg-white text-purple-700 transition hover:bg-purple-50 focus:outline-none focus:ring-4 focus:ring-purple-100"
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
+                <path d="M10 21h4" />
+              </svg>
+              {unreadNotificationCount > 0 && <span className="absolute -right-1 -top-1 flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-5 text-white">{unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}</span>}
+            </Link>
             <a
               href={supportWhatsAppUrl}
               target="_blank"
