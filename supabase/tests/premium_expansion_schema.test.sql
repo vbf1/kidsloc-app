@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(12);
 
 select has_table('public', 'delivery_runs', 'Premium logistics routes table exists');
 select has_table('public', 'quote_followups', 'Premium quote follow-ups table exists');
@@ -28,6 +28,11 @@ select ok(
 select ok(
   exists (select 1 from cron.job where jobname = 'kidsloc-customer-message-reminders-every-ten-minutes'),
   'Scheduled message reminders are registered with pg_cron'
+);
+
+select ok(
+  to_regprocedure('public.move_delivery_run_stop(uuid,text)') is not null,
+  'Route stop reordering uses a transactional server-side function'
 );
 
 select ok(
