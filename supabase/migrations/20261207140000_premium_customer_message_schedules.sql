@@ -13,6 +13,7 @@ create table if not exists public.customer_message_schedules (
   created_by uuid references auth.users(id) on delete set null,
   opened_at timestamptz,
   sent_at timestamptz,
+  reminder_notified_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint customer_message_schedules_company_rental_fk
@@ -24,6 +25,9 @@ create index if not exists customer_message_schedules_company_due_idx
   on public.customer_message_schedules(company_id, status, scheduled_at);
 create index if not exists customer_message_schedules_company_rental_idx
   on public.customer_message_schedules(company_id, rental_id, created_at desc);
+create index if not exists customer_message_schedules_due_reminder_idx
+  on public.customer_message_schedules(scheduled_at)
+  where status = 'pending' and reminder_notified_at is null;
 
 create or replace function public.touch_customer_message_schedule_updated_at()
 returns trigger language plpgsql set search_path = ''
@@ -97,3 +101,28 @@ using (
 
 comment on table public.customer_message_schedules is
   'Premium company-scoped queue of customer WhatsApp reminders; sending is user-confirmed.';
+
+-- Reuse the existing Vault-authenticated push worker to notify the employee
+-- who scheduled a due follow-up. WhatsApp sending remains user-confirmed.
+create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_net;
+
+select cron.unschedule(jobid)
+from cron.job
+where jobname = 'kidsloc-customer-message-reminders-every-ten-minutes';
+
+select cron.schedule(
+  'kidsloc-customer-message-reminders-every-ten-minutes',
+  '*/10 * * * *',
+  $job$
+    select net.http_post(
+      url := 'https://wfwohnssvftegnhwdzmt.supabase.co/functions/v1/send-employee-push',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-brinque-webhook-secret',
+        (select decrypted_secret from vault.decrypted_secrets where name = 'brinque_push_webhook_secret')
+      ),
+      body := '{"action":"customer_message_reminders"}'::jsonb
+    );
+  $job$
+);
