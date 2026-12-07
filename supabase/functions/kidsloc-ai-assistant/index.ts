@@ -67,9 +67,13 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!serviceKey) return reply({ error: "Serviço temporariamente indisponível." }, 503);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
-    const ipHash = await sha256(clientIp);
-    const ipAllowed = await consumeRateLimit(admin, "ai:ip:" + ipHash, 30);
+    // CF-Connecting-IP is supplied by the hosted Cloudflare ingress. Do not
+    // collapse all callers into one shared "unknown" bucket if it is absent:
+    // the per-user limit remains active for authenticated requests.
+    const clientIp = req.headers.get("cf-connecting-ip");
+    const ipAllowed = clientIp
+      ? await consumeRateLimit(admin, "ai:ip:" + await sha256(clientIp), 30)
+      : true;
     const userAllowed = await consumeRateLimit(admin, "ai:user:" + auth.user.id, 12);
     if (!ipAllowed || !userAllowed) return reply({ error: "Limite de consultas atingido. Aguarde um minuto e tente novamente." }, 429);
 
