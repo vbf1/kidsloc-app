@@ -244,8 +244,8 @@ export default function TeamManagement() {
     }
     setBusy(true); setError(''); setMessage('');
     try {
-      const { data, error: inviteError } = await supabase.functions.invoke('invite-company-member', {
-        body: { companyId, email: normalizedInviteEmail, role: 'staff' },
+      const { data, error: inviteError } = await supabase.functions.invoke('manage-employees', {
+        body: { action: 'invite', company_id: companyId, email: normalizedInviteEmail, role: 'staff' },
       });
       if (inviteError) {
         let detail = inviteError.message;
