@@ -53,7 +53,7 @@ Inclui tudo do Gratuito e acrescenta:
 - Ao encerrar Premium, dados já cadastrados não serão apagados.
 
 ## Integrações ainda necessárias
-- O agendamento de mensagens registra lembretes e prepara o texto; o envio pelo WhatsApp ainda é confirmado manualmente pelo usuário.
+- O agendamento de mensagens prepara o texto e dispara uma notificação push para quem agendou em até dez minutos após o horário previsto, se o aparelho estiver inscrito. O envio pelo WhatsApp ainda é confirmado manualmente pelo usuário.
 - O envio automático e a confirmação de entrega exigem integração oficial com um provedor WhatsApp Business e credenciais próprias da empresa/plataforma.
 - O painel gerencial atual calcula indicadores e recomendações por regras determinísticas. Perguntas em linguagem natural e análises generativas exigem uma chave de provedor de IA guardada no servidor (nunca no navegador).
 
