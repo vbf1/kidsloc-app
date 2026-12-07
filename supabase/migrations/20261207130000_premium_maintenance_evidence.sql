@@ -14,7 +14,9 @@ create table if not exists public.maintenance_attachments (
   created_at timestamptz not null default now(),
   constraint maintenance_attachments_company_record_fk
     foreign key (company_id, maintenance_record_id)
-    references public.maintenance_records(company_id, id) on delete cascade
+    references public.maintenance_records(company_id, id) on delete cascade,
+  constraint maintenance_attachments_storage_path_scope
+    check (storage_path like company_id::text || '/' || maintenance_record_id::text || '/%')
 );
 
 create index if not exists maintenance_attachments_company_record_idx
