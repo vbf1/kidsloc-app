@@ -124,11 +124,15 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const action = safeString(body.action, 20);
-    const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
-    const ipHash = await sha256(clientIp);
+    // If the trusted ingress IP header is absent, keep token/user limits
+    // active without throttling every visitor through one shared bucket.
+    const clientIp = req.headers.get("cf-connecting-ip");
     const rateAction = action === "view" ? "view" : "manage";
-    const ipAllowed = await consumeRateLimit(admin, "portal:" + rateAction + ":ip:" + ipHash, action === "view" ? 45 : 12);
-    if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
+    if (clientIp) {
+      const ipHash = await sha256(clientIp);
+      const ipAllowed = await consumeRateLimit(admin, "portal:" + rateAction + ":ip:" + ipHash, action === "view" ? 45 : 12);
+      if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
+    }
 
     if (action === "revoke") {
       const authorization = req.headers.get("authorization") ?? "";
