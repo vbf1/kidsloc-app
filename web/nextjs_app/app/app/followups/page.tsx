@@ -114,7 +114,8 @@ export default function QuoteFollowupsPage() {
   function whatsappLink(item: Followup) {
     const quote = quotes.find((row) => row.id === item.quote_id);
     const customer = quote?.customer_id ? customers[quote.customer_id] : undefined;
-    const phone = customer?.phone?.replace(/\D/g, '') ?? '';
+    const rawPhone = customer?.phone?.replace(/\D/g, '') ?? '';
+    const phone = rawPhone.length === 10 || rawPhone.length === 11 ? '55' + rawPhone : rawPhone;
     if (!quote || !customer || !phone) return '';
     const message = 'Olá, ' + customer.name + '! Tudo bem? 😊 Passando para saber se conseguiu analisar o orçamento #' + quote.quote_number + ' no valor de ' + brl(quote.total_amount) + '. Se tiver alguma dúvida ou quiser ajustar algum detalhe, estamos à disposição para ajudar!';
     return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
