@@ -15,7 +15,7 @@ type WorkspaceModuleTabsProps = {
 
 export function WorkspaceModuleTabs({ items, ariaLabel }: WorkspaceModuleTabsProps) {
   const pathname = usePathname() ?? '';
-  const currentPath = pathname.replace(/\\/+$/, '') || '/';
+  const currentPath = pathname.replace(/\/+$/, '') || '/';
 
   return (
     <nav aria-label={ariaLabel} className="mb-5 max-w-full overflow-x-auto">
