@@ -54,9 +54,7 @@ As tabelas `customer_message_schedules` e `quote_followups` possuem campos semel
 
 - `invite_company_member()`: cria um vínculo de membro sem sobrescrever um vínculo existente.
 - `manage_company_member()`: altera cargo ou remove um vínculo existente.
-- `add_company_member()`: função legada com comportamento de upsert, ainda referenciada por testes SQL e histórico de migrations.
-
-As duas primeiras são complementares. `add_company_member()` é candidata a descontinuação, mas não deve ser removida até atualizar os testes e confirmar que não existe integração externa dependente dela.
+- `add_company_member()`: RPC legada de upsert, sem chamadas no aplicativo atual nem dependências no catálogo do banco. A PR #179 a remove e transfere a cobertura dos testes para as RPCs atuais.
 
 ### Políticas RLS duplicadas
 
@@ -79,6 +77,6 @@ O ponto de entrada Flutter abre `KidsLocWebApp` quando a configuração está pr
 - PR #177: remoção das telas nativas Flutter inacessíveis; formatação, análise e testes Flutter concluídos com sucesso.
 - PR #174: políticas SELECT duplicadas removidas do repositório e do Supabase; as políticas equivalentes restantes foram verificadas.
 - PR #178: consolidou os gatilhos `updated_at` no banco remoto; a migration versionada aguarda CI antes da integração ao repositório.
-- PR #179: descontinuação da RPC legada `add_company_member`; em validação.
+- PR #179: remove a RPC legada `add_company_member`; migration e suíte pgTAP em validação.
 - Nenhuma tabela de dados foi apagada ou mesclada.
 - A conferência visual final no navegador/celular ainda precisa ser feita após a publicação.
