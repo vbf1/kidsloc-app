@@ -1,33 +1,25 @@
-# Assistente de IA KidsLoc
+# Assistente KidsLoc
 
-O assistente é executado em uma Supabase Edge Function e nunca expõe a chave do provedor no navegador.
+O Assistente KidsLoc analisa indicadores operacionais e financeiros registrados na própria empresa e apresenta respostas automáticas por assunto. A implementação atual é determinística: **não usa um modelo generativo externo, não chama APIs pagas e não exige chave de API**.
 
-## Configuração
+## Assuntos disponíveis
 
-Configure os seguintes segredos no projeto Supabase:
+- Financeiro: receitas recebidas, despesas pagas e resultado registrado no mês atual.
+- Equipamentos: itens mais alugados por quantidade e itens sem locações registradas nos últimos 90 dias.
+- Orçamentos: quantidade e valor total dos orçamentos enviados em aberto.
+- Manutenção: registros abertos ou em andamento.
+- Locações: volume dos últimos 90 dias e quantidade com início aos sábados.
 
-- `KIDSLOC_AI_API_KEY`: chave privada do provedor compatível com a API Chat Completions.
-- `KIDSLOC_AI_API_URL` (opcional): endpoint Chat Completions do provedor. Padrão: `https://api.openai.com/v1/chat/completions`.
-- `KIDSLOC_AI_MODEL` (opcional): modelo a utilizar. Padrão: `gpt-4o-mini`.
-
-Exemplo de configuração pelo Supabase CLI:
-
-```bash
-supabase secrets set KIDSLOC_AI_API_KEY="SUA_CHAVE"
-supabase secrets set KIDSLOC_AI_MODEL="gpt-4o-mini"
-```
-
-A chave é configurada somente no servidor. Não crie variável `NEXT_PUBLIC_*` para essa credencial.
+As respostas são limitadas aos indicadores e categorias implementados. Perguntas fora desses assuntos recebem um resumo geral. O resultado financeiro é gerencial e não substitui a contabilidade; custos que não foram lançados no KidsLoc não entram no cálculo.
 
 ## Segurança e privacidade
 
-- A função exige sessão válida, vínculo de administrador com a empresa e assinatura Premium ativa.
-- Consultas aos dados da empresa usam o JWT do usuário, respeitando RLS.
-- O resumo enviado ao provedor contém apenas indicadores agregados de receita/despesas, locações, orçamentos, equipamentos e manutenções.
-- Não são enviados nomes, telefones, e-mails, endereços ou identificadores de clientes.
+- A função valida a sessão do usuário, exige vínculo como administrador da empresa e assinatura Premium ativa.
+- As consultas usam o JWT do usuário e respeitam as políticas RLS do Supabase.
+- As consultas são filtradas pelo identificador da empresa.
+- Não são enviados dados para provedores externos.
 - A pergunta e a resposta não são gravadas em tabelas do KidsLoc.
-- A resposta é uma sugestão gerencial e deve ser conferida antes de decisões financeiras ou operacionais.
 
-## Custos e ativação
+## Custos
 
-O uso da IA pode gerar cobrança pelo provedor escolhido. A funcionalidade de indicadores e recomendações determinísticas continua disponível sem a chave. Sem `KIDSLOC_AI_API_KEY`, o assistente informa que ainda precisa ser configurado e não envia dados a terceiros.
+O assistente não depende de `KIDSLOC_AI_API_KEY`, `KIDSLOC_AI_API_URL` ou `KIDSLOC_AI_MODEL`. Não há cobrança por tokens ou por chamadas a um provedor externo. A funcionalidade depende apenas da infraestrutura já utilizada pelo KidsLoc e do acesso ao Plano Premium.
