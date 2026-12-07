@@ -10,6 +10,21 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function consumeRateLimit(admin: any, bucket: string, limit: number, windowSeconds = 60) {
+  const { data, error } = await admin.rpc("consume_edge_rate_limit", {
+    p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error("Rate limit backend unavailable:", error.message);
+    return false;
+  }
+  return data === true;
+}
+
 type ContractRow = {
   id: string;
   company_id: string;
@@ -287,10 +302,18 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
     const body = await req.json();
+    // Apply an ingress-IP limit to both bearer-link and authenticated PDF requests.
+    // If Cloudflare's trusted ingress header is absent, token/user limits remain active.
+    const clientIp = req.headers.get("cf-connecting-ip");
+    if (clientIp && !await consumeRateLimit(admin, "contract-pdf:ip:" + await sha256(clientIp), 30)) {
+      return json({ error: "Muitas solicitações de PDF. Aguarde um minuto e tente novamente." }, 429);
+    }
     let contract: ContractRow | null = null;
     if (typeof body.token === "string" && body.token.length >= 40 && body.token.length <= 200) {
-      const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.token));
-      const hash = [...new Uint8Array(hashBuffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const hash = await sha256(body.token);
+      if (!await consumeRateLimit(admin, "contract-pdf:token:" + hash, 8)) {
+        return json({ error: "Limite de geração de PDF para este contrato atingido. Aguarde um minuto." }, 429);
+      }
       const { data, error } = await admin.from("rental_contracts")
         .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text,token_expires_at")
         .eq("token_hash", hash).eq("status", "signed").maybeSingle();
@@ -307,6 +330,9 @@ Deno.serve(async (req: Request) => {
       });
       const { data: userData, error: userError } = await userClient.auth.getUser();
       if (userError || !userData.user) return json({ error: "Sessao invalida." }, 401);
+      if (!await consumeRateLimit(admin, "contract-pdf:user:" + userData.user.id, 12)) {
+        return json({ error: "Limite de geração de PDF da conta atingido. Aguarde um minuto." }, 429);
+      }
       const { data: row, error } = await userClient.from("rental_contracts")
         .select("id,company_id,contract_number,status,contract_snapshot,signed_at,signer_name,signer_document,signer_phone,signature_svg,consent_text,signed_pdf_path,rental_id,owner_signed_at,owner_signer_name,owner_signer_document,owner_signature_svg,owner_consent_text")
         .eq("id", body.contract_id).eq("status", "signed").maybeSingle();
