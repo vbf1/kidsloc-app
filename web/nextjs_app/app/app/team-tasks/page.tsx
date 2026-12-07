@@ -112,7 +112,7 @@ export default function TeamTasksPage() {
   }
 
   async function signOut() { if (supabase) { await supabase.auth.signOut(); router.push('/login/'); } }
-  if (loading) return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Carregando tarefas da equipe...</main>;
+  if (loading) return <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6"><header><p className="text-xs font-bold uppercase tracking-[.16em] text-purple-500">KidsLoc Premium</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#262238] sm:text-3xl">Tarefas da equipe</h1><p className="mt-1 text-sm text-[#777187]">Distribua atividades, acompanhe prazos e mantenha o histórico de execução.</p></header><p role="status" className="rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando informações...</p><div className="space-y-3"><div className="h-28 animate-pulse rounded-2xl bg-white"/><div className="h-44 animate-pulse rounded-2xl bg-white"/></div></main>;
   if (!workspace) return <main className="p-6"><p role="alert">{error || 'Não foi possível abrir sua empresa.'}</p></main>;
 
   return <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role} companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
