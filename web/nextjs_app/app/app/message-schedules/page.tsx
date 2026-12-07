@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
+import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -148,7 +149,7 @@ export default function MessageSchedulesPage() {
         {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
         <form onSubmit={scheduleMessage} className="grid gap-3 rounded-2xl border border-purple-100 bg-white p-4 shadow-sm sm:grid-cols-2 sm:p-5">
           <div className="sm:col-span-2"><h2 className="font-bold text-gray-900">Agendar mensagem para um cliente</h2></div>
-          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Locação<select className={field + ' mt-1'} value={rentalId} onChange={(event) => chooseRental(event.target.value)} required><option value="">Selecione uma locação futura</option>{rentals.map((rental) => <option key={rental.id} value={rental.id}>${rental.rental_number} · {customers[rental.customer_id ?? '']?.name ?? 'Cliente'} · {labelDate(rental.start_date)}</option>)}</select></label>
+          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Locação<SelectField ariaLabel="Locação" className="mt-1" value={rentalId} onChange={chooseRental} options={[{ value: '', label: 'Selecione uma locação futura' }, ...rentals.map((rental) => ({ value: rental.id, label: '#' + rental.rental_number + ' · ' + (customers[rental.customer_id ?? '']?.name ?? 'Cliente') + ' · ' + labelDate(rental.start_date) }))]} /></label>
           <label className="text-sm font-semibold text-gray-700">Data e horário do lembrete<input className={field + ' mt-1'} type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} required /></label>
           <label className="text-sm font-semibold text-gray-700">Destinatário<input className={field + ' mt-1'} value={selectedCustomer?.name ?? ''} readOnly placeholder="Selecione uma locação" /></label>
           <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Mensagem<textarea className={field + ' mt-1 min-h-32'} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={4000} required placeholder="Escreva a mensagem que será preparada no WhatsApp." /></label>
