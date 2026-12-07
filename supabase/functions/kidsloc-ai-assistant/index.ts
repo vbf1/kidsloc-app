@@ -9,6 +9,22 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   status, headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
 
+
+async function sha256(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+async function consumeRateLimit(admin: any, bucket: string, limit: number, windowSeconds = 60) {
+  const { data, error } = await admin.rpc("consume_edge_rate_limit", {
+    p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds,
+  });
+  if (error) {
+    console.error("Rate limit backend unavailable:", error.message);
+    return false;
+  }
+  return data === true;
+}
+
 type Transaction = { transaction_type: string; amount: number | string; status: string; due_date: string | null; paid_at: string | null };
 type Quote = { total_amount: number | string };
 type Rental = { id: string; start_date: string };
@@ -47,6 +63,15 @@ Deno.serve(async (req) => {
     });
     const { data: auth, error: authError } = await client.auth.getUser(token);
     if (authError || !auth.user) return reply({ error: "Sua sessão expirou. Entre novamente." }, 401);
+
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return reply({ error: "Serviço temporariamente indisponível." }, 503);
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const clientIp = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const ipHash = await sha256(clientIp);
+    const ipAllowed = await consumeRateLimit(admin, "ai:ip:" + ipHash, 30);
+    const userAllowed = await consumeRateLimit(admin, "ai:user:" + auth.user.id, 12);
+    if (!ipAllowed || !userAllowed) return reply({ error: "Limite de consultas atingido. Aguarde um minuto e tente novamente." }, 429);
 
     const body = await req.json();
     const companyId = typeof body.company_id === "string" ? body.company_id : "";
