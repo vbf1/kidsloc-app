@@ -112,10 +112,11 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isFollowups = pathname.endsWith('/app/followups') || pathname.endsWith('/app/followups/');
   const isInsights = pathname.endsWith('/app/insights') || pathname.endsWith('/app/insights/');
   const isMessageSchedules = pathname.endsWith('/app/message-schedules') || pathname.endsWith('/app/message-schedules/');
+  const isTeamTasks = pathname.endsWith('/app/team-tasks') || pathname.endsWith('/app/team-tasks/');
   const isPlans = pathname.endsWith('/app/plans') || pathname.endsWith('/app/plans/');
   const isLeadFesta = (pathname.endsWith('/app/leads') || pathname.endsWith('/app/leads/')) && !pathname.includes('/prospeccao');
   const isProspecting = pathname.includes('/app/leads/prospeccao');
-  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isInsights && !isMessageSchedules && !isPlans && !isCommunications;
+  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isInsights && !isMessageSchedules && !isTeamTasks && !isPlans && !isCommunications;
 
   const companyItems: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
@@ -135,6 +136,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
         { label: 'Recuperar orçamentos', shortLabel: 'Retornos', href: basePath + '/app/followups/', active: isFollowups, icon: 'funnel' as const },
         { label: 'Inteligência gerencial', shortLabel: 'Insights', href: basePath + '/app/insights/', active: isInsights, icon: 'chart' as const },
         { label: 'Mensagens programadas', shortLabel: 'Programadas', href: basePath + '/app/message-schedules/', active: isMessageSchedules, icon: 'message-square' as const },
+        { label: 'Tarefas da equipe', shortLabel: 'Tarefas', href: basePath + '/app/team-tasks/', active: isTeamTasks, icon: 'list-checks' as const },
       ] : []),
     ];
   const items: NavItem[] = [
