@@ -128,10 +128,10 @@ Deno.serve(async (req) => {
 
     // Assistente determinístico: usa somente os dados do próprio KidsLoc.
     // Não chama APIs de IA externas, não exige chave e não gera cobranças por tokens.
-    const normalizedQuestion = question.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const normalizedQuestion = question.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const moneyLine = (label: string, value: string) => `- ${label}: ${value}`;
     const topLine = topProducts.length
-      ? topProducts.map((item, index) => `${index + 1}. ${item.name}: ${item.units} unidade(s) alugada(s)`).join("\\n")
+      ? topProducts.map((item, index) => `${index + 1}. ${item.name}: ${item.units} unidade(s) alugada(s)`).join("\n")
       : "Ainda não há locações registradas para classificar os equipamentos.";
     const idleLine = idleProducts.length
       ? idleProducts.join(", ")
@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
         moneyLine("Resultado registrado (receitas menos despesas)", summary.recorded_result),
         "",
         "Atenção: este resultado considera somente lançamentos pagos registrados no KidsLoc. Não equivale necessariamente ao lucro contábil e não inclui custos que não foram lançados.",
-      ].join("\\n");
+      ].join("\n");
     } else if (/equipamento|brinquedo|mais aluga|mais alug|popular|parad|ocioso|sem alug/.test(normalizedQuestion)) {
       answer = [
         "Desempenho dos equipamentos",
@@ -156,18 +156,18 @@ Deno.serve(async (req) => {
         idleLine,
         "",
         "Sugestão: confira preços, divulgação, disponibilidade e estado de conservação dos itens sem locações antes de decidir por descontos ou retirada do catálogo.",
-      ].join("\\n");
+      ].join("\n");
     } else if (/orcament|proposta|cotac|fechar|convers/.test(normalizedQuestion)) {
       answer = [
         `Orçamentos enviados em aberto: ${summary.open_quotes}`,
         `Valor total registrado: ${summary.open_quotes_total}`,
         "Sugestão: priorize o contato de retorno dos orçamentos mais antigos e registre no KidsLoc o resultado de cada conversa.",
-      ].join("\\n");
+      ].join("\n");
     } else if (/manutenc|consert|reparo|quebrad/.test(normalizedQuestion)) {
       answer = [
         `Manutenções abertas ou em andamento: ${summary.open_maintenance_records}`,
         "Sugestão: revise os registros pendentes e mantenha indisponíveis os equipamentos que não estejam seguros para locação.",
-      ].join("\\n");
+      ].join("\n");
     } else if (/locac|aluguel|reserva|movimento|sabado|sábado|demanda/.test(normalizedQuestion)) {
       answer = [
         "Movimento de locações nos últimos 90 dias",
@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
         `- Locações com início aos sábados: ${summary.saturday_rentals_last_90_days}`,
         `- Equipamentos ativos: ${summary.active_equipment_count}`,
         "Sugestão: use a agenda para comparar os dias de maior procura e planejar equipe e entregas.",
-      ].join("\\n");
+      ].join("\n");
     } else {
       answer = [
         "Aqui está o resumo atual da sua empresa:",
@@ -187,7 +187,7 @@ Deno.serve(async (req) => {
         `- Manutenções pendentes: ${summary.open_maintenance_records}`,
         "",
         "Posso detalhar os resultados financeiros, os equipamentos mais alugados, os orçamentos em aberto, as manutenções ou o movimento de locações. Faça uma pergunta sobre um desses assuntos.",
-      ].join("\\n");
+      ].join("\n");
     }
     return reply({ answer, model: "KidsLoc sem API externa" });
   } catch (error) {
