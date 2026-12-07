@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!serviceKey) return reply({ error: "Serviço temporariamente indisponível." }, 503);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const clientIp = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
     const ipHash = await sha256(clientIp);
     const ipAllowed = await consumeRateLimit(admin, "ai:ip:" + ipHash, 30);
     const userAllowed = await consumeRateLimit(admin, "ai:user:" + auth.user.id, 12);
