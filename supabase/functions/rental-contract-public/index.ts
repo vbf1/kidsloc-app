@@ -323,7 +323,7 @@ Deno.serve(async (req: Request) => {
       const signatureSvg = typeof body.signature_svg === "string" ? body.signature_svg : "";
       const consent = safeText(body.consent_text, 500).trim();
       const requiredConsent = "Declaro que li e concordo com os termos deste contrato de locação. Reconheço esta assinatura eletrônica como manifestação da minha vontade e autorizo o registro dos meus dados, assinatura, data e hora para comprovação do aceite.";
-      if (signerName.length < 3 || signatureSvg.length < 20 || signatureSvg.length > 50000 || consent !== requiredConsent) {
+      if (signerName.length < 3 || !/^\\d{11}$/.test(signerDocument) || signatureSvg.length < 20 || signatureSvg.length > 50000 || consent !== requiredConsent) {
         return json({ error: "Informe seu nome, assine no campo e confirme a concordância." }, 400);
       }
       const signedAt = new Date().toISOString();
