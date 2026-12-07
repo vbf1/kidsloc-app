@@ -78,6 +78,30 @@ Deno.serve(async (req) => {
       rows<Product>(client.from("products").select("id,name").eq("company_id", companyId).eq("active", true).in("item_type", ["toy", "machine"])),
       rows<Maintenance>(client.from("maintenance_records").select("status").eq("company_id", companyId).in("status", ["open", "in_progress"])),
     ]);
+    const rentalIds = rentals.map((rental) => rental.id);
+    const items: RentalItem[] = [];
+    for (let index = 0; index < rentalIds.length; index += 300) {
+      items.push(...await rows<RentalItem>(
+        client.from("rental_items").select("rental_id,product_id,quantity")
+          .eq("company_id", companyId).in("rental_id", rentalIds.slice(index, index + 300)),
+      ));
+    }
+    const productNames = new Map(products.map((product) => [product.id, product.name]));
+    const unitsByProduct = new Map<string, number>();
+    for (const item of items) unitsByProduct.set(
+      item.product_id,
+      (unitsByProduct.get(item.product_id) || 0) + Number(item.quantity || 0),
+    );
+    const topProducts = [...unitsByProduct.entries()]
+      .map(([id, units]) => ({ name: productNames.get(id) || "Equipamento", units }))
+      .sort((a, b) => b.units - a.units).slice(0, 5);
+    const usedProductIds = new Set(unitsByProduct.keys());
+    const idleProducts = products.filter((product) => !usedProductIds.has(product.id))
+      .map((product) => product.name).slice(0, 8);
+    const saturdayRentals = rentals.filter((rental) =>
+      new Date(rental.start_date + "T00:00:00").getDay() === 6
+    ).length;
+
     const monthTransactions = transactions.filter((item) => (item.paid_at || item.due_date || "").slice(0, 7) === monthKey);
     const revenue = monthTransactions.filter((item) => item.transaction_type === "income").reduce((sum, item) => sum + Number(item.amount || 0), 0);
     const expenses = monthTransactions.filter((item) => item.transaction_type === "expense").reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -87,9 +111,12 @@ Deno.serve(async (req) => {
       expenses_paid: brl(expenses),
       recorded_result: brl(revenue - expenses),
       rentals_last_90_days: rentals.length,
+      saturday_rentals_last_90_days: saturdayRentals,
       open_quotes: quotes.length,
       open_quotes_total: brl(quotes.reduce((sum, item) => sum + Number(item.total_amount || 0), 0)),
       active_equipment_count: products.length,
+      top_equipment_by_units: topProducts,
+      equipment_without_rentals_last_90_days: idleProducts,
       open_maintenance_records: maintenance.length,
       caveat: "Dados resumidos do mês atual e dos últimos 90 dias. Não incluem custos não registrados e não substituem contabilidade.",
     };
