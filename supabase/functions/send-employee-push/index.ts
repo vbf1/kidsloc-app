@@ -530,7 +530,81 @@ Deno.serve(async (req: Request) => {
         if (sentForSchedule > 0) notified += sentForSchedule;
         else skipped++;
       }
-      return reply({ ok: true, evaluated: dueSchedules.length, notifications_sent: notified, skipped });
+      const dueQuoteFollowups = await fetchAllRows<any>(admin.from("quote_followups")
+        .select("id,company_id,created_by,follow_up_at")
+        .eq("status", "pending")
+        .is("reminder_attempted_at", null)
+        .lte("follow_up_at", nowIso)
+        .order("follow_up_at", { ascending: true })
+        .limit(200));
+      let quoteNotifications = 0;
+      for (const followup of dueQuoteFollowups) {
+        const { data: subscription, error: subscriptionError } = await admin.from("company_subscriptions")
+          .select("plan,status,current_period_end,grace_period_ends_at")
+          .eq("company_id", followup.company_id).maybeSingle();
+        if (subscriptionError) throw subscriptionError;
+        const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
+        const graceEnd = subscription?.grace_period_ends_at ? new Date(subscription.grace_period_ends_at).getTime() : 0;
+        const premiumAccess = subscription?.plan === "premium" && (
+          (["active", "trialing"].includes(subscription.status) && periodEnd > Date.now()) ||
+          (subscription.status === "past_due" && graceEnd > Date.now())
+        );
+        if (!premiumAccess) {
+          const { error: skipError } = await admin.from("quote_followups")
+            .update({ reminder_attempted_at: nowIso })
+            .eq("id", followup.id).eq("status", "pending")
+            .is("reminder_attempted_at", null);
+          if (skipError) throw skipError;
+          skipped++;
+          continue;
+        }
+
+        let recipients: string[] = [];
+        if (followup.created_by) {
+          const { data: activeCreator, error: creatorError } = await admin.from("company_members")
+            .select("user_id").eq("company_id", followup.company_id)
+            .eq("user_id", followup.created_by).maybeSingle();
+          if (creatorError) throw creatorError;
+          if (activeCreator?.user_id) recipients = [String(activeCreator.user_id)];
+        }
+        if (!recipients.length) {
+          const admins = await fetchAllRows<any>(admin.from("company_members")
+            .select("user_id").eq("company_id", followup.company_id)
+            .in("role", ["owner", "admin"]).order("user_id"));
+          recipients = admins.map((member) => String(member.user_id));
+        }
+        const branding = await getCompanyBranding(admin, followup.company_id);
+        let sentForFollowup = 0;
+        for (const userId of recipients) {
+          const title = "Retorno de orçamento • " + branding.name;
+          const message = "Você tem um retorno de orçamento agendado. Abra o KidsLoc para consultar a oportunidade.";
+          const [fcm, web] = await Promise.all([
+            sendFcmNotifications(admin, followup.company_id, title, message, userId),
+            sendWebPushNotifications(admin, followup.company_id, title, message, userId),
+          ]);
+          sentForFollowup += fcm.sent + web.sent;
+        }
+        const attemptPayload: { reminder_attempted_at: string; reminder_notified_at?: string } = {
+          reminder_attempted_at: nowIso,
+        };
+        if (sentForFollowup > 0) attemptPayload.reminder_notified_at = nowIso;
+        const { error: updateError } = await admin.from("quote_followups")
+          .update(attemptPayload)
+          .eq("id", followup.id).eq("status", "pending")
+          .is("reminder_attempted_at", null);
+        if (updateError) throw updateError;
+        if (sentForFollowup > 0) quoteNotifications += sentForFollowup;
+        else skipped++;
+      }
+
+      return reply({
+        ok: true,
+        message_schedules_evaluated: dueSchedules.length,
+        message_notifications_sent: notified,
+        quote_followups_evaluated: dueQuoteFollowups.length,
+        quote_followup_notifications_sent: quoteNotifications,
+        skipped,
+      });
     }
 
     if (body?.action === "event_reminders") {
