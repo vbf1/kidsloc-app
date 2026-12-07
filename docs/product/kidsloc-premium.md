@@ -19,11 +19,13 @@ Inclui tudo do Gratuito e acrescenta:
 - Relatórios gerenciais avançados.
 - Personalização de documentos e do portal com a identidade visual da empresa (logo, cores e mensagem de boas-vindas).
 - Gestão avançada da equipe com permissões individuais por módulo e ação, sujeitas às regras de acesso existentes; visualização financeira delegável, enquanto alterações financeiras permanecem restritas a administradores.
+- Tarefas de equipe com responsáveis, prioridades, prazos, status, visibilidade por funcionário e trilha de auditoria.
 - Agenda inteligente com visualizações mensal, semanal e diária, alertas de disponibilidade e destaque de dias de maior procura.
 - Logística com rotas por data, paradas ordenadas de entrega/retirada, status operacional e abertura do trajeto no Google Maps.
 - Recuperação de orçamentos com retornos agendados, acompanhamento de pendências e mensagens personalizadas.
 - Evidências de manutenção com fotos privadas vinculadas ao histórico dos equipamentos.
 - Fila de mensagens programadas com lembretes internos e texto pronto para abertura no WhatsApp.
+- Tarefas da equipe com atribuição a funcionários, prazos, prioridades e histórico de status.
 - Painel de inteligência gerencial com indicadores financeiros e operacionais, itens mais locados, equipamentos sem movimentação e recomendações.
 
 ### Permissões avançadas da equipe
