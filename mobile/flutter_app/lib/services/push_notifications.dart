@@ -204,18 +204,17 @@ class PushNotifications {
     if (!_initialized || userId == null) return;
 
     try {
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null && token.isNotEmpty) {
-        // Queue deletion after any in-flight upsert so logout cannot be undone
-        // by a registration request that started just before the session ended.
-        await _enqueueTokenWrite(() async {
-          await client
-              .from('fcm_device_tokens')
-              .delete()
-              .eq('token', token)
-              .eq('user_id', userId);
-        });
-      }
+      // Queue cleanup immediately, before awaiting Firebase, so a new session
+      // cannot enqueue its registration ahead of this deletion.
+      await _enqueueTokenWrite(() async {
+        final token = await FirebaseMessaging.instance.getToken();
+        if (token == null || token.isEmpty) return;
+        await client
+            .from('fcm_device_tokens')
+            .delete()
+            .eq('token', token)
+            .eq('user_id', userId);
+      });
     } catch (error) {
       debugPrint('KidsLoc: não foi possível remover o registro deste dispositivo: $error');
     }
