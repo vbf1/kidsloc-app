@@ -68,33 +68,40 @@ export function RentalForm({
   // Keep an in-progress rental safe if Android discards this tab while another
   // app is open. Restore before enabling autosave so defaults never overwrite it.
   useEffect(() => {
-    if (!draftStorageKey) { setDraftReady(true); return; }
-    try {
-      const rawDraft = window.localStorage.getItem(draftStorageKey);
-      if (rawDraft) {
-        const draft = JSON.parse(rawDraft) as {
-          values?: Partial<RentalFormValues>;
-          addressParts?: RentalAddressParts;
-          pricingMode?: 'individual' | 'combo';
-        };
-        if (draft.values && typeof draft.values === 'object') {
-          setValues((current) => ({
-            ...current,
-            ...draft.values,
-            responsible_user_ids: Array.isArray(draft.values?.responsible_user_ids)
-              ? draft.values.responsible_user_ids : current.responsible_user_ids,
-            items: Array.isArray(draft.values?.items)
-              ? draft.values.items.map((item) => ({ ...item })) : current.items,
-          }));
+    let active = true;
+    // Defer restoration until after the current render; this avoids cascading
+    // updates and ensures the default form is never written over the saved draft.
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (!draftStorageKey) { setDraftReady(true); return; }
+      try {
+        const rawDraft = window.localStorage.getItem(draftStorageKey);
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft) as {
+            values?: Partial<RentalFormValues>;
+            addressParts?: RentalAddressParts;
+            pricingMode?: 'individual' | 'combo';
+          };
+          if (draft.values && typeof draft.values === 'object') {
+            setValues((current) => ({
+              ...current,
+              ...draft.values,
+              responsible_user_ids: Array.isArray(draft.values?.responsible_user_ids)
+                ? draft.values.responsible_user_ids : current.responsible_user_ids,
+              items: Array.isArray(draft.values?.items)
+                ? draft.values.items.map((item) => ({ ...item })) : current.items,
+            }));
+          }
+          if (draft.addressParts && typeof draft.addressParts === 'object') setAddressParts(draft.addressParts);
+          if (draft.pricingMode === 'individual' || draft.pricingMode === 'combo') setPricingMode(draft.pricingMode);
         }
-        if (draft.addressParts && typeof draft.addressParts === 'object') setAddressParts(draft.addressParts);
-        if (draft.pricingMode === 'individual' || draft.pricingMode === 'combo') setPricingMode(draft.pricingMode);
+      } catch {
+        // Ignore an invalid or outdated local draft and keep the normal form defaults.
+      } finally {
+        if (active) setDraftReady(true);
       }
-    } catch {
-      // Ignore an invalid or outdated local draft and keep the normal form defaults.
-    } finally {
-      setDraftReady(true);
-    }
+    });
+    return () => { active = false; };
   }, [draftStorageKey]);
 
   useEffect(() => {
