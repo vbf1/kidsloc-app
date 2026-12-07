@@ -17,6 +17,81 @@ async function sha256(value: string) {
 function safeText(value: unknown, max = 500) {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[·×—–]/g, "-").slice(0, max);
 }
+
+async function notifyCustomerActivity(
+  admin: any,
+  input: {
+    companyId: string;
+    rentalId: string | null;
+    contractId: string;
+    eventType: "contract_viewed" | "contract_signed";
+    title: string;
+    message: string;
+    dedupeKey: string;
+  },
+) {
+  try {
+    const [admins, assigned] = await Promise.all([
+      admin.from("company_members").select("user_id")
+        .eq("company_id", input.companyId).in("role", ["owner", "admin"]),
+      input.rentalId
+        ? admin.from("rental_responsibles").select("user_id")
+            .eq("company_id", input.companyId).eq("rental_id", input.rentalId)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (admins.error || assigned.error) throw admins.error || assigned.error;
+    const recipients = [...new Set([
+      ...(admins.data ?? []).map((row: any) => String(row.user_id)),
+      ...(assigned.data ?? []).map((row: any) => String(row.user_id)),
+    ])].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (!recipients.length) return;
+
+    const rows = recipients.map((userId) => ({
+      company_id: input.companyId,
+      user_id: userId,
+      rental_id: input.rentalId,
+      contract_id: input.contractId,
+      event_type: input.eventType,
+      title: input.title,
+      body: input.message,
+      dedupe_key: input.dedupeKey,
+    }));
+    const { data: inserted, error: insertError } = await admin.from("company_notifications")
+      .upsert(rows, { onConflict: "company_id,user_id,dedupe_key", ignoreDuplicates: true })
+      .select("user_id");
+    if (insertError) throw insertError;
+    const newlyNotified = [...new Set((inserted ?? []).map((row: any) => String(row.user_id)))];
+    if (!newlyNotified.length) return;
+
+    const { data: webhookSecret, error: secretError } = await admin.rpc("get_brq_push_secret", {
+      p_name: "brinque_push_webhook_secret",
+    });
+    if (secretError || !webhookSecret) return;
+    const baseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!baseUrl || !serviceKey) return;
+    const response = await fetch(baseUrl + "/functions/v1/send-employee-push", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": serviceKey,
+        "Authorization": "Bearer " + serviceKey,
+        "x-brinque-webhook-secret": webhookSecret,
+      },
+      body: JSON.stringify({
+        action: "customer_activity",
+        company_id: input.companyId,
+        recipient_user_ids: newlyNotified,
+        title: input.title,
+        message: input.message,
+      }),
+    });
+    if (!response.ok) console.error("Falha no envio do push de atividade do cliente:", response.status);
+  } catch (error) {
+    console.error("Falha ao registrar atividade do contrato:", error);
+  }
+}
+
 function drawSignature(page: any, svg: string, fontColor: any, originX = 70, originY = 185) {
   if (!/^<svg[^>]*><path d="(?:[MLml0-9.\s-]+)"[^>]*\/?><\/svg>$/.test(svg)) {
     throw new Error("Formato de assinatura inválido.");
@@ -198,7 +273,7 @@ Deno.serve(async (req: Request) => {
     if (token.length < 40 || token.length > 200) return json({ error: "Link inválido ou incompleto." }, 400);
     const tokenHash = await sha256(token);
     const { data: contract, error } = await admin.from("rental_contracts")
-      .select("id, company_id, contract_number, status, signature_method, contract_snapshot, token_expires_at, viewed_at")
+      .select("id, company_id, rental_id, contract_number, status, signature_method, contract_snapshot, token_expires_at, viewed_at")
       .eq("token_hash", tokenHash).maybeSingle();
     if (error || !contract) return json({ error: "Este link não é válido." }, 404);
     if (["cancelled", "expired", "signed"].includes(contract.status)) {
@@ -216,11 +291,27 @@ Deno.serve(async (req: Request) => {
       if (!["sent", "viewed"].includes(contract.status)) {
         return json({ error: "Este contrato ainda não foi enviado pela empresa." }, 409);
       }
-      await admin.from("rental_contracts").update({
-        status: contract.status === "sent" ? "viewed" : contract.status,
-        viewed_at: contract.viewed_at ?? new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).eq("id", contract.id);
+      if (!contract.viewed_at) {
+        const viewedAt = new Date().toISOString();
+        const { data: firstView, error: viewError } = await admin.from("rental_contracts").update({
+          status: contract.status === "sent" ? "viewed" : contract.status,
+          viewed_at: viewedAt,
+          updated_at: viewedAt,
+        }).eq("id", contract.id).is("viewed_at", null)
+          .in("status", ["sent", "viewed"]).select("id").maybeSingle();
+        if (viewError) throw viewError;
+        if (firstView) {
+          await notifyCustomerActivity(admin, {
+            companyId: contract.company_id,
+            rentalId: contract.rental_id ?? null,
+            contractId: contract.id,
+            eventType: "contract_viewed",
+            title: "Contrato visualizado",
+            message: "O cliente abriu o contrato #" + contract.contract_number + ". Acesse as notificações para acompanhar.",
+            dedupeKey: "contract-viewed:" + contract.id,
+          });
+        }
+      }
       return json({ contract: { ...(contract.contract_snapshot ?? {}), contractNumber: contract.contract_number }, signature_method: contract.signature_method });
     }
     if (body.action === "sign") {
@@ -259,6 +350,16 @@ Deno.serve(async (req: Request) => {
       if (updateError || !updated) {
         return json({ error: "Este contrato já foi assinado ou não pode mais ser assinado." }, 409);
       }
+
+      await notifyCustomerActivity(admin, {
+        companyId: contract.company_id,
+        rentalId: contract.rental_id ?? null,
+        contractId: contract.id,
+        eventType: "contract_signed",
+        title: "Contrato assinado",
+        message: "O cliente assinou o contrato #" + contract.contract_number + ". Acesse as notificações para consultar.",
+        dedupeKey: "contract-signed:" + contract.id,
+      });
 
       const { error: uploadError } = await admin.storage.from("rental-contracts").upload(path, pdfBytes, {
         contentType: "application/pdf", upsert: true,
