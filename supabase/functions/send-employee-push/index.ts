@@ -165,6 +165,7 @@ async function sendFcmNotifications(
   title: string,
   body: string,
   targetUserId?: string,
+  targetUrl = APP_URL,
 ) {
   let listQuery = admin.from("fcm_device_tokens").select("id,token").eq("company_id", companyId);
   if (targetUserId) listQuery = listQuery.eq("user_id", targetUserId);
@@ -190,7 +191,7 @@ async function sendFcmNotifications(
               token: device.token,
               notification: { title, body, image: branding.logoUrl },
               data: {
-                url: APP_URL,
+                url: targetUrl,
                 tag: "kidsloc-notification",
                 company_name: branding.name,
                 company_logo: branding.logoUrl,
@@ -458,6 +459,33 @@ Deno.serve(async (req: Request) => {
     if (!suppliedSecret || !expectedSecret || suppliedSecret !== expectedSecret) {
       return reply({ error: "Webhook não autorizado." }, 401);
     }
+    if (body?.action === "customer_activity") {
+      const companyId = String(body.company_id || "");
+      const recipientIds = Array.isArray(body.recipient_user_ids)
+        ? [...new Set(body.recipient_user_ids.map((value: unknown) => String(value)).filter((value: string) => /^[0-9a-f-]{36}$/i.test(value)))]
+        : [];
+      const title = String(body.title || "Atividade do cliente").slice(0, 140);
+      const message = String(body.message || "Um cliente realizou uma atividade. Abra o KidsLoc para consultar.").slice(0, 500);
+      if (!/^[0-9a-f-]{36}$/i.test(companyId) || !recipientIds.length) {
+        return reply({ sent: 0, total: 0, ignored: true });
+      }
+      let sent = 0;
+      let total = 0;
+      for (const userId of recipientIds) {
+        const { data: member, error: memberError } = await admin.from("company_members")
+          .select("user_id").eq("company_id", companyId).eq("user_id", userId).maybeSingle();
+        if (memberError) throw memberError;
+        if (!member?.user_id) continue;
+        const [fcm, web] = await Promise.all([
+          sendFcmNotifications(admin, companyId, title, message, userId, APP_URL + "app/notifications/"),
+          sendWebPushNotifications(admin, companyId, title, message, userId, APP_URL + "app/notifications/"),
+        ]);
+        sent += fcm.sent + web.sent;
+        total += fcm.total + web.total;
+      }
+      return reply({ sent, total });
+    }
+
     if (body?.action === "customer_message_reminders") {
       // Notify only the employee who scheduled the contact. The push contains no
       // customer name, phone number, address, or message text.
