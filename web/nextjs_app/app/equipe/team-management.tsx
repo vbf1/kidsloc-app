@@ -247,8 +247,8 @@ export default function TeamManagement() {
       const { data, error: inviteError } = await supabase.functions.invoke('manage-employees', {
         body: { action: 'invite', company_id: companyId, email: normalizedInviteEmail, role: 'staff' },
       });
-      if (inviteError) {
-        let detail = inviteError.message;
+      if (inviteError || data?.error) {
+        let detail = data?.error || inviteError?.message || 'Não foi possível concluir o convite.';
         const response = (inviteError as typeof inviteError & { context?: Response }).context;
         if (response) {
           try {
