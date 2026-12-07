@@ -35,8 +35,8 @@ select ok(has_function_privilege('authenticated','public.update_rental_contract_
 select ok(not has_table_privilege('authenticated','public.rental_contracts','UPDATE'), 'authenticated users cannot directly update contract records');
 select ok(not has_function_privilege('anon','public.sign_company_rental_contract(uuid,text,text,text,text,text)','EXECUTE'), 'anonymous users cannot call the company signature RPC');
 
-select ok((select position('token_expires_at>now()' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0 and position('status in (''sent'',''viewed'')' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'unsigned public contract links expire before signing');
-select ok((select position('and status=''signed''' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'executed contracts remain accessible through their original customer link');
+select ok((select position('token_expires_at > now()' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0 and position('status in (''sent'', ''viewed'')' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'unsigned public contract links expire before signing');
+select ok((select position('status = ''signed''' in pg_get_functiondef('public.get_public_rental_contract(text)'::regprocedure))>0), 'executed contracts remain accessible through their original customer link');
 
 select ok((select position('has_company_role' in qual)>0 and position('owner' in qual)>0 and position('admin' in qual)>0 from pg_policies where schemaname='public' and tablename='financial_transactions' and policyname='financial_transactions_select_owner_admin') and not exists(select 1 from pg_policies where schemaname='public' and tablename='financial_transactions' and policyname='financial_transactions_select_company_members'), 'financial ledger reads are restricted to company owners and admins');
 
