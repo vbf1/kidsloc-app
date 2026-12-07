@@ -139,7 +139,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const items: NavItem[] = [
     ...companyItems,
     ...(leadFestaEnabled ? [
-      { label: 'LeadFesta', shortLabel: 'Leads', href: basePath + '/app/leads/', active: isLeadFesta, icon: 'funnel' as const },
+      { label: 'LeadFesta', shortLabel: 'Leads', href: basePath + '/app/leads/', active: isLeadFesta || isProspecting, icon: 'funnel' as const },
     ] : []),
     ...(role === 'admin' ? [
       { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
