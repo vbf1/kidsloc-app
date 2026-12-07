@@ -126,7 +126,8 @@ Deno.serve(async (req: Request) => {
     const action = safeString(body.action, 20);
     const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
     const ipHash = await sha256(clientIp);
-    const ipAllowed = await consumeRateLimit(admin, "portal:ip:" + ipHash, action === "view" ? 45 : 12);
+    const rateAction = action === "view" ? "view" : "manage";
+    const ipAllowed = await consumeRateLimit(admin, "portal:" + rateAction + ":ip:" + ipHash, action === "view" ? 45 : 12);
     if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
 
     if (action === "revoke") {
