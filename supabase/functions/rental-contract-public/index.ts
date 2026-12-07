@@ -307,11 +307,12 @@ Deno.serve(async (req: Request) => {
     const action = typeof body.action === "string" ? body.action : "";
     const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
     const ipHash = await sha256(clientIp);
-    const ipAllowed = await consumeRateLimit(admin, "contract:ip:" + ipHash, action === "sign" ? 8 : 90);
+    const rateAction = action === "sign" ? "sign" : "read";
+    const ipAllowed = await consumeRateLimit(admin, "contract:" + rateAction + ":ip:" + ipHash, action === "sign" ? 8 : 90);
     if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
     if (token.length < 40 || token.length > 200) return json({ error: "Link inválido ou incompleto." }, 400);
     const tokenHash = await sha256(token);
-    const tokenAllowed = await consumeRateLimit(admin, "contract:token:" + tokenHash, action === "sign" ? 5 : 30);
+    const tokenAllowed = await consumeRateLimit(admin, "contract:" + rateAction + ":token:" + tokenHash, action === "sign" ? 5 : 30);
     if (!tokenAllowed) return json({ error: "Muitas tentativas neste link. Aguarde um minuto e tente novamente." }, 429);
     const { data: contract, error } = await admin.from("rental_contracts")
       .select("id, company_id, rental_id, contract_number, status, signature_method, contract_snapshot, token_expires_at, viewed_at")
