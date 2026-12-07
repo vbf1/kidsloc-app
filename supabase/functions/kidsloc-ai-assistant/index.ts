@@ -69,12 +69,21 @@ Deno.serve(async (req) => {
     if (!apiKey) return reply({ error: "O assistente está pronto, mas falta configurar a chave privada do provedor de IA no servidor." }, 503);
 
     const now = new Date();
-    const monthKey = now.toISOString().slice(0, 7);
-    const since = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const brazilDateParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(now);
+    const brazilPart = (type: string) => brazilDateParts.find((part) => part.type === type)?.value || "";
+    const todayDate = brazilPart("year") + "-" + brazilPart("month") + "-" + brazilPart("day");
+    const monthKey = todayDate.slice(0, 7);
+    const [year, month, day] = todayDate.split("-").map(Number);
+    const since = new Date(Date.UTC(year, month - 1, day) - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const [transactions, quotes, rentals, products, maintenance] = await Promise.all([
       rows<Transaction>(client.from("financial_transactions").select("transaction_type,amount,status,due_date,paid_at").eq("company_id", companyId).eq("status", "paid")),
       rows<Quote>(client.from("rental_quotes").select("total_amount").eq("company_id", companyId).eq("status", "sent")),
-      rows<Rental>(client.from("rentals").select("id,start_date").eq("company_id", companyId).neq("status", "cancelled").gte("start_date", since)),
+      rows<Rental>(client.from("rentals").select("id,start_date").eq("company_id", companyId).neq("status", "cancelled").gte("start_date", since).lte("start_date", todayDate)),
       rows<Product>(client.from("products").select("id,name").eq("company_id", companyId).eq("active", true).in("item_type", ["toy", "machine"])),
       rows<Maintenance>(client.from("maintenance_records").select("status").eq("company_id", companyId).in("status", ["open", "in_progress"])),
     ]);
