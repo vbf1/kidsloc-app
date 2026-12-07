@@ -44,7 +44,7 @@ select set_config(
   public.create_rental_with_items(
     'd9600000-0000-4000-8000-000000000001',
     'd9700000-0000-4000-8000-000000000001',
-    current_date + 2, current_date + 2, 'pending', 'delivery',
+    current_date + 2, current_date + 2, 'pending', 'customer_pickup',
     50, jsonb_build_array(jsonb_build_object(
       'product_id', 'd9800000-0000-4000-8000-000000000001', 'quantity', 1, 'unit_price', 50
     )), 'Rua QA, 100', array[]::uuid[], time '09:00', time '12:00'
