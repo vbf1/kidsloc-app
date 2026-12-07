@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ProspectResult, OSMElement } from '../../../../lib/leadfesta-prospecting';
 import { buildIntentSearchLinks, classifyPublicIntent, isDuplicateProspect, mapOSMElement, matchesProspectingSegment } from '../../../../lib/leadfesta-prospecting';
 import { AppShell } from '../../../../components/app-shell';
+import { WorkspaceModuleTabs } from '../../../../components/workspace-module-tabs';
 import { supabase } from '../../../../lib/supabase';
 import { useResponsivePageSize } from '../../../../lib/use-responsive-page-size';
 import { Pagination } from '../../../../components/pagination';
