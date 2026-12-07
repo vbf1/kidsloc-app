@@ -191,7 +191,7 @@ declare
   v_adjacent_position integer;
   v_temp_position integer;
 begin
-  if auth.uid() is null or p_direction not in ('up', 'down') then
+  if auth.uid() is null or p_direction is null or p_direction not in ('up', 'down') then
     raise exception 'Movimento inválido ou sessão ausente.';
   end if;
 
