@@ -111,6 +111,10 @@ export default function RentalsPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [signingOut, setSigningOut] = useState(false);
+  const newRentalDraftKey = companyId && currentUserId
+    ? `kidsloc:rental-draft:${companyId}:${currentUserId}:new`
+    : '';
+  const activeRentalDraftKey = !editingRental ? newRentalDraftKey : '';
 
   useEffect(() => {
     let active = true;
@@ -245,6 +249,22 @@ export default function RentalsPage() {
     });
   }
   const [newFormDefaults, setNewFormDefaults] = useState<RentalFormValues>(EMPTY_RENTAL);
+
+  // If the browser had to recreate the page, reopen the unfinished rental form.
+  useEffect(() => {
+    if (!newRentalDraftKey || formOpen || editingRental) return;
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        if (window.localStorage.getItem(newRentalDraftKey)) setFormOpen(true);
+      } catch {
+        // Without storage, continue with the regular rentals screen.
+      }
+    });
+    return () => { active = false; };
+  }, [newRentalDraftKey, formOpen, editingRental]);
+
   function openEditRental(rental: RentalRecord) {
     setEditingRental(rental);
     setFormError('');
@@ -254,6 +274,7 @@ export default function RentalsPage() {
   }
   function closeForm() {
     if (saving) return;
+    try { if (activeRentalDraftKey) window.localStorage.removeItem(activeRentalDraftKey); } catch { /* Ignore unavailable storage. */ }
     setFormOpen(false);
     setEditingRental(null);
     setFormError('');
@@ -348,6 +369,7 @@ export default function RentalsPage() {
         setFormError(formatSaveError(atomicError.message));
         return;
       }
+      try { if (activeRentalDraftKey) window.localStorage.removeItem(activeRentalDraftKey); } catch { /* Ignore unavailable storage. */ }
       setNotice(editingRental ? 'Locação atualizada com sucesso.' : 'Locação criada com sucesso. A confirmação pelo WhatsApp fica disponível nos detalhes da locação.');
       setFormOpen(false);
       setEditingRental(null);
@@ -561,7 +583,7 @@ export default function RentalsPage() {
               unit_price: String(item.unit_price).replace('.', ','),
             })),
           } : newFormDefaults} isEditing={Boolean(editingRental)} saving={saving} error={formError}
-            customers={customers} products={products} members={members} currentUserId={currentUserId}
+            customers={customers} products={products} members={members} currentUserId={currentUserId} draftStorageKey={activeRentalDraftKey}
             onCancel={closeForm} onSubmit={saveRental} />
         </WorkspaceModal>
         <WorkspaceModal open={Boolean(viewingRental)} title={viewingRental ? 'Locação #' + viewingRental.rental_number : 'Detalhes da locação'} description="Resumo completo do registro selecionado." onClose={() => { setViewingRental(null); setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(false); }} size="lg">

@@ -1,6 +1,6 @@
 'use client';
 import { AppSelect } from './ui/app-select';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
 import { SearchablePicker } from './searchable-picker';
@@ -21,6 +21,7 @@ type RentalFormProps = {
   products: RentalProduct[];
   members: RentalMember[];
   currentUserId: string;
+  draftStorageKey?: string;
   onCancel: () => void;
   onSubmit: (values: RentalFormValues) => Promise<void>;
 };
@@ -48,7 +49,7 @@ function amountFromPercentage(totalValue: string, percentageValue: string): stri
 }
 export function RentalForm({
   initialValues = EMPTY_RENTAL, isEditing, saving, error, customers, products, members,
-  currentUserId, onCancel, onSubmit,
+  currentUserId, draftStorageKey = '', onCancel, onSubmit,
 }: RentalFormProps) {
   const [values, setValues] = useState<RentalFormValues>(() => ({
     ...initialValues,
@@ -62,6 +63,55 @@ export function RentalForm({
   const [cepLoading, setCepLoading] = useState(false);
   const [cepMessage, setCepMessage] = useState('');
   const [productToAdd, setProductToAdd] = useState('');
+  const [draftReady, setDraftReady] = useState(false);
+
+  // Keep an in-progress rental safe if Android discards this tab while another
+  // app is open. Restore before enabling autosave so defaults never overwrite it.
+  useEffect(() => {
+    let active = true;
+    // Defer restoration until after the current render; this avoids cascading
+    // updates and ensures the default form is never written over the saved draft.
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (!draftStorageKey) { setDraftReady(true); return; }
+      try {
+        const rawDraft = window.localStorage.getItem(draftStorageKey);
+        if (rawDraft) {
+          const draft = JSON.parse(rawDraft) as {
+            values?: Partial<RentalFormValues>;
+            addressParts?: RentalAddressParts;
+            pricingMode?: 'individual' | 'combo';
+          };
+          if (draft.values && typeof draft.values === 'object') {
+            setValues((current) => ({
+              ...current,
+              ...draft.values,
+              responsible_user_ids: Array.isArray(draft.values?.responsible_user_ids)
+                ? draft.values.responsible_user_ids : current.responsible_user_ids,
+              items: Array.isArray(draft.values?.items)
+                ? draft.values.items.map((item) => ({ ...item })) : current.items,
+            }));
+          }
+          if (draft.addressParts && typeof draft.addressParts === 'object') setAddressParts(draft.addressParts);
+          if (draft.pricingMode === 'individual' || draft.pricingMode === 'combo') setPricingMode(draft.pricingMode);
+        }
+      } catch {
+        // Ignore an invalid or outdated local draft and keep the normal form defaults.
+      } finally {
+        if (active) setDraftReady(true);
+      }
+    });
+    return () => { active = false; };
+  }, [draftStorageKey]);
+
+  useEffect(() => {
+    if (!draftStorageKey || !draftReady || saving) return;
+    try {
+      window.localStorage.setItem(draftStorageKey, JSON.stringify({ values, addressParts, pricingMode }));
+    } catch {
+      // Storage may be unavailable or full; the form remains usable in memory.
+    }
+  }, [draftStorageKey, draftReady, saving, values, addressParts, pricingMode]);
   const availableProducts = useMemo(() => products.filter((product) => !values.items.some((item) => item.product_id === product.id)), [products, values.items]);
   async function lookupDeliveryCep(value: string) {
     const digits = value.replace(/\D/g, '');
@@ -355,7 +405,7 @@ export function RentalForm({
         </div> : <p className="text-sm text-gray-500">Não foi possível listar os funcionários desta empresa.</p>}
       </section>
       <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onCancel} disabled={saving} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
+        <button type="button" onClick={() => { try { if (draftStorageKey) window.localStorage.removeItem(draftStorageKey); } catch { /* Ignore unavailable storage. */ } onCancel(); }} disabled={saving} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Cancelar</button>
         <button type="submit" disabled={saving} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#6e43c4] disabled:cursor-not-allowed disabled:opacity-60">{saving ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Criar locação'}</button>
       </div>
     </form>
