@@ -57,10 +57,11 @@ describe('AppNavigation Premium visibility', () => {
     renderNavigation();
 
     expect(await screen.findByRole('link', { name: /Logística e rotas/ })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: /Recuperar orçamentos/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /Inteligência gerencial/ })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: /Mensagens programadas/ })).toBeTruthy();
     expect(await screen.findByRole('link', { name: /Tarefas da equipe/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Comunicação com clientes/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Recuperar orçamentos/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Mensagens programadas/ })).toBeNull();
   });
 
   it('does not show management intelligence to staff members', async () => {
