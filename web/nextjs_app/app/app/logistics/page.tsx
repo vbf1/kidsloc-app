@@ -9,7 +9,7 @@ import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessi
 
 type Role = 'admin' | 'staff';
 type Workspace = { userId: string; email: string; companyName: string; companyId: string; role: Role };
-type Rental = { id: string; rental_number: number; customer_id: string | null; start_date: string; start_time: string | null; status: string; delivery_address: string | null; delivery_method: string };
+type Rental = { id: string; rental_number: number; customer_id: string | null; start_date: string; end_date: string; start_time: string | null; end_time: string | null; status: string; delivery_address: string | null; delivery_method: string };
 type Customer = { id: string; name: string; phone: string | null };
 type Stop = { id: string; rental_id: string; stop_type: 'delivery' | 'pickup'; position: number; status: 'pending' | 'in_progress' | 'completed' | 'skipped'; scheduled_time: string | null; address_snapshot: string; customer_name_snapshot: string; customer_phone_snapshot: string | null; notes: string | null; completed_at: string | null };
 type Run = { id: string; service_date: string; title: string; status: 'planned' | 'in_progress' | 'completed' | 'cancelled'; notes: string | null; delivery_run_stops: Stop[] };
@@ -42,7 +42,7 @@ export default function LogisticsPage() {
     if (!supabase) throw new Error('Banco de dados não configurado.');
     const [runResult, rentalResult, customerResult] = await Promise.all([
       supabase.from('delivery_runs').select('id,service_date,title,status,notes,delivery_run_stops(id,rental_id,stop_type,position,status,scheduled_time,address_snapshot,customer_name_snapshot,customer_phone_snapshot,notes,completed_at)').eq('company_id', companyId).order('service_date', { ascending: true }).order('created_at', { ascending: false }),
-      supabase.from('rentals').select('id,rental_number,customer_id,start_date,start_time,status,delivery_address,delivery_method').eq('company_id', companyId).in('status', ['pending', 'confirmed', 'ongoing']).gte('start_date', today()).order('start_date').order('start_time'),
+      supabase.from('rentals').select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,delivery_address,delivery_method').eq('company_id', companyId).in('status', ['pending', 'confirmed', 'ongoing']).gte('end_date', today()).order('start_date').order('start_time'),
       supabase.from('customers').select('id,name,phone').eq('company_id', companyId).order('name'),
     ]);
     if (runResult.error) throw runResult.error;
@@ -84,7 +84,7 @@ export default function LogisticsPage() {
     return () => { active = false; };
   }, [router, load]);
 
-  const availableRentals = useMemo(() => rentals.filter((rental) => !runs.some((run) => run.delivery_run_stops.some((stop) => stop.rental_id === rental.id && stop.stop_type === stopType))), [rentals, runs, stopType]);
+  const availableRentals = useMemo(() => rentals.filter((rental) => !runs.some((run) => run.status !== 'cancelled' && run.delivery_run_stops.some((stop) => stop.rental_id === rental.id && stop.stop_type === stopType && stop.status !== 'skipped'))), [rentals, runs, stopType]);
 
   async function addStop(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,7 +107,7 @@ export default function LogisticsPage() {
       const nextPosition = (currentRun?.delivery_run_stops.length ?? 0) + 1;
       const { error: stopError } = await supabase.from('delivery_run_stops').insert({
         company_id: workspace.companyId, delivery_run_id: runId, rental_id: rental.id,
-        stop_type: stopType, position: nextPosition, scheduled_time: rental.start_time,
+        stop_type: stopType, position: nextPosition, scheduled_time: stopType === 'delivery' ? rental.start_time : rental.end_time,
         address_snapshot: rental.delivery_address ?? '', customer_name_snapshot: customer?.name ?? 'Cliente',
         customer_phone_snapshot: customer?.phone ?? null,
       });
@@ -175,7 +175,7 @@ export default function LogisticsPage() {
           <label className="text-sm font-semibold text-gray-700">Nome da rota<input className={input + ' mt-1'} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Ex.: Entregas da manhã" /></label>
           <label className="text-sm font-semibold text-gray-700">Rota existente (opcional)<select className={input + ' mt-1'} value={selectedRunId} onChange={(event) => setSelectedRunId(event.target.value)}><option value="">Criar nova rota</option>{runs.filter((run) => run.service_date === serviceDate && run.status !== 'completed' && run.status !== 'cancelled').map((run) => <option key={run.id} value={run.id}>{run.title}</option>)}</select></label>
           <label className="text-sm font-semibold text-gray-700">Tipo de parada<select className={input + ' mt-1'} value={stopType} onChange={(event) => setStopType(event.target.value as 'delivery' | 'pickup')}><option value="delivery">Entrega</option><option value="pickup">Retirada</option></select></label>
-          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Locação<select className={input + ' mt-1'} value={selectedRentalId} onChange={(event) => setSelectedRentalId(event.target.value)} required><option value="">Selecione uma locação futura</option>{availableRentals.map((rental) => <option key={rental.id} value={rental.id}>#{rental.rental_number} · {customers[rental.customer_id ?? '']?.name ?? 'Cliente'} · {dateLabel(rental.start_date)}</option>)}</select></label>
+          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Locação<select className={input + ' mt-1'} value={selectedRentalId} onChange={(event) => setSelectedRentalId(event.target.value)} required><option value="">Selecione uma locação futura</option>{availableRentals.map((rental) => <option key={rental.id} value={rental.id}>#{rental.rental_number} · {customers[rental.customer_id ?? '']?.name ?? 'Cliente'} · {dateLabel(stopType === 'delivery' ? rental.start_date : rental.end_date)}</option>)}</select></label>
           <div className="sm:col-span-2"><button className={primary} type="submit" disabled={saving || !selectedRentalId}>{saving ? 'Salvando...' : 'Adicionar parada à rota'}</button></div>
         </form>
         <section className="space-y-3"><div className="flex items-center justify-between gap-3"><h2 className="font-bold text-gray-900">Rotas programadas</h2><span className="text-xs text-gray-500">{runs.length} rota(s)</span></div>
