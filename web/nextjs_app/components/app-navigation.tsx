@@ -12,14 +12,14 @@ type NavItem = {
   shortLabel: string;
   href: string;
   active: boolean;
-  icon: 'home' | 'users' | 'toy' | 'calendar' | 'team' | 'funnel' | 'map-pin' | 'chart' | 'settings' | 'wrench' | 'crown' | 'message-square';
+  icon: 'home' | 'users' | 'toy' | 'calendar' | 'team' | 'funnel' | 'map-pin' | 'chart' | 'settings' | 'wrench' | 'crown' | 'message-square' | 'bell';
 };
 
 function NavIcon({ name }: { name: NavItem['icon'] }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] shrink-0" {...common}>
-      {name === 'wrench' && <><path d="m14.7 6.3 3 3M4 20l7.5-7.5M14 4a5 5 0 0 0 6 6l-4 4-6-6 4-4Z"/><path d="m13 11 6 6-2 2-6-6"/></>}{name === 'crown' && <><path d="m2 7 5 4 5-7 5 7 5-4-2 13H4L2 7Z"/><path d="M4 20h16"/></>}{name === 'message-square' && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8h8M8 11.5h5"/></>}{name === 'home' && <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>}
+      {name === 'bell' && <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></>}{name === 'wrench' && <><path d="m14.7 6.3 3 3M4 20l7.5-7.5M14 4a5 5 0 0 0 6 6l-4 4-6-6 4-4Z"/><path d="m13 11 6 6-2 2-6-6"/></>}{name === 'crown' && <><path d="m2 7 5 4 5-7 5 7 5-4-2 13H4L2 7Z"/><path d="M4 20h16"/></>}{name === 'message-square' && <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8 8h8M8 11.5h5"/></>}{name === 'home' && <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>}
       {name === 'users' && <><circle cx="9" cy="8" r="3" /><path d="M3.5 20v-1.5A5.5 5.5 0 0 1 9 13h1" /><path d="M16 11a3 3 0 1 0-2.5-4.7M14 14a5 5 0 0 1 6.5 4.8V20h-5" /></>}
       {name === 'toy' && <><path d="M5 9.5 12 5l7 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 18.5z" /><path d="M9 20v-6h6v6M8 9h.01M16 9h.01" /></>}
       {name === 'calendar' && <><rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 10h17M8 14h3M8 17h3" /></>}
@@ -103,6 +103,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isQuotes = pathname.endsWith('/app/quotes') || pathname.endsWith('/app/quotes/');
   const isFinance = pathname.endsWith('/app/finance') || pathname.endsWith('/app/finance/');
   const isContracts = pathname.endsWith('/app/contracts') || pathname.endsWith('/app/contracts/');
+  const isNotifications = pathname.endsWith('/app/notifications') || pathname.endsWith('/app/notifications/');
   const isCalendar = pathname.endsWith('/app/calendar') || pathname.endsWith('/app/calendar/');
   const isTeam = pathname.endsWith('/equipe') || pathname.endsWith('/equipe/');
   const isSettings = pathname.endsWith('/app/settings') || pathname.endsWith('/app/settings/');
@@ -130,6 +131,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       { label: 'Orçamentos', shortLabel: 'Orçamentos', href: basePath + '/app/quotes/', active: isQuotes, icon: 'toy' },
       ...(role === 'admin' ? [{ label: 'Financeiro e relatórios', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
       { label: 'Contratos', shortLabel: 'Contratos', href: basePath + '/app/contracts/', active: isContracts, icon: 'toy' },
+      { label: 'Notificações', shortLabel: 'Avisos', href: basePath + '/app/notifications/', active: isNotifications, icon: 'bell' },
       ...(premiumActive ? [
         { label: 'Logística e rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const },
         ...(role === 'admin' ? [{ label: 'Inteligência gerencial', shortLabel: 'Insights', href: basePath + '/app/insights/', active: isInsights, icon: 'chart' as const }] : []),
