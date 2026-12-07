@@ -84,7 +84,7 @@ export default function LogisticsPage() {
     return () => { active = false; };
   }, [router, load]);
 
-  const availableRentals = useMemo(() => rentals.filter((rental) => !runs.some((run) => run.status !== 'cancelled' && run.delivery_run_stops.some((stop) => stop.rental_id === rental.id && stop.stop_type === stopType && stop.status !== 'skipped'))), [rentals, runs, stopType]);
+  const availableRentals = useMemo(() => rentals.filter((rental) => (stopType === 'delivery' ? rental.start_date >= today() : rental.end_date >= today()) && !runs.some((run) => run.status !== 'cancelled' && run.delivery_run_stops.some((stop) => stop.rental_id === rental.id && stop.stop_type === stopType && stop.status !== 'skipped'))), [rentals, runs, stopType]);
 
   async function addStop(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -175,7 +175,7 @@ export default function LogisticsPage() {
           <label className="text-sm font-semibold text-gray-700">Nome da rota<input className={input + ' mt-1'} value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} placeholder="Ex.: Entregas da manhã" /></label>
           <label className="text-sm font-semibold text-gray-700">Rota existente (opcional)<select className={input + ' mt-1'} value={selectedRunId} onChange={(event) => setSelectedRunId(event.target.value)}><option value="">Criar nova rota</option>{runs.filter((run) => run.service_date === serviceDate && run.status !== 'completed' && run.status !== 'cancelled').map((run) => <option key={run.id} value={run.id}>{run.title}</option>)}</select></label>
           <label className="text-sm font-semibold text-gray-700">Tipo de parada<select className={input + ' mt-1'} value={stopType} onChange={(event) => setStopType(event.target.value as 'delivery' | 'pickup')}><option value="delivery">Entrega</option><option value="pickup">Retirada</option></select></label>
-          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Locação<select className={input + ' mt-1'} value={selectedRentalId} onChange={(event) => setSelectedRentalId(event.target.value)} required><option value="">Selecione uma locação futura</option>{availableRentals.map((rental) => <option key={rental.id} value={rental.id}>#{rental.rental_number} · {customers[rental.customer_id ?? '']?.name ?? 'Cliente'} · {dateLabel(stopType === 'delivery' ? rental.start_date : rental.end_date)}</option>)}</select></label>
+          <label className="text-sm font-semibold text-gray-700 sm:col-span-2">Locação<select className={input + ' mt-1'} value={selectedRentalId} onChange={(event) => setSelectedRentalId(event.target.value)} required><option value="">Selecione uma locação ativa ou futura</option>{availableRentals.map((rental) => <option key={rental.id} value={rental.id}>#{rental.rental_number} · {customers[rental.customer_id ?? '']?.name ?? 'Cliente'} · {dateLabel(stopType === 'delivery' ? rental.start_date : rental.end_date)}</option>)}</select></label>
           <div className="sm:col-span-2"><button className={primary} type="submit" disabled={saving || !selectedRentalId}>{saving ? 'Salvando...' : 'Adicionar parada à rota'}</button></div>
         </form>
         <section className="space-y-3"><div className="flex items-center justify-between gap-3"><h2 className="font-bold text-gray-900">Rotas programadas</h2><span className="text-xs text-gray-500">{runs.length} rota(s)</span></div>
