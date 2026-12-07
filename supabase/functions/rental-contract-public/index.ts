@@ -319,11 +319,34 @@ Deno.serve(async (req: Request) => {
     const tokenAllowed = await consumeRateLimit(admin, "contract:" + rateAction + ":token:" + tokenHash, action === "sign" ? 5 : 30);
     if (!tokenAllowed) return json({ error: "Muitas tentativas neste link. Aguarde um minuto e tente novamente." }, 429);
     const { data: contract, error } = await admin.from("rental_contracts")
-      .select("id, company_id, rental_id, contract_number, status, signature_method, contract_snapshot, token_expires_at, viewed_at")
+      .select("id, company_id, rental_id, contract_number, status, signature_method, contract_snapshot, token_expires_at, viewed_at, signed_at, signer_name, signer_document, signer_phone, signature_svg, consent_text, owner_signed_at, owner_signer_name, owner_signer_document, owner_signature_svg, owner_consent_text")
       .eq("token_hash", tokenHash).maybeSingle();
     if (error || !contract) return json({ error: "Este link não é válido." }, 404);
-    if (["cancelled", "expired", "signed"].includes(contract.status)) {
-      return json({ error: contract.status === "signed" ? "Este contrato já foi assinado." : "Este contrato não está mais disponível." }, 410);
+    if (["cancelled", "expired"].includes(contract.status)) {
+      return json({ error: "Este contrato não está mais disponível." }, 410);
+    }
+    // Preserve access to the signed receipt through this rate-limited endpoint.
+    // Signed contracts intentionally remain retrievable with their original token.
+    if (contract.status === "signed") {
+      if (action !== "view") return json({ error: "Este contrato já foi assinado." }, 410);
+      return json({
+        id: contract.id,
+        contract_number: contract.contract_number,
+        status: contract.status,
+        signature_method: contract.signature_method,
+        snapshot: contract.contract_snapshot,
+        signed_at: contract.signed_at,
+        signer_name: contract.signer_name,
+        signer_document: contract.signer_document,
+        signer_phone: contract.signer_phone,
+        signature_svg: contract.signature_svg,
+        consent_text: contract.consent_text,
+        owner_signed_at: contract.owner_signed_at,
+        owner_signer_name: contract.owner_signer_name,
+        owner_signer_document: contract.owner_signer_document,
+        owner_signature_svg: contract.owner_signature_svg,
+        owner_consent_text: contract.owner_consent_text,
+      });
     }
     const tokenExpiry = contract.token_expires_at ? new Date(contract.token_expires_at).getTime() : Number.NaN;
     if (!Number.isFinite(tokenExpiry) || tokenExpiry <= Date.now()) {
@@ -358,7 +381,24 @@ Deno.serve(async (req: Request) => {
           });
         }
       }
-      return json({ contract: { ...(contract.contract_snapshot ?? {}), contractNumber: contract.contract_number }, signature_method: contract.signature_method });
+      return json({
+        id: contract.id,
+        contract_number: contract.contract_number,
+        status: contract.status === "sent" ? "viewed" : contract.status,
+        signature_method: contract.signature_method,
+        snapshot: contract.contract_snapshot,
+        signed_at: contract.signed_at,
+        signer_name: contract.signer_name,
+        signer_document: contract.signer_document,
+        signer_phone: contract.signer_phone,
+        signature_svg: contract.signature_svg,
+        consent_text: contract.consent_text,
+        owner_signed_at: contract.owner_signed_at,
+        owner_signer_name: contract.owner_signer_name,
+        owner_signer_document: contract.owner_signer_document,
+        owner_signature_svg: contract.owner_signature_svg,
+        owner_consent_text: contract.owner_consent_text,
+      });
     }
     if (body.action === "sign") {
       if (contract.signature_method !== "in_app") return json({ error: "Este contrato deve ser assinado externamente e devolvido à empresa." }, 403);
