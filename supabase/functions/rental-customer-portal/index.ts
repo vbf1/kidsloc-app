@@ -20,6 +20,74 @@ function randomToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+async function notifyPortalAccess(
+  admin: any,
+  input: { companyId: string; rentalId: string; rentalNumber: number; customerName: string },
+) {
+  try {
+    const [admins, assigned] = await Promise.all([
+      admin.from("company_members").select("user_id")
+        .eq("company_id", input.companyId).in("role", ["owner", "admin"]),
+      admin.from("rental_responsibles").select("user_id")
+        .eq("company_id", input.companyId).eq("rental_id", input.rentalId),
+    ]);
+    if (admins.error || assigned.error) throw admins.error || assigned.error;
+    const recipients = [...new Set([
+      ...(admins.data ?? []).map((row: any) => String(row.user_id)),
+      ...(assigned.data ?? []).map((row: any) => String(row.user_id)),
+    ])].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (!recipients.length) return;
+
+    // Avoid repeated alerts when the customer refreshes the portal several
+    // times in one day; the visit is still served normally.
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const rows = recipients.map((userId) => ({
+      company_id: input.companyId,
+      user_id: userId,
+      rental_id: input.rentalId,
+      contract_id: null,
+      event_type: "customer_portal_accessed",
+      title: "Área do cliente acessada",
+      body: "O cliente " + input.customerName.slice(0, 100) + " acessou o portal da locação #" + input.rentalNumber + ".",
+      dedupe_key: "portal-access:" + input.rentalId + ":" + dayKey,
+    }));
+    const { data: inserted, error: insertError } = await admin.from("company_notifications")
+      .upsert(rows, { onConflict: "company_id,user_id,dedupe_key", ignoreDuplicates: true })
+      .select("user_id");
+    if (insertError) throw insertError;
+    const newlyNotified = [...new Set((inserted ?? []).map((row: any) => String(row.user_id)))];
+    if (!newlyNotified.length) return;
+
+    const { data: webhookSecret, error: secretError } = await admin.rpc("get_brq_push_secret", {
+      p_name: "brinque_push_webhook_secret",
+    });
+    if (secretError || !webhookSecret) return;
+    const baseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!baseUrl || !serviceKey) return;
+    const response = await fetch(baseUrl + "/functions/v1/send-employee-push", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": serviceKey,
+        "Authorization": "Bearer " + serviceKey,
+        "x-brinque-webhook-secret": webhookSecret,
+      },
+      body: JSON.stringify({
+        action: "customer_activity",
+        company_id: input.companyId,
+        recipient_user_ids: newlyNotified,
+        title: "Área do cliente acessada",
+        message: "Um cliente acessou o portal da locação #" + input.rentalNumber + ". Abra o KidsLoc para consultar.",
+      }),
+    });
+    if (!response.ok) console.error("Falha no envio do push de acesso ao portal:", response.status);
+  } catch (error) {
+    console.error("Falha ao registrar acesso ao portal do cliente:", error);
+  }
+}
+
 function validStoragePath(path: unknown, prefix: string): path is string {
   return typeof path === "string" && path.startsWith(prefix) &&
     !path.includes("..") && !path.includes("\\") && path.length <= 700;
@@ -273,6 +341,13 @@ Deno.serve(async (req: Request) => {
       }
       contract = { number: Number(contractRow.contract_number), status: safeString(contractRow.status, 30), pdf_url: pdfUrl };
     }
+
+    await notifyPortalAccess(admin, {
+      companyId: access.company_id,
+      rentalId: rental.id,
+      rentalNumber: Number(rental.rental_number),
+      customerName: safeString(customerResult.data?.name, 100) || "Cliente",
+    });
 
     return json({
       company: {
