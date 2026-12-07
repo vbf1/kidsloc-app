@@ -462,8 +462,10 @@ Deno.serve(async (req: Request) => {
     }
     if (body?.action === "customer_activity") {
       const companyId = String(body.company_id || "");
-      const recipientIds = Array.isArray(body.recipient_user_ids)
-        ? [...new Set(body.recipient_user_ids.map((value: unknown) => String(value)).filter((value: string) => /^[0-9a-f-]{36}$/i.test(value)))]
+      const recipientIds: string[] = Array.isArray(body.recipient_user_ids)
+        ? Array.from(new Set<string>((body.recipient_user_ids as unknown[])
+            .map((value: unknown) => String(value))
+            .filter((value: string) => /^[0-9a-f-]{36}$/i.test(value))))
         : [];
       const title = String(body.title || "Atividade do cliente").slice(0, 140);
       const message = String(body.message || "Um cliente realizou uma atividade. Abra o KidsLoc para consultar.").slice(0, 500);
