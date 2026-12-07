@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RentalForm } from '../components/rental-form';
 import { EMPTY_RENTAL, type RentalCustomer, type RentalProduct } from '../lib/rentals';
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 const customers: RentalCustomer[] = [
   { id: 'customer-1', name: 'Ana Souza', phone: '31999990000' },
@@ -172,4 +172,92 @@ describe('RentalForm', () => {
     expect((screen.getByRole('textbox', { name: /Valor total do combo/ }) as HTMLInputElement).value).toBe('450,00');
     expect(screen.getAllByText('Incluído no combo')).toHaveLength(2);
   });
+  it('automatically saves the in-progress rental draft while fields change', async () => {
+    const draftKey = 'kidsloc:rental-draft:company-1:user-1:new';
+    render(
+      <RentalForm
+        isEditing={false}
+        saving={false}
+        error=""
+        customers={customers}
+        products={products}
+        members={members}
+        currentUserId="member-1"
+        draftStorageKey={draftKey}
+        onCancel={vi.fn()}
+        onSubmit={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    await waitFor(() => expect(window.localStorage.getItem(draftKey)).not.toBeNull());
+    fireEvent.change(screen.getByLabelText('Data inicial *'), { target: { value: '2027-11-26' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Retirada pelo cliente' }));
+    fireEvent.click(screen.getByRole('option', { name: /Entrega no endereço/ }));
+    fireEvent.change(screen.getByLabelText('Rua / Avenida (opcional)'), { target: { value: 'Rua das Flores' } });
+    fireEvent.change(screen.getByLabelText('Número'), { target: { value: '123' } });
+
+    await waitFor(() => {
+      const draft = JSON.parse(window.localStorage.getItem(draftKey) || '{}');
+      expect(draft.values.start_date).toBe('2027-11-26');
+      expect(draft.values.delivery_method).toBe('delivery');
+      expect(draft.addressParts.street).toBe('Rua das Flores');
+      expect(draft.addressParts.number).toBe('123');
+    });
+  });
+
+  it('restores saved rental details and pricing mode after the form is recreated', async () => {
+    const draftKey = 'kidsloc:rental-draft:company-1:user-1:new';
+    window.localStorage.setItem(draftKey, JSON.stringify({
+      values: {
+        ...EMPTY_RENTAL,
+        customer_id: 'customer-1',
+        start_date: '2027-11-26',
+        end_date: '2027-11-27',
+        start_time: '10:00',
+        end_time: '16:00',
+        delivery_method: 'delivery',
+        total_amount: '450,00',
+        deposit_percentage: '30',
+        deposit_amount: '135,00',
+        responsible_user_ids: ['member-1'],
+        items: [{ product_id: 'toy-1', quantity: '1', unit_price: '0,00' }],
+      },
+      addressParts: {
+        street: 'Rua das Flores',
+        number: '123',
+        complement: 'Casa',
+        neighborhood: 'Centro',
+        city: 'Contagem',
+        state: 'MG',
+        postal_code: '32000-000',
+        reference: 'Portão azul',
+      },
+      pricingMode: 'combo',
+    }));
+
+    render(
+      <RentalForm
+        isEditing={false}
+        saving={false}
+        error=""
+        customers={customers}
+        products={products}
+        members={members}
+        currentUserId="member-1"
+        draftStorageKey={draftKey}
+        onCancel={vi.fn()}
+        onSubmit={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    await waitFor(() => {
+      expect((screen.getByLabelText('Data inicial *') as HTMLInputElement).value).toBe('2027-11-26');
+      expect((screen.getByLabelText('Data final *') as HTMLInputElement).value).toBe('2027-11-27');
+      expect((screen.getByLabelText('Rua / Avenida (opcional)') as HTMLInputElement).value).toBe('Rua das Flores');
+      expect((screen.getByLabelText('Número') as HTMLInputElement).value).toBe('123');
+      expect((screen.getByRole('radio', { name: /Combo \/ pacote fechado/ }) as HTMLInputElement).checked).toBe(true);
+      expect((screen.getByRole('textbox', { name: /Valor total do combo/ }) as HTMLInputElement).value).toBe('450,00');
+    });
+  });
+
 });
