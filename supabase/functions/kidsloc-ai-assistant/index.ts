@@ -37,9 +37,6 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
     const anonKey = publishableKeys.default || Deno.env.get("SUPABASE_ANON_KEY");
-    const apiKey = Deno.env.get("KIDSLOC_AI_API_KEY");
-    const apiUrl = Deno.env.get("KIDSLOC_AI_API_URL") || "https://api.openai.com/v1/chat/completions";
-    const model = Deno.env.get("KIDSLOC_AI_MODEL") || "gpt-4o-mini";
     if (!supabaseUrl || !anonKey) return reply({ error: "Configuração do Supabase incompleta." }, 500);
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -66,7 +63,6 @@ Deno.serve(async (req) => {
     if (subscriptionError) throw subscriptionError;
     const subscriptionRow = Array.isArray(subscription) ? subscription[0] : subscription;
     if (subscriptionRow?.premium_access !== true) return reply({ error: "Este recurso exige o Plano Premium ativo." }, 403);
-    if (!apiKey) return reply({ error: "O assistente está pronto, mas falta configurar a chave privada do provedor de IA no servidor." }, 503);
 
     const now = new Date();
     const brazilDateParts = new Intl.DateTimeFormat("en-CA", {
@@ -130,28 +126,70 @@ Deno.serve(async (req) => {
       caveat: "Dados resumidos do mês atual e dos últimos 90 dias. Não incluem custos não registrados e não substituem contabilidade.",
     };
 
-    const upstream = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        max_tokens: 650,
-        messages: [
-          { role: "system", content: "Você é o Assistente KidsLoc, um analista operacional para pequenas empresas de locação de brinquedos e equipamentos no Brasil. Responda sempre em português brasileiro, de forma objetiva e prática. Use somente os indicadores fornecidos; nunca invente números nem afirme ter consultado dados que não estão no resumo. Diferencie resultado registrado de lucro contábil. Sugira no máximo três ações concretas. Não peça nem revele dados pessoais de clientes. Se faltar informação, diga claramente." },
-          { role: "user", content: `Indicadores resumidos da empresa (sem nomes ou dados pessoais):\n${JSON.stringify(summary)}\n\nPergunta do administrador:\n${question}` },
-        ],
-      }),
-    });
-    if (!upstream.ok) {
-      const message = await upstream.text();
-      console.error("KidsLoc AI provider error", upstream.status, message.slice(0, 500));
-      return reply({ error: "O provedor de IA não respondeu corretamente. Tente novamente mais tarde." }, 502);
+    // Assistente determinístico: usa somente os dados do próprio KidsLoc.
+    // Não chama APIs de IA externas, não exige chave e não gera cobranças por tokens.
+    const normalizedQuestion = question.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+    const moneyLine = (label: string, value: string) => `- ${label}: ${value}`;
+    const topLine = topProducts.length
+      ? topProducts.map((item, index) => `${index + 1}. ${item.name}: ${item.units} unidade(s) alugada(s)`).join("\\n")
+      : "Ainda não há locações registradas para classificar os equipamentos.";
+    const idleLine = idleProducts.length
+      ? idleProducts.join(", ")
+      : "Nenhum equipamento sem locação nos últimos 90 dias foi identificado.";
+    let answer: string;
+    if (/lucro|faturamento|receita|despesa|financeir|resultado|ganh/.test(normalizedQuestion)) {
+      answer = [
+        `Resumo financeiro de ${monthKey}`,
+        moneyLine("Receitas recebidas", summary.revenue_received),
+        moneyLine("Despesas pagas", summary.expenses_paid),
+        moneyLine("Resultado registrado (receitas menos despesas)", summary.recorded_result),
+        "",
+        "Atenção: este resultado considera somente lançamentos pagos registrados no KidsLoc. Não equivale necessariamente ao lucro contábil e não inclui custos que não foram lançados.",
+      ].join("\\n");
+    } else if (/equipamento|brinquedo|mais aluga|mais alug|popular|parad|ocioso|sem alug/.test(normalizedQuestion)) {
+      answer = [
+        "Desempenho dos equipamentos",
+        "Mais alugados por quantidade registrada:",
+        topLine,
+        "",
+        "Sem locações registradas nos últimos 90 dias:",
+        idleLine,
+        "",
+        "Sugestão: confira preços, divulgação, disponibilidade e estado de conservação dos itens sem locações antes de decidir por descontos ou retirada do catálogo.",
+      ].join("\\n");
+    } else if (/orcament|proposta|cotac|fechar|convers/.test(normalizedQuestion)) {
+      answer = [
+        `Orçamentos enviados em aberto: ${summary.open_quotes}`,
+        `Valor total registrado: ${summary.open_quotes_total}`,
+        "Sugestão: priorize o contato de retorno dos orçamentos mais antigos e registre no KidsLoc o resultado de cada conversa.",
+      ].join("\\n");
+    } else if (/manutenc|consert|reparo|quebrad/.test(normalizedQuestion)) {
+      answer = [
+        `Manutenções abertas ou em andamento: ${summary.open_maintenance_records}`,
+        "Sugestão: revise os registros pendentes e mantenha indisponíveis os equipamentos que não estejam seguros para locação.",
+      ].join("\\n");
+    } else if (/locac|aluguel|reserva|movimento|sabado|sábado|demanda/.test(normalizedQuestion)) {
+      answer = [
+        "Movimento de locações nos últimos 90 dias",
+        `- Locações registradas: ${summary.rentals_last_90_days}`,
+        `- Locações com início aos sábados: ${summary.saturday_rentals_last_90_days}`,
+        `- Equipamentos ativos: ${summary.active_equipment_count}`,
+        "Sugestão: use a agenda para comparar os dias de maior procura e planejar equipe e entregas.",
+      ].join("\\n");
+    } else {
+      answer = [
+        "Aqui está o resumo atual da sua empresa:",
+        moneyLine("Receitas recebidas no mês", summary.revenue_received),
+        moneyLine("Despesas pagas no mês", summary.expenses_paid),
+        moneyLine("Resultado registrado", summary.recorded_result),
+        `- Locações nos últimos 90 dias: ${summary.rentals_last_90_days}`,
+        `- Orçamentos enviados em aberto: ${summary.open_quotes} (${summary.open_quotes_total})`,
+        `- Manutenções pendentes: ${summary.open_maintenance_records}`,
+        "",
+        "Posso detalhar os resultados financeiros, os equipamentos mais alugados, os orçamentos em aberto, as manutenções ou o movimento de locações. Faça uma pergunta sobre um desses assuntos.",
+      ].join("\\n");
     }
-    const completion = await upstream.json();
-    const answer = completion?.choices?.[0]?.message?.content;
-    if (typeof answer !== "string" || !answer.trim()) return reply({ error: "O provedor não retornou uma resposta válida." }, 502);
-    return reply({ answer: answer.trim(), model });
+    return reply({ answer, model: "KidsLoc sem API externa" });
   } catch (error) {
     console.error("KidsLoc AI assistant error", error);
     return reply({ error: "Não foi possível gerar a análise agora. Tente novamente." }, 500);
