@@ -35,7 +35,7 @@ begin
     return false;
   end if;
 
-  v_hash := pg_catalog.md5(p_bucket);
+  v_hash := pg_catalog.encode(extensions.digest(pg_catalog.convert_to(p_bucket, 'UTF8'), 'sha256'), 'hex');
 
   insert into private.edge_rate_limits as current_bucket (
     bucket_hash, window_started_at, request_count, expires_at
