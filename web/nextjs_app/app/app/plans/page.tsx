@@ -33,6 +33,7 @@ const premiumFeatures = [
   { title: 'Relatórios avançados', detail: 'Indicadores financeiros e operacionais por período e por brinquedo, com exportação CSV.', status: 'available' },
   { title: 'Personalização da experiência', detail: 'Logo e dados da empresa nos documentos, além de cores e mensagem de boas-vindas no Portal do Cliente.', status: 'available' },
   { title: 'Gestão avançada da equipe', detail: 'Controle individual de acesso por módulo e ação, com histórico de alterações. A visualização financeira pode ser delegada; alterações financeiras continuam restritas aos administradores.', status: 'available' },
+  { title: 'Tarefas e produtividade da equipe', detail: 'Distribua tarefas, defina responsáveis e prazos, acompanhe prioridades e registre alterações de status.', status: 'available' },
   { title: 'Logística e rotas', detail: 'Agrupe entregas e retiradas por dia, ordene as paradas, acompanhe a execução e abra o trajeto no Google Maps.', status: 'available' },
   { title: 'Agenda inteligente', detail: 'Visualizações mensais, semanais e diárias, com alertas de disponibilidade e alta procura.', status: 'available' },
   { title: 'Recuperação de orçamentos', detail: 'Identifique propostas sem retorno, programe contatos, abra mensagens personalizadas no WhatsApp e acompanhe a conclusão dos retornos.', status: 'available' },
