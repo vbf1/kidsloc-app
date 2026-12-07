@@ -465,7 +465,7 @@ Deno.serve(async (req: Request) => {
       const dueSchedules = await fetchAllRows<any>(admin.from("customer_message_schedules")
         .select("id,company_id,created_by,scheduled_at")
         .eq("status", "pending")
-        .is("reminder_notified_at", null)
+        .is("reminder_attempted_at", null)
         .lte("scheduled_at", nowIso)
         .order("scheduled_at", { ascending: true })
         .limit(200));
@@ -510,16 +510,17 @@ Deno.serve(async (req: Request) => {
           ]);
           sentForSchedule += fcm.sent + web.sent;
         }
-        if (sentForSchedule > 0) {
-          const { error: updateError } = await admin.from("customer_message_schedules")
-            .update({ reminder_notified_at: nowIso })
-            .eq("id", schedule.id).eq("status", "pending")
-            .is("reminder_notified_at", null);
-          if (updateError) throw updateError;
-          notified += sentForSchedule;
-        } else {
-          skipped++;
-        }
+        const attemptPayload: { reminder_attempted_at: string; reminder_notified_at?: string } = {
+          reminder_attempted_at: nowIso,
+        };
+        if (sentForSchedule > 0) attemptPayload.reminder_notified_at = nowIso;
+        const { error: updateError } = await admin.from("customer_message_schedules")
+          .update(attemptPayload)
+          .eq("id", schedule.id).eq("status", "pending")
+          .is("reminder_attempted_at", null);
+        if (updateError) throw updateError;
+        if (sentForSchedule > 0) notified += sentForSchedule;
+        else skipped++;
       }
       return reply({ ok: true, evaluated: dueSchedules.length, notifications_sent: notified, skipped });
     }
