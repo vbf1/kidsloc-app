@@ -117,7 +117,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isPlans = pathname.endsWith('/app/plans') || pathname.endsWith('/app/plans/');
   const isLeadFesta = (pathname.endsWith('/app/leads') || pathname.endsWith('/app/leads/')) && !pathname.includes('/prospeccao');
   const isProspecting = pathname.includes('/app/leads/prospeccao');
-  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isInsights && !isMessageSchedules && !isTeamTasks && !isPlans && !isCommunications;
+  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isNotifications && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isInsights && !isMessageSchedules && !isTeamTasks && !isPlans && !isCommunications;
 
   const companyItems: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
