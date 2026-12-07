@@ -226,6 +226,19 @@ Deno.serve(async (req) => {
         const status = memberError.code === "42501" ? 403 : 400;
         return reply({ error: memberError.message || "Não foi possível vincular o usuário à empresa." }, status);
       }
+      if (role === "staff") {
+        const { error: permissionsError } = await admin.from("company_member_permissions").upsert({
+          company_id: companyId,
+          user_id: targetUser.id,
+          permissions: {},
+          updated_by: authData.user.id,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "company_id,user_id" });
+        if (permissionsError) {
+          console.error("manage-employees default permissions:", permissionsError);
+          return reply({ error: "Funcionário vinculado, mas não foi possível inicializar as permissões. O acesso permanecerá bloqueado até a configuração ser concluída." }, 500);
+        }
+      }
       return reply({
         invited,
         message: invited ? "Convite enviado com sucesso." : "Usuário vinculado à empresa.",

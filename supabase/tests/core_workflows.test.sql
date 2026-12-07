@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(57);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -626,6 +626,23 @@ select is(
   'viewed',
   'public token can retrieve a sent contract and mark it viewed'
 );
+select throws_ok(
+  $q$ select public.sign_public_rental_contract(
+    current_setting('test.contract_token'),
+    'Cliente QA',
+    '12345678900',
+    '31999990000',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12.0 10.0 L 30.0 40.0" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'Declaro que li e concordo com os termos deste contrato de locação. Reconheço esta assinatura eletrônica como manifestação da minha vontade e autorizo o registro dos meus dados, assinatura, data e hora para comprovação do aceite.',
+    'KidsLoc automated test'
+  ) $q$,
+  '42501',
+  null,
+  'anonymous users cannot execute the legacy SQL signing function'
+);
+
+reset role;
+set local role service_role;
 select is(
   public.sign_public_rental_contract(
     current_setting('test.contract_token'),
@@ -633,11 +650,11 @@ select is(
     '12345678900',
     '31999990000',
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12.0 10.0 L 30.0 40.0" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    'Li e aceito os termos do contrato.',
+    'Declaro que li e concordo com os termos deste contrato de locação. Reconheço esta assinatura eletrônica como manifestação da minha vontade e autorizo o registro dos meus dados, assinatura, data e hora para comprovação do aceite.',
     'KidsLoc automated test'
   ),
   true,
-  'public token can sign the contract with consent and signature evidence'
+  'server-side role can sign only with the exact consent and in-app method'
 );
 
 reset role;
@@ -651,11 +668,27 @@ select ok(
   (select signed_at is not null and signer_name = 'Cliente QA'
           and signer_document = '12345678900'
           and signature_svg like '<svg%'
-          and consent_text = 'Li e aceito os termos do contrato.'
+          and consent_text = 'Declaro que li e concordo com os termos deste contrato de locação. Reconheço esta assinatura eletrônica como manifestação da minha vontade e autorizo o registro dos meus dados, assinatura, data e hora para comprovação do aceite.'
    from public.rental_contracts
    where token_hash = encode(extensions.digest(convert_to(current_setting('test.contract_token'), 'UTF8'), 'sha256'), 'hex')),
   'contract stores signer identity, consent, timestamp and signature evidence'
 );
+
+set local role service_role;
+select is(
+  public.sign_public_rental_contract(
+    current_setting('test.contract_token'),
+    'Cliente QA',
+    '12345678900',
+    '31999990000',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 180"><path d="M 12.0 10.0 L 30.0 40.0" fill="none" stroke="#111827" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'Declaro que li e concordo com os termos deste contrato de locação. Reconheço esta assinatura eletrônica como manifestação da minha vontade e autorizo o registro dos meus dados, assinatura, data e hora para comprovação do aceite.',
+    'KidsLoc automated test'
+  ),
+  false,
+  'a signed contract cannot be signed again with the same token'
+);
+reset role;
 
 select * from finish();
 rollback;

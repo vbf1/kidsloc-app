@@ -33,7 +33,16 @@ export default function CustomerRentalPortalPage() {
 
   // The token is read from the URL after hydration to keep the page compatible with static export.
   useEffect(() => {
-    setToken(new URLSearchParams(window.location.search).get('token') ?? '');
+    const url = new URL(window.location.href);
+    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const value = url.searchParams.get('token') ?? hashParams.get('token') ?? '';
+    setToken(value);
+    if (value) {
+      url.searchParams.delete('token');
+      hashParams.delete('token');
+      url.hash = hashParams.toString() ? hashParams.toString() : '';
+      window.history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+    }
     setReady(true);
   }, []);
 

@@ -103,7 +103,7 @@ export default function ContractsPage(){
   const token=makeToken();
   const {data,error:e}=await supabase.rpc('send_public_rental_contract_link',{p_contract_id:c.id,p_token:token});
   if(e||data!==true){setError('Não foi possível gerar o link de assinatura.');return;}
-  const base=process.env.NEXT_PUBLIC_BASE_PATH??'';const url=window.location.origin+base+'/assinar/?token='+encodeURIComponent(token);
+  const base=process.env.NEXT_PUBLIC_BASE_PATH??'';const url=window.location.origin+base+'/assinar/#token='+encodeURIComponent(token);
   setLinks(v=>({...v,[c.id]:url}));setNotice('Link de assinatura gerado. Ele ficará disponível nesta tela enquanto ela estiver aberta.');await load();
  }
  async function printContract(c:Contract){
