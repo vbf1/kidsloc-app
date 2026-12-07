@@ -253,14 +253,16 @@ export default function RentalsPage() {
   // If the browser had to recreate the page, reopen the unfinished rental form.
   useEffect(() => {
     if (!newRentalDraftKey || formOpen || editingRental) return;
-    try {
-      if (window.localStorage.getItem(newRentalDraftKey)) {
-        setFormError('');
-        setFormOpen(true);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        if (window.localStorage.getItem(newRentalDraftKey)) setFormOpen(true);
+      } catch {
+        // Without storage, continue with the regular rentals screen.
       }
-    } catch {
-      // Without storage, continue with the regular rentals screen.
-    }
+    });
+    return () => { active = false; };
   }, [newRentalDraftKey, formOpen, editingRental]);
 
   function openEditRental(rental: RentalRecord) {
