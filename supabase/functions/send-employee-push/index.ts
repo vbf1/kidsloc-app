@@ -245,7 +245,7 @@ async function sendWebPushNotifications(
     companyName: branding.name,
     icon: branding.logoUrl,
     image: branding.logoUrl,
-    url: APP_URL,
+    url: targetUrl,
     tag: "kidsloc-notification",
   });
   const results = await Promise.all(subscriptions.map(async (subscription) => {
