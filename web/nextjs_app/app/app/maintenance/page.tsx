@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
+import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -180,10 +181,7 @@ export default function MaintenancePage() {
           <p className="mt-1 text-xs leading-5 text-[#777187]">Cadastre o equipamento, o motivo e os custos do serviço.</p>
           <form onSubmit={createMaintenance} className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="min-w-0 text-xs font-bold text-[#514b60] sm:col-span-2">Brinquedo ou equipamento
-              <select className={inputClass + ' mt-1.5'} value={productId} onChange={(e) => setProductId(e.target.value)} required>
-                <option value="">Selecione um item</option>
-                {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-              </select>
+              <SelectField ariaLabel="Brinquedo ou equipamento" className="mt-1.5" value={productId} onChange={setProductId} options={[{ value: '', label: 'Selecione um item' }, ...products.map((product) => ({ value: product.id, label: product.name }))]} />
             </label>
             <label className="min-w-0 text-xs font-bold text-[#514b60]">Data de início
               <input className={inputClass + ' mt-1.5'} type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} required />
