@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
+import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { WorkspaceModal } from '../../../components/workspace-modal';
 import { AppSelect } from '../../../components/ui/app-select';
 import { supabase } from '../../../lib/supabase';
@@ -196,6 +197,7 @@ export default function CommunicationsPage() {
   return (
     <AppShell companyName={companyName} email={email} role={role} companyId={companyId || undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={signingOut} onSignOut={signOut}>
       <section className="space-y-5">
+        <WorkspaceModuleTabs ariaLabel="Comunicação com clientes" items={[{ label: "Mensagens", href: "/app/communications/" }, { label: "Agendamentos", href: "/app/message-schedules/" }, { label: "Retornos de orçamentos", href: "/app/followups/" }]} />
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8054d8]">Relacionamento</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-900">Mensagens para clientes</h1><p className="mt-2 max-w-2xl text-sm text-gray-500">Prepare mensagens personalizadas e abra o WhatsApp para conferir e enviar. Nenhuma mensagem é enviada automaticamente.</p></div>
           <span className="w-fit rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">Sem integração paga</span>
