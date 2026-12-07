@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
+import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
@@ -142,6 +143,7 @@ export default function MessageSchedulesPage() {
 
   return <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role} companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-10">
+      <WorkspaceModuleTabs ariaLabel="Comunicação com clientes" items={[{ label: "Mensagens", href: "/app/communications/" }, { label: "Agendamentos", href: "/app/message-schedules/" }, { label: "Retornos de orçamentos", href: "/app/followups/" }]} />
       <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-purple-500">KidsLoc Premium</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#262238] sm:text-3xl">Mensagens programadas</h1><p className="mt-1 text-sm text-[#777187]">Programe contatos e receba um lembrete push em até 10 minutos após o horário agendado, se as notificações do aparelho estiverem habilitadas.</p></div><Link href="/app/communications/" className={secondary}>Modelos de mensagens</Link></header>
       {!premium ? <section className="rounded-2xl border border-purple-100 bg-white p-6"><h2 className="font-bold text-gray-900">Recurso do Plano Premium</h2><p className="mt-2 text-sm text-gray-600">A fila de mensagens programadas está disponível no Premium.</p><Link className={primary + ' mt-4'} href="/app/plans/">Conhecer o Premium</Link></section> : <>
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">O KidsLoc envia um lembrete push para quem agendou o contato e prepara a mensagem. O envio pelo WhatsApp ainda é confirmado por você; disparos automáticos exigem integração oficial com um provedor WhatsApp Business.</p>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AppShell } from '../../../components/app-shell';
+import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { EMPTY_LEAD, formatLeadCurrency, formatLeadDate, matchesLeadSearch, normalizeLead, validateLead, type LeadActivity, type LeadFormValues, type LeadRecord, type LeadStage } from '../../../lib/leadfesta';
 import { supabase } from '../../../lib/supabase';
 import { useResponsivePageSize } from '../../../lib/use-responsive-page-size';
@@ -365,6 +366,7 @@ export default function LeadFestaPage() {
 
   const content = (
     <div className="kl-workspace-refresh space-y-6">
+      <WorkspaceModuleTabs ariaLabel="LeadFesta" items={[{ label: "Funil de leads", href: "/app/leads/" }, { label: "Prospecção", href: "/app/leads/prospeccao/" }]} />
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8054d8]">KidsLoc • módulo comercial</p>

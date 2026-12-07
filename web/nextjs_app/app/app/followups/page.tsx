@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
+import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
@@ -129,6 +130,7 @@ export default function QuoteFollowupsPage() {
 
   return <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role} companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-10">
+      <WorkspaceModuleTabs ariaLabel="Comunicação com clientes" items={[{ label: "Mensagens", href: "/app/communications/" }, { label: "Agendamentos", href: "/app/message-schedules/" }, { label: "Retornos de orçamentos", href: "/app/followups/" }]} />
       <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-purple-500">KidsLoc Premium</p><h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#262238] sm:text-3xl">Recuperação de orçamentos</h1><p className="mt-1 text-sm text-[#777187]">Não deixe propostas sem retorno: programe contatos, receba lembretes push e acompanhe as oportunidades.</p></div><Link href="/app/quotes/" className={secondary}>Voltar aos orçamentos</Link></header>
       {!premium ? <section className="rounded-2xl border border-purple-100 bg-white p-6 shadow-sm"><h2 className="text-lg font-bold text-gray-900">Recurso do Plano Premium</h2><p className="mt-2 text-sm leading-6 text-gray-600">A recuperação de orçamentos está disponível no Premium. Seus orçamentos existentes continuam preservados.</p><Link href="/app/plans/" className={primary + ' mt-4'}>Conhecer o Premium</Link></section> : <>
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
