@@ -114,6 +114,9 @@ export default function RentalsPage() {
   const newRentalDraftKey = companyId && currentUserId
     ? `kidsloc:rental-draft:${companyId}:${currentUserId}:new`
     : '';
+  const activeRentalDraftKey = companyId && currentUserId
+    ? `kidsloc:rental-draft:${companyId}:${currentUserId}:${editingRental?.id ?? 'new'}`
+    : '';
 
   useEffect(() => {
     let active = true;
@@ -365,7 +368,7 @@ export default function RentalsPage() {
         setFormError(formatSaveError(atomicError.message));
         return;
       }
-      try { if (newRentalDraftKey) window.localStorage.removeItem(newRentalDraftKey); } catch { /* Ignore unavailable storage. */ }
+      try { if (activeRentalDraftKey) window.localStorage.removeItem(activeRentalDraftKey); } catch { /* Ignore unavailable storage. */ }
       setNotice(editingRental ? 'Locação atualizada com sucesso.' : 'Locação criada com sucesso. A confirmação pelo WhatsApp fica disponível nos detalhes da locação.');
       setFormOpen(false);
       setEditingRental(null);
@@ -579,7 +582,7 @@ export default function RentalsPage() {
               unit_price: String(item.unit_price).replace('.', ','),
             })),
           } : newFormDefaults} isEditing={Boolean(editingRental)} saving={saving} error={formError}
-            customers={customers} products={products} members={members} currentUserId={currentUserId} draftStorageKey={newRentalDraftKey}
+            customers={customers} products={products} members={members} currentUserId={currentUserId} draftStorageKey={activeRentalDraftKey}
             onCancel={closeForm} onSubmit={saveRental} />
         </WorkspaceModal>
         <WorkspaceModal open={Boolean(viewingRental)} title={viewingRental ? 'Locação #' + viewingRental.rental_number : 'Detalhes da locação'} description="Resumo completo do registro selecionado." onClose={() => { setViewingRental(null); setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(false); }} size="lg">
