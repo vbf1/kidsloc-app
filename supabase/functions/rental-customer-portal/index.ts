@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     const action = safeString(body.action, 20);
-    const clientIp = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const clientIp = req.headers.get("cf-connecting-ip") ?? "unknown";
     const ipHash = await sha256(clientIp);
     const ipAllowed = await consumeRateLimit(admin, "portal:ip:" + ipHash, action === "view" ? 45 : 12);
     if (!ipAllowed) return json({ error: "Muitas solicitações. Aguarde um minuto e tente novamente." }, 429);
