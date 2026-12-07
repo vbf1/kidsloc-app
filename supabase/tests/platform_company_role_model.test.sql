@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -225,6 +225,15 @@ select throws_ok(
   '42501',
   'Você não pode alterar ou remover seu próprio acesso',
   'company admin cannot remove their own membership'
+);
+
+select lives_ok(
+  $q$ select public.invite_company_member(
+       'c2000000-0000-4000-8000-000000000001',
+       'c1000000-0000-4000-8000-000000000005',
+       'staff'
+     ) $q$,
+  'company admin can invite an employee before direct-write bypass checks'
 );
 
 update public.company_members
