@@ -72,3 +72,6 @@ $$;
 
 revoke all on function public.consume_edge_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.consume_edge_rate_limit(text, integer, integer) to service_role;
+
+-- Public contract reads must pass through the rate-limited Edge Function.
+revoke all on function public.get_public_rental_contract(text) from public, anon, authenticated, service_role;
