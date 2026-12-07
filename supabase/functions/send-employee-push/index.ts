@@ -472,13 +472,18 @@ Deno.serve(async (req: Request) => {
       let notified = 0;
       let skipped = 0;
       for (const schedule of dueSchedules) {
-        const { data: subscription, error: subscriptionError } = await admin.rpc(
-          "get_company_subscription_status",
-          { p_company_id: schedule.company_id },
-        );
+        const { data: subscription, error: subscriptionError } = await admin.from("company_subscriptions")
+          .select("plan,status,current_period_end,grace_period_ends_at")
+          .eq("company_id", schedule.company_id).maybeSingle();
         if (subscriptionError) throw subscriptionError;
-        const row = Array.isArray(subscription) ? subscription[0] : subscription;
-        if (row?.premium_access !== true) { skipped++; continue; }
+        const nowMs = Date.now();
+        const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
+        const graceEnd = subscription?.grace_period_ends_at ? new Date(subscription.grace_period_ends_at).getTime() : 0;
+        const premiumAccess = subscription?.plan === "premium" && (
+          (["active", "trialing"].includes(subscription.status) && periodEnd > nowMs) ||
+          (subscription.status === "past_due" && graceEnd > nowMs)
+        );
+        if (!premiumAccess) { skipped++; continue; }
 
         let recipients: string[] = [];
         if (schedule.created_by) {
