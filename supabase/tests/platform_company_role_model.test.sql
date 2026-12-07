@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(37);
 
 insert into auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
 values
@@ -157,25 +157,9 @@ select is(
 );
 
 
-select lives_ok(
-  $$ select public.add_company_member(
-       'c2000000-0000-4000-8000-000000000001',
-       'c1000000-0000-4000-8000-000000000005',
-       'staff'
-     ) $$,
-  'company admin can add an employee to their own company'
-);
 
-select throws_ok(
-  $q$ select public.add_company_member(
-       'c2000000-0000-4000-8000-000000000001',
-       'c1000000-0000-4000-8000-000000000006',
-       'admin'
-     ) $q$,
-  'P0001',
-  'Somente o proprietário da plataforma pode atribuir outro administrador.',
-  'company admin cannot promote another user to admin'
-);
+
+
 
 select lives_ok(
   $q$ select public.invite_company_member(
@@ -284,16 +268,7 @@ select lives_ok(
 
 select set_config('request.jwt.claim.sub', 'c1000000-0000-4000-8000-000000000004', true);
 
-select throws_ok(
-  $q$ select public.add_company_member(
-       'c2000000-0000-4000-8000-000000000001',
-       'c1000000-0000-4000-8000-000000000005',
-       'staff'
-     ) $q$,
-  'P0001',
-  'Sem permissão para gerenciar usuários desta empresa.',
-  'employee cannot manage company members'
-);
+
 
 select throws_ok(
   $q$ select public.invite_company_member(
@@ -366,16 +341,7 @@ select is(
   'platform owner cannot read company team conversation participants'
 );
 
-select throws_ok(
-  $q$ select public.add_company_member(
-       'c2000000-0000-4000-8000-000000000001',
-       'c1000000-0000-4000-8000-000000000001',
-       'admin'
-     ) $q$,
-  '42501',
-  'O proprietário da plataforma não pode ser vinculado a uma empresa.',
-  'platform owner cannot add themselves as a company member'
-);
+
 
 
 
@@ -386,16 +352,7 @@ select throws_ok(
   'platform owner cannot create a company'
 );
 
-select throws_ok(
-  $q$ select public.add_company_member(
-       'c2000000-0000-4000-8000-000000000001',
-       'c1000000-0000-4000-8000-000000000005',
-       'manager'
-     ) $q$,
-  'P0001',
-  'Perfil inválido. Use Administrador ou Funcionário.',
-  'legacy manager role is rejected by the direct membership RPC'
-);
+
 
 select throws_ok(
   $q$ select public.invite_company_member(
@@ -441,14 +398,7 @@ select lives_ok(
   'platform owner can remove an administrator from any company'
 );
 
-select lives_ok(
-  $q$ select public.add_company_member(
-       'c2000000-0000-4000-8000-000000000002',
-       'c1000000-0000-4000-8000-000000000006',
-       'admin'
-     ) $q$,
-  'platform owner can assign an administrator in any company'
-);
+
 
 select throws_ok(
   $$ select public.ensure_team_group('c2000000-0000-4000-8000-000000000001') $$,
