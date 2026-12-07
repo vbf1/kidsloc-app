@@ -635,3 +635,31 @@ html[data-theme="dark"] .app-shell-root .kl-modal-close:hover { background: #302
   .quote-print-document > footer p { margin-top: 2px !important; font-size: 9px !important; }
   .quote-print-actions { display: none !important; }
 }
+
+/* Evita que o orçamento seja repetido em todas as páginas pelo mecanismo
+   de impressão do navegador: elementos position:fixed são replicados
+   em cada folha. O documento deve começar uma única vez no topo. */
+@media print {
+  body {
+    position: relative !important;
+  }
+  .quote-print-overlay {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .quote-print-document {
+    position: relative !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+}
