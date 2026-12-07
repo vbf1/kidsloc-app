@@ -25,7 +25,6 @@ Inclui tudo do Gratuito e acrescenta:
 - Recuperação de orçamentos com retornos agendados, acompanhamento de pendências e mensagens personalizadas.
 - Evidências de manutenção com fotos privadas vinculadas ao histórico dos equipamentos.
 - Fila de mensagens programadas com lembretes internos e texto pronto para abertura no WhatsApp.
-- Tarefas da equipe com atribuição a funcionários, prazos, prioridades e histórico de status.
 - Painel de inteligência gerencial com indicadores financeiros e operacionais, itens mais locados, equipamentos sem movimentação e recomendações.
 
 ### Permissões avançadas da equipe
