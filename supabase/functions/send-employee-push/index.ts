@@ -458,6 +458,60 @@ Deno.serve(async (req: Request) => {
     if (!suppliedSecret || !expectedSecret || suppliedSecret !== expectedSecret) {
       return reply({ error: "Webhook não autorizado." }, 401);
     }
+    if (body?.action === "customer_message_reminders") {
+      // Notify only the employee who scheduled the contact. The push contains no
+      // customer name, phone number, address, or message text.
+      const nowIso = new Date().toISOString();
+      const dueSchedules = await fetchAllRows<any>(admin.from("customer_message_schedules")
+        .select("id,company_id,created_by,scheduled_at")
+        .eq("status", "pending")
+        .is("reminder_notified_at", null)
+        .lte("scheduled_at", nowIso)
+        .order("scheduled_at", { ascending: true })
+        .limit(200));
+      let notified = 0;
+      let skipped = 0;
+      for (const schedule of dueSchedules) {
+        const { data: subscription, error: subscriptionError } = await admin.rpc(
+          "get_company_subscription_status",
+          { p_company_id: schedule.company_id },
+        );
+        if (subscriptionError) throw subscriptionError;
+        const row = Array.isArray(subscription) ? subscription[0] : subscription;
+        if (row?.premium_access !== true) { skipped++; continue; }
+
+        let recipients: string[] = schedule.created_by ? [schedule.created_by] : [];
+        if (!recipients.length) {
+          const admins = await fetchAllRows<any>(admin.from("company_members")
+            .select("user_id").eq("company_id", schedule.company_id)
+            .in("role", ["owner", "admin"]).order("user_id"));
+          recipients = admins.map((member) => String(member.user_id));
+        }
+        const branding = await getCompanyBranding(admin, schedule.company_id);
+        let sentForSchedule = 0;
+        for (const userId of recipients) {
+          const title = "Contato agendado • " + branding.name;
+          const message = "Você tem um retorno de cliente programado. Abra o KidsLoc para consultar a mensagem.";
+          const [fcm, web] = await Promise.all([
+            sendFcmNotifications(admin, schedule.company_id, title, message, userId),
+            sendWebPushNotifications(admin, schedule.company_id, title, message, userId),
+          ]);
+          sentForSchedule += fcm.sent + web.sent;
+        }
+        if (sentForSchedule > 0) {
+          const { error: updateError } = await admin.from("customer_message_schedules")
+            .update({ reminder_notified_at: nowIso })
+            .eq("id", schedule.id).eq("status", "pending")
+            .is("reminder_notified_at", null);
+          if (updateError) throw updateError;
+          notified += sentForSchedule;
+        } else {
+          skipped++;
+        }
+      }
+      return reply({ ok: true, evaluated: dueSchedules.length, notifications_sent: notified, skipped });
+    }
+
     if (body?.action === "event_reminders") {
       // Cron is authenticated with the same Vault-backed secret as the existing
       // database webhook. No user session or paid notification provider is used.
