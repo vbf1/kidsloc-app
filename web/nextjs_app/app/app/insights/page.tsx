@@ -115,7 +115,12 @@ export default function InsightsPage() {
       body: { company_id: workspace.companyId, question: aiQuestion.trim() },
     });
     if (invokeError) {
-      const responseMessage = (data as { error?: string } | null)?.error;
+      let responseMessage = (data as { error?: string } | null)?.error;
+      const response = (invokeError as { context?: Response }).context;
+      if (!responseMessage && response instanceof Response) {
+        const payload = await response.clone().json().catch(() => null) as { error?: string } | null;
+        responseMessage = payload?.error;
+      }
       setAiError(responseMessage || invokeError.message || 'Não foi possível consultar o assistente.');
     } else if (typeof data?.answer === 'string') {
       setAiAnswer(data.answer);
