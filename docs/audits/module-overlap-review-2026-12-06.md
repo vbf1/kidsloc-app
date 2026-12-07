@@ -76,7 +76,7 @@ O ponto de entrada Flutter abre `KidsLocWebApp` quando a configuração está pr
 - PR #176: centralização do convite de funcionários; verificações web e Supabase passaram. As Edge Functions `manage-employees` e `invite-company-member` foram atualizadas no Supabase, ambas ativas com JWT verification.
 - PR #177: remoção das telas nativas Flutter inacessíveis; formatação, análise e testes Flutter concluídos com sucesso.
 - PR #174: políticas SELECT duplicadas removidas do repositório e do Supabase; as políticas equivalentes restantes foram verificadas.
-- PR #178: consolidou os gatilhos `updated_at` no banco remoto; a migration versionada aguarda CI antes da integração ao repositório.
+- PR #178: consolidou os gatilhos `updated_at` no banco remoto e integrou a migration versionada após CI completo (reset local, E2E e pgTAP aprovados). Os quatro gatilhos foram conferidos apontando para `set_updated_at()`.
 - PR #179: remove a RPC legada `add_company_member`; migration e suíte pgTAP em validação.
 - Nenhuma tabela de dados foi apagada ou mesclada.
 - A conferência visual final no navegador/celular ainda precisa ser feita após a publicação.
