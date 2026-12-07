@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 select ok(
   to_regclass('private.edge_rate_limits') is not null,
@@ -33,6 +33,12 @@ select ok(
 select ok(
   public.consume_edge_rate_limit('pgTAP:edge-rate-limit:sequence', 2, 60),
   'second request within the limit is allowed'
+);
+select is(
+  (select length(bucket_hash) from private.edge_rate_limits
+   where bucket_hash = encode(extensions.digest(convert_to('pgTAP:edge-rate-limit:sequence', 'UTF8'), 'sha256'), 'hex')),
+  64,
+  'rate limit bucket identifiers are stored as SHA-256 hashes'
 );
 select ok(
   not public.consume_edge_rate_limit('pgTAP:edge-rate-limit:sequence', 2, 60),
