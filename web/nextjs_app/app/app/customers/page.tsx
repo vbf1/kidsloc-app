@@ -8,6 +8,7 @@ import { AppShell } from '../../../components/app-shell';
 import { CustomerForm } from '../../../components/customer-form';
 import { CustomerList } from '../../../components/customer-list';
 import { CustomerHistory } from '../../../components/customer-history';
+import { CompactListActions } from '../../../components/compact-list-actions';
 import { WorkspaceModal } from '../../../components/workspace-modal';
 import { matchesCustomerSearch, normalizeCustomer, type CustomerFormValues, type CustomerRecord } from '../../../lib/customers';
 import { useResponsivePageSize } from '../../../lib/use-responsive-page-size';
@@ -55,6 +56,7 @@ export default function CustomersPage() {
     const resolvedPage = typeof nextPage === 'function' ? nextPage(page) : nextPage;
     setPagination({ page: resolvedPage, pageSize });
   }
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
@@ -188,7 +190,7 @@ export default function CustomersPage() {
     setRefreshIndex((current) => current + 1);
   }
   function clearSearch() {
-    setSearchDraft(''); setSearchTerm(''); setPage(0); 
+    setSearchDraft(''); setSearchTerm(''); setSearchOpen(false); setPage(0); 
     setRefreshIndex((current) => current + 1);
   }
   function changePage(nextPage: number) { setPage(nextPage);  }
@@ -220,13 +222,9 @@ export default function CustomersPage() {
   return (
     <AppShell companyName={companyName} email={email} role={role} companyId={companyId ?? undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={signingOut} onSignOut={signOut}>
       <section className="kl-workspace-refresh" aria-labelledby="customers-title">
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8054d8]">Gestão da empresa</p>
-            <h1 id="customers-title" className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Clientes</h1>
-            <p className="mt-2 text-sm text-gray-500">Cadastre e mantenha os dados dos seus clientes organizados.</p>
-          </div>
-          {!formOpen && <button type="button" onClick={openNewCustomer} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6e43c4]">+ Novo cliente</button>}
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8054d8]">Gestão da empresa</p><h1 id="customers-title" className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Clientes</h1><p className="mt-2 text-sm text-gray-500">Cadastre e mantenha os dados dos seus clientes organizados.</p></div>
+          {!formOpen && <CompactListActions searchOpen={searchOpen} onToggleSearch={() => setSearchOpen((value) => !value)} onAdd={openNewCustomer} addLabel="Novo cliente" />}
         </div>
         {notice && !formOpen && <p role="status" className="mb-4 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</p>}
         <WorkspaceModal open={formOpen} title={editingCustomer ? 'Editar cliente' : 'Novo cliente'} description="Mantenha os dados e contatos organizados em um só lugar." onClose={closeForm} size="lg">
@@ -240,7 +238,7 @@ export default function CustomersPage() {
         <WorkspaceModal open={Boolean(viewingCustomer)} title={viewingCustomer ? viewingCustomer.name : 'Dados do cliente'} description="Informações completas do cadastro." onClose={() => setViewingCustomer(null)} size="lg">
           {viewingCustomer && <div className="space-y-5"><div className="rounded-2xl bg-purple-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-purple-600">Contato principal</p><p className="mt-1 text-xl font-bold text-gray-900">{formatPhoneDisplay(viewingCustomer.phone)}</p><p className="mt-1 text-sm text-gray-600">{viewingCustomer.email || 'E-mail não informado'}</p></div><dl className="grid gap-4 sm:grid-cols-2">{[[viewingCustomer.cnpj ? 'CNPJ' : 'CPF', viewingCustomer.cnpj || viewingCustomer.cpf],['RG',viewingCustomer.rg],['CEP',viewingCustomer.zip],['Endereço',viewingCustomer.address],['Bairro',viewingCustomer.neighborhood],['Cidade / UF',viewingCustomer.city_state]].map(([label,value]) => <div key={label}><dt className="text-xs font-semibold text-gray-400">{label}</dt><dd className="mt-1 break-words text-sm text-gray-800">{value || 'Não informado'}</dd></div>)}<div className="sm:col-span-2"><dt className="text-xs font-semibold text-gray-400">Observações</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-gray-800">{viewingCustomer.notes || 'Nenhuma observação'}</dd></div></dl><CustomerHistory companyId={companyId} customerId={viewingCustomer.id} canViewFinance={role === 'admin'} /><div className="flex justify-end gap-2 border-t border-gray-100 pt-4"><button type="button" onClick={() => setViewingCustomer(null)} className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700">Fechar</button><button type="button" onClick={() => { const selected=viewingCustomer; setViewingCustomer(null); openEditCustomer(selected); }} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white">Editar cliente</button></div></div>}
         </WorkspaceModal>
-        <form onSubmit={submitSearch} className="mb-4 flex flex-col gap-2 rounded-2xl border border-purple-100 bg-white p-3 sm:flex-row">
+        {searchOpen && <form onSubmit={submitSearch} className="mb-4 flex flex-col gap-2 rounded-2xl border border-purple-100 bg-white p-3 sm:flex-row">
           <label htmlFor="customer-search" className="sr-only">Pesquisar clientes por nome, telefone, e-mail ou CPF</label>
           <input id="customer-search" type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)}
             placeholder="Buscar por nome, telefone, e-mail ou CPF"
@@ -249,7 +247,7 @@ export default function CustomersPage() {
             <button type="submit" className="flex-1 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-700 sm:flex-none">Pesquisar</button>
             {searchTerm && <button type="button" onClick={clearSearch} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Limpar</button>}
           </div>
-        </form>
+        </form>}
         {listError && <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between">
           <p role="alert">{listError}</p><button type="button" onClick={() => setRefreshIndex((current) => current + 1)} className="font-semibold underline">Tentar novamente</button>
         </div>}

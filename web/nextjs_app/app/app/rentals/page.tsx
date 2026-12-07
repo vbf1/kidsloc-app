@@ -9,6 +9,7 @@ import { AppShell } from '../../../components/app-shell';
 import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { RentalForm } from '../../../components/rental-form';
 import { RentalList } from '../../../components/rental-list';
+import { CompactListActions } from '../../../components/compact-list-actions';
 import { WorkspaceModal } from '../../../components/workspace-modal';
 import { SearchablePicker } from '../../../components/searchable-picker';
 import {
@@ -96,6 +97,7 @@ export default function RentalsPage() {
   const [completionError, setCompletionError] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
   useCompanyRealtimeRefresh(companyId, ['rentals', 'rental_items', 'rental_item_units', 'rental_responsibles', 'rental_events', 'product_units', 'financial_transactions', 'payments'], () => setRefreshIndex((value) => value + 1));
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | RentalStatus>('all');
@@ -510,6 +512,7 @@ export default function RentalsPage() {
     setNotice('');
   }
   function clearFilters() {
+    setSearchOpen(false);
     setSearchDraft('');
     setSearchTerm('');
     setStatusFilter('all');
@@ -536,9 +539,9 @@ export default function RentalsPage() {
     <AppShell companyName={companyName} email={email} role={role} companyId={companyId ?? undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={signingOut} onSignOut={signOut}>
       <section className="kl-workspace-refresh" aria-labelledby="rentals-title">
         <WorkspaceModuleTabs ariaLabel="Locações e agenda" items={[{ label: "Locações", href: "/app/rentals/" }, { label: "Agenda", href: "/app/calendar/" }]} />
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-5 flex items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8054d8]">Gestão da empresa</p><h1 id="rentals-title" className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Locações</h1><p className="mt-2 text-sm text-gray-500">Acompanhe reservas, períodos, itens e funcionários responsáveis.</p></div>
-          {!formOpen && <button type="button" onClick={openNewRental} className="rounded-xl bg-[#8054d8] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#6e43c4]">+ Nova locação</button>}
+          {!formOpen && <CompactListActions searchOpen={searchOpen} onToggleSearch={() => setSearchOpen((value) => !value)} onAdd={openNewRental} addLabel="Nova locação" />}
         </div>
         {notice && !formOpen && <div role="status" className="mb-4 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</div>}
         <WorkspaceModal zIndex={150} open={Boolean(rentalPaymentStageConfirmation)} title={rentalPaymentStageConfirmation?.stage === 'deposit' ? (rentalPaymentStageConfirmation.applyDefault ? 'Aplicar sinal padrão nesta locação?' : 'Confirmar pagamento do sinal') : 'Confirmar quitação do saldo'} description={rentalPaymentStageConfirmation?.applyDefault ? 'Esta locação foi criada antes do controle de sinal. O valor só será preenchido depois da sua confirmação.' : 'Informe como o cliente realizou o pagamento antes de confirmar.'} onClose={() => { if (!rentalPaymentSaving) setRentalPaymentStageConfirmation(null); }} size="md">
@@ -677,7 +680,7 @@ export default function RentalsPage() {
             </div>
           </div>}
         </WorkspaceModal>
-        <form onSubmit={submitSearch} className="mb-4 rounded-2xl border border-purple-100 bg-white p-3">
+        {searchOpen && <form onSubmit={submitSearch} className="mb-4 rounded-2xl border border-purple-100 bg-white p-3">
           <label htmlFor="rental-search" className="sr-only">Pesquisar locações</label>
           <input id="rental-search" type="search" value={searchDraft} onChange={(event) => setSearchDraft(event.target.value)} placeholder="Buscar por número, cliente, item ou responsável" className="block w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100" />
           <div className="mt-3 flex flex-col gap-3 border-t border-gray-100 pt-3 sm:flex-row sm:items-end sm:justify-between">
@@ -692,7 +695,7 @@ export default function RentalsPage() {
               <button type="button" onClick={clearFilters} className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700">Limpar</button>
             </div>
           </div>
-        </form>
+        </form>}
         {listError && <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"><p role="alert">{listError}</p><button type="button" onClick={() => setRefreshIndex((current) => current + 1)} className="font-semibold underline">Tentar novamente</button></div>}
         <RentalList rentals={visibleRentals} loading={listLoading} totalCount={filteredRentals.length} page={page} pageSize={pageSize}
           onPageChange={(next) => setPage(Math.max(0, Math.min(next, pageCount - 1)))} onEdit={openEditRental} onComplete={(rental) => { setCompletionError(''); setRentalToComplete(rental); }} onView={(rental) => { setRentalPaymentSummary(null); setRentalPaymentError(''); setPortalLink(''); setPortalLinkError(''); setRentalPaymentLoading(Boolean(companyId && supabase && role !== 'staff')); setViewingRental(rental); }} />
