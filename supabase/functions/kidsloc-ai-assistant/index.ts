@@ -35,7 +35,8 @@ Deno.serve(async (req) => {
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    const publishableKeys = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}");
+    const anonKey = publishableKeys.default || Deno.env.get("SUPABASE_ANON_KEY");
     const apiKey = Deno.env.get("KIDSLOC_AI_API_KEY");
     const apiUrl = Deno.env.get("KIDSLOC_AI_API_URL") || "https://api.openai.com/v1/chat/completions";
     const model = Deno.env.get("KIDSLOC_AI_MODEL") || "gpt-4o-mini";
