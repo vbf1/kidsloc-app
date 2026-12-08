@@ -449,15 +449,23 @@ export default function LeadProspectingPage() {
         <div className="mt-4 space-y-3">
           {results.slice(page * pageSize, (page + 1) * pageSize).map((item) => {
             const duplicate = duplicateIds.has(item.id);
-            return <label key={item.id} className={'flex cursor-pointer gap-3 rounded-xl border p-4 transition ' + (duplicate ? 'border-gray-100 bg-gray-50 opacity-70' : selected.includes(item.id) ? 'border-purple-300 bg-purple-50/60' : 'border-gray-200 hover:border-purple-200')}>
-              <input type="checkbox" className="mt-1 size-4 accent-[#8054d8]" checked={selected.includes(item.id)} disabled={duplicate || saving} onChange={() => toggleSelected(item.id)} />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2"><strong className="text-sm text-gray-900">{item.name}</strong>{duplicate && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600">Possível duplicado</span>}</span>
-                <span className="mt-1 block text-xs text-gray-500">{item.category}{item.address ? ' • ' + item.address : ''}</span>
-                <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">{item.phone && <span>Tel.: {item.phone}</span>}{item.mobile && <span>Celular: {item.mobile}</span>}{item.whatsapp && <span>WhatsApp: {item.whatsapp}</span>}{item.email && <span>{item.email}</span>}{item.website && <span>{item.website}</span>}</span>
-                <span className="mt-2 block space-y-1 text-xs text-gray-600">{item.openingHours && <span className="block">Funcionamento: {item.openingHours}</span>}{item.brand && <span className="block">Marca: {item.brand}</span>}{item.operator && <span className="block">Responsável: {item.operator}</span>}{item.description && <span className="block">{item.description}</span>}</span><span className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-[#6840bd]">{item.instagram && <span>Instagram: {item.instagram}</span>}{item.facebook && <span>Facebook: {item.facebook}</span>}{item.linkedin && <span>LinkedIn: {item.linkedin}</span>}</span><span className="mt-2 inline-block text-xs font-semibold text-[#6840bd]" onClick={(event) => event.stopPropagation()}><a href={item.osmUrl} target="_blank" rel="noreferrer">Ver no OpenStreetMap ↗</a></span>
-              </span>
-            </label>;
+            return <div key={item.id} className={'flex gap-3 rounded-xl border p-3 transition ' + (duplicate ? 'border-gray-100 bg-gray-50 opacity-70' : selected.includes(item.id) ? 'border-purple-300 bg-purple-50/60' : 'border-gray-200 hover:border-purple-200')}>
+              <input type="checkbox" aria-label={'Selecionar ' + item.name} className="mt-1 size-4 shrink-0 accent-[#8054d8]" checked={selected.includes(item.id)} disabled={duplicate || saving} onChange={() => toggleSelected(item.id)} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2"><strong className="text-sm text-gray-900">{item.name}</strong>{duplicate && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600">Possível duplicado</span>}</div>
+                <p className="mt-1 text-xs text-gray-500">{item.category}{item.address ? ' • ' + item.address : ''}</p>
+                {(item.phone || item.mobile || item.whatsapp) && <p className="mt-2 text-xs text-gray-600">{item.phone || item.mobile || item.whatsapp}</p>}
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs font-semibold text-[#6840bd]">Ver dados completos</summary>
+                  <div className="mt-2 space-y-1 text-xs leading-5 text-gray-600">
+                    {item.phone && <p>Telefone: {item.phone}</p>}{item.mobile && <p>Celular: {item.mobile}</p>}{item.whatsapp && <p>WhatsApp: {item.whatsapp}</p>}{item.email && <p>E-mail: {item.email}</p>}{item.website && <p>Site: {item.website}</p>}
+                    {item.openingHours && <p>Funcionamento: {item.openingHours}</p>}{item.brand && <p>Marca: {item.brand}</p>}{item.operator && <p>Responsável: {item.operator}</p>}{item.description && <p>{item.description}</p>}
+                    {item.instagram && <p>Instagram: {item.instagram}</p>}{item.facebook && <p>Facebook: {item.facebook}</p>}{item.linkedin && <p>LinkedIn: {item.linkedin}</p>}
+                  </div>
+                </details>
+                <a className="mt-2 inline-block text-xs font-semibold text-[#6840bd]" href={item.osmUrl} target="_blank" rel="noreferrer">Ver no OpenStreetMap ↗</a>
+              </div>
+            </div>;
           })}
         </div>
         <Pagination totalCount={results.length} page={page} pageSize={pageSize} onPageChange={setPage}/>
