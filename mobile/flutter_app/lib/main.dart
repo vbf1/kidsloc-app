@@ -23,7 +23,10 @@ Future<void> main() async {
   await AppLanguageController.load();
   runApp(const KidsLocApp());
   if (defaultTargetPlatform == TargetPlatform.android) {
-    unawaited(PushNotifications.initialize().catchError((Object error) {
+    unawaited(PushNotifications.initialize(
+      supabaseUrl: supabaseUrl,
+      publishableKey: supabasePublishableKey,
+    ).catchError((Object error) {
       debugPrint('KidsLoc: Firebase Messaging não foi inicializado: $error');
     }));
   }
