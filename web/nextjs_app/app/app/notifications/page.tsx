@@ -217,7 +217,7 @@ export default function NotificationsPage() {
                           <span className="font-semibold text-gray-900">{item.title}</span>
                           {!item.read_at && <span className="size-2 rounded-full bg-purple-600" aria-label="Não lida" />}
                         </span>
-                        <span className="mt-1 block text-sm leading-6 text-gray-600">{item.body}</span>
+                        <span className="mt-1 block line-clamp-2 text-sm leading-5 text-gray-600">{item.body}</span>
                         <span className="mt-2 block text-xs text-gray-400">{formatDate(item.created_at)}</span>
                       </span>
                       <span className="pt-2 text-xs font-semibold text-purple-700">Abrir</span>
