@@ -64,8 +64,8 @@ export function RentalList({ rentals, loading, totalCount, page, pageSize, onPag
           </table>
         </div>
       </div>
-      <div className="divide-y divide-purple-100 overflow-hidden rounded-xl border border-purple-100 bg-white lg:hidden">
-        {rentals.map((rental) => <article key={rental.id} role="button" tabIndex={0} onClick={() => onView(rental)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onView(rental); } }} aria-label={'Ver locação #' + rental.rental_number} className="cursor-pointer px-3 py-3 transition hover:bg-purple-50/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400">
+      <div className="space-y-3 lg:hidden">
+        {rentals.map((rental) => <article key={rental.id} role="button" tabIndex={0} onClick={() => onView(rental)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onView(rental); } }} aria-label={'Ver locação #' + rental.rental_number} className="cursor-pointer rounded-2xl border border-purple-200 border-l-4 border-l-[#8054d8] bg-white px-4 py-4 shadow-sm transition hover:border-purple-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500 active:bg-purple-50/40">
           <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-gray-400">Locação #{rental.rental_number}</p><h3 className="mt-0.5 text-sm font-bold text-gray-900">{rental.customer_name}</h3></div><RentalStatus status={rental.status} /></div>
           <p className="mt-1.5 text-xs text-gray-600">{formatRentalDate(rental.start_date)} – {formatRentalDate(rental.end_date)}</p>
           <p className="text-[11px] text-gray-400">{rental.start_time?.slice(0,5) ?? '—'} às {rental.end_time?.slice(0,5) ?? '—'} · {rental.delivery_method === 'delivery' ? 'Entrega' : 'Retirada'}</p>
