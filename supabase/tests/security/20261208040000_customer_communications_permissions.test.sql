@@ -41,7 +41,7 @@ select throws_ok(
  $$ insert into public.customer_message_logs(company_id,recipient_name,recipient_phone,message_body,created_by)
     values ('b2000000-0000-4000-8000-000000000001','Outro','31999990001','Tentativa','b1000000-0000-4000-8000-000000000002') $$,
  '42501',
- 'new row violates row-level security policy for table "customer_message_logs"',
+ 'new row violates row-level security policy "customer_message_logs_module_insert" for table "customer_message_logs"',
  'staff without Customers create permission cannot insert message history'
 );
 
