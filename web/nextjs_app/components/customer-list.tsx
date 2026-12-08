@@ -41,10 +41,9 @@ export function CustomerList({ customers, loading, totalCount, page, pageSize, o
           </table>
         </div>
       </div>
-      <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-purple-100 bg-white lg:hidden">
-        {customers.map((customer) => <li key={customer.id} role="button" tabIndex={0} onClick={() => onView(customer)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(customer); } }} className="cursor-pointer px-3 py-3 transition hover:bg-purple-50/50">
-          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="break-words font-bold text-gray-900">{customer.name}</h2><p className="mt-1 break-all text-sm text-gray-600">{displayValue(customer.phone)}</p><p className="mt-1 break-all text-xs text-gray-500">{customer.email || 'Sem e-mail'}</p></div><EditButton onClick={() => onEdit(customer)} /></div>
-          <div className="hidden">Cadastro: {formatDate(customer.created_at)} · Toque para ver detalhes</div>
+      <ul className="space-y-3 lg:hidden">
+        {customers.map((customer) => <li key={customer.id} role="button" tabIndex={0} onClick={() => onView(customer)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onView(customer); } }} className="cursor-pointer rounded-2xl border border-purple-200 border-l-4 border-l-[#8054d8] bg-white px-4 py-3 shadow-sm transition hover:border-purple-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-500">
+          <div className="flex items-center justify-between gap-3"><div className="min-w-0"><h2 className="truncate font-bold text-gray-900">{customer.name}</h2><p className="mt-1 text-sm text-gray-600">{displayValue(customer.phone)}</p></div><span className="shrink-0 text-xs font-semibold text-[#6840bd]">Ver detalhes →</span></div>
         </li>)}
       </ul>
       <div className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
