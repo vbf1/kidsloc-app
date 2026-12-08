@@ -22,7 +22,6 @@ class PushNotifications {
   static bool _initialized = false;
   static String? _companyId;
   static String? _userId;
-  static String? _accessToken;
   static SupabaseClient? _sessionClient;
   static String? _supabaseUrl;
   static String? _publishableKey;
@@ -142,7 +141,6 @@ class PushNotifications {
         : client;
     _companyId = companyId;
     _userId = resolvedUserId;
-    _accessToken = accessToken;
     _sessionClient = sessionClient;
 
     if (previousClient != null &&
@@ -225,7 +223,6 @@ class PushNotifications {
     ++_sessionGeneration;
     _companyId = null;
     _userId = null;
-    _accessToken = null;
     _sessionClient = null;
 
     await _tokenRefreshSubscription?.cancel();
@@ -241,16 +238,19 @@ class PushNotifications {
       // Queue cleanup immediately, before awaiting Firebase, so a new session
       // cannot enqueue its registration ahead of this deletion.
       await _enqueueTokenWrite(() async {
-        final token = await FirebaseMessaging.instance.getToken();
-        if (token == null || token.isEmpty) return;
-        final cleanupClient = sessionClient ?? client;
-        await cleanupClient
-            .from('fcm_device_tokens')
-            .delete()
-            .eq('token', token)
-            .eq('user_id', userId);
-        if (sessionClient != null && !identical(sessionClient, client)) {
-          await sessionClient.dispose();
+        try {
+          final token = await FirebaseMessaging.instance.getToken();
+          if (token == null || token.isEmpty) return;
+          final cleanupClient = sessionClient ?? client;
+          await cleanupClient
+              .from('fcm_device_tokens')
+              .delete()
+              .eq('token', token)
+              .eq('user_id', userId);
+        } finally {
+          if (sessionClient != null && !identical(sessionClient, client)) {
+            await sessionClient.dispose();
+          }
         }
       });
     } catch (error) {
