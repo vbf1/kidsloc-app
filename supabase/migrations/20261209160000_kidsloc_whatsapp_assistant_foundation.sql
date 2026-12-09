@@ -99,6 +99,15 @@ begin
     where singleton = true
   returning * into v_settings;
 
+  if v_settings.monthly_ai_requests_used >= v_settings.monthly_free_ai_requests then
+    update public.kidsloc_whatsapp_assistant_settings
+      set assistant_enabled = false,
+          paused_reason = 'Cota gratuita de IA esgotada',
+          updated_at = pg_catalog.now()
+      where singleton = true
+    returning * into v_settings;
+  end if;
+
   return pg_catalog.jsonb_build_object(
     'allowed', true, 'used', v_settings.monthly_ai_requests_used,
     'limit', v_settings.monthly_free_ai_requests,
@@ -175,7 +184,10 @@ as $$
     'used', monthly_ai_requests_used,
     'remaining', greatest(0, monthly_free_ai_requests - monthly_ai_requests_used),
     'usage_month', usage_month,
-    'paused_reason', paused_reason
+    'paused_reason', paused_reason,
+    'whatsapp_replies_limit', monthly_free_whatsapp_replies,
+    'whatsapp_replies_used', monthly_whatsapp_replies_used,
+    'whatsapp_replies_remaining', greatest(0, monthly_free_whatsapp_replies - monthly_whatsapp_replies_used)
   )
   from public.kidsloc_whatsapp_assistant_settings
   where singleton = true;
