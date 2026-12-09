@@ -257,6 +257,21 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      const phoneMatch = messageText.match(/\\+?55[\\s().-]*\\d{2}[\\s().-]*\\d{4,5}[\\s.-]*\\d{4}/);
+      let customerConversation: Array<{ sender_is_admin: boolean; message_text: string | null; received_at: string }> = [];
+      if (phoneMatch) {
+        const customerPhone = normalizePhone(phoneMatch[0]);
+        if (customerPhone.length === 12 || customerPhone.length === 13) {
+          const { data: conversation, error: conversationError } = await admin.from("kidsloc_whatsapp_messages")
+            .select("sender_is_admin,message_text,received_at")
+            .eq("sender_phone", customerPhone)
+            .order("received_at", { ascending: false })
+            .limit(30);
+          if (conversationError) throw conversationError;
+          customerConversation = (conversation || []).reverse();
+        }
+      }
+
       const response = await fetch(agentUrl, {
         method: "POST",
         headers: {
@@ -267,6 +282,7 @@ Deno.serve(async (req) => {
           source: "whatsapp",
           admin_phone: from,
           message: messageText,
+          customer_conversation: customerConversation,
           received_at: message.timestamp || null,
         }),
       });
