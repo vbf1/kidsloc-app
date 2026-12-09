@@ -192,7 +192,10 @@ Deno.serve(async (req) => {
     return json({ error: "Configuração segura do webhook incompleta." }, 503);
   }
 
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (declaredLength > 1_000_000) return json({ error: "Evento muito grande." }, 413);
   const rawBody = await req.text();
+  if (encoder.encode(rawBody).byteLength > 1_000_000) return json({ error: "Evento muito grande." }, 413);
   if (!await verifySignature(rawBody, req.headers.get("x-hub-signature-256"), appSecret)) {
     return json({ error: "Assinatura do webhook inválida." }, 401);
   }
