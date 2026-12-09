@@ -279,7 +279,7 @@ Deno.serve(async (req) => {
         ? result.answer
         : "A solicitação foi processada, mas o agente não retornou uma resposta em texto.";
       const quotaNotice = Number(credit.remaining) === 0
-        ? "\\n\\nA cota gratuita de IA deste mês foi consumida. O assistente foi pausado automaticamente para evitar novas chamadas."
+        ? "\n\nA cota gratuita de IA deste mês foi consumida. O assistente foi pausado automaticamente para evitar novas chamadas."
         : "";
       await sendWhatsApp(admin, from, answer + quotaNotice);
     }
