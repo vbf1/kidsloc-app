@@ -113,7 +113,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_settings public.kidsloc_whatsapp_assistant_settings%rowtype;
   v_month date := pg_catalog.date_trunc('month', pg_catalog.now())::date;
@@ -161,7 +161,7 @@ begin
     'reason', null
   );
 end;
-$;
+$$;
 
 create or replace function public.get_kidsloc_whatsapp_assistant_status()
 returns jsonb
