@@ -260,7 +260,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const phoneMatch = messageText.match(/\\+?55[\\s().-]*\\d{2}[\\s().-]*\\d{4,5}[\\s.-]*\\d{4}/);
+      const phoneMatch = messageText.match(/\+?55[\s().-]*\d{2}[\s().-]*\d{4,5}[\s.-]*\d{4}/);
       let customerConversation: Array<{ sender_is_admin: boolean; message_text: string | null; received_at: string }> = [];
       if (phoneMatch) {
         const customerPhone = normalizePhone(phoneMatch[0]);
