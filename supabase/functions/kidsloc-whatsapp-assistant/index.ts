@@ -175,6 +175,7 @@ Deno.serve(async (req) => {
   const appSecret = Deno.env.get("WHATSAPP_APP_SECRET");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const configuredPhoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
 
   if (req.method === "GET") {
     const url = new URL(req.url);
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
-  if (!verifyToken || !appSecret || !supabaseUrl || !serviceRoleKey) {
+  if (!verifyToken || !appSecret || !supabaseUrl || !serviceRoleKey || !configuredPhoneNumberId) {
     return json({ error: "Configuração segura do webhook incompleta." }, 503);
   }
 
@@ -209,7 +210,11 @@ Deno.serve(async (req) => {
 
     const allowedAdmins = adminPhones();
     const messages = (payload.entry || []).flatMap((entry: any) =>
-      (entry.changes || []).flatMap((change: any) => change.value?.messages || [])
+      (entry.changes || []).flatMap((change: any) => {
+        const eventPhoneNumberId = String(change.value?.metadata?.phone_number_id || "");
+        if (eventPhoneNumberId !== configuredPhoneNumberId) return [];
+        return change.value?.messages || [];
+      })
     );
 
     for (const message of messages) {
