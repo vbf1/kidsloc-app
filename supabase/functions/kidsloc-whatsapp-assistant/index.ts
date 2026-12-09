@@ -33,6 +33,11 @@ function adminPhones() {
 }
 
 async function sendWhatsApp(admin: any, to: string, body: string) {
+  const token = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
+  const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
+  const version = Deno.env.get("WHATSAPP_GRAPH_API_VERSION");
+  if (!token || !phoneNumberId || !version) throw new Error("WhatsApp Cloud API não configurada.");
+
   // Conservative local cap: stop at 800 outbound replies/month, leaving a
   // safety margin below Meta's published monthly free service-message allowance.
   // Failed sends are counted too, which is intentionally conservative.
@@ -43,12 +48,9 @@ async function sendWhatsApp(admin: any, to: string, body: string) {
     return false;
   }
   const warning = Number(quota.remaining) <= 80
-    ? "\\n\\nAviso: o limite interno de segurança do WhatsApp está próximo."
+    ? "\n\nAviso: o limite interno de segurança do WhatsApp está próximo."
     : "";
   body = (body + warning).slice(0, 4000);
-  const token = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
-  const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
-  const version = Deno.env.get("WHATSAPP_GRAPH_API_VERSION");
   if (!token || !phoneNumberId || !version) throw new Error("WhatsApp Cloud API não configurada.");
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
     method: "POST",
@@ -240,8 +242,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const { data: credit, error: creditError } = await admin.schema("private")
-        .rpc("consume_kidsloc_whatsapp_ai_credit");
+      const { data: credit, error: creditError } = await admin.rpc("consume_kidsloc_whatsapp_ai_credit");
       if (creditError) throw creditError;
       if (!credit?.allowed) {
         const status = await getStatus(admin);
