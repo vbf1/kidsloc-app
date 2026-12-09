@@ -1,7 +1,7 @@
 -- WhatsApp support assistant foundation with a fail-closed AI credit gate.
 create schema if not exists private;
 
-create table if not exists private.kidsloc_whatsapp_assistant_settings (
+create table if not exists public.kidsloc_whatsapp_assistant_settings (
   singleton boolean primary key default true check (singleton),
   assistant_enabled boolean not null default false,
   monthly_free_ai_requests integer not null default 0 check (monthly_free_ai_requests >= 0),
@@ -11,11 +11,11 @@ create table if not exists private.kidsloc_whatsapp_assistant_settings (
   updated_at timestamptz not null default now()
 );
 
-insert into private.kidsloc_whatsapp_assistant_settings (singleton)
+insert into public.kidsloc_whatsapp_assistant_settings (singleton)
 values (true)
 on conflict (singleton) do nothing;
 
-create table if not exists private.kidsloc_whatsapp_messages (
+create table if not exists public.kidsloc_whatsapp_messages (
   id uuid primary key default gen_random_uuid(),
   wa_message_id text not null unique,
   sender_phone text not null,
@@ -27,36 +27,36 @@ create table if not exists private.kidsloc_whatsapp_messages (
 );
 
 create index if not exists kidsloc_whatsapp_messages_sender_received_idx
-  on private.kidsloc_whatsapp_messages (sender_phone, received_at desc);
+  on public.kidsloc_whatsapp_messages (sender_phone, received_at desc);
 create index if not exists kidsloc_whatsapp_messages_expiry_idx
-  on private.kidsloc_whatsapp_messages (expires_at);
+  on public.kidsloc_whatsapp_messages (expires_at);
 
-revoke all on table private.kidsloc_whatsapp_assistant_settings from public, anon, authenticated;
-revoke all on table private.kidsloc_whatsapp_messages from public, anon, authenticated;
-grant all on table private.kidsloc_whatsapp_assistant_settings to service_role;
-grant all on table private.kidsloc_whatsapp_messages to service_role;
+alter table public.kidsloc_whatsapp_assistant_settings enable row level security;\nalter table public.kidsloc_whatsapp_messages enable row level security;\nrevoke all on table public.kidsloc_whatsapp_assistant_settings from public, anon, authenticated;
+revoke all on table public.kidsloc_whatsapp_messages from public, anon, authenticated;
+grant all on table public.kidsloc_whatsapp_assistant_settings to service_role;
+grant all on table public.kidsloc_whatsapp_messages to service_role;
 
-create or replace function private.consume_kidsloc_whatsapp_ai_credit()
+create or replace function public.consume_kidsloc_whatsapp_ai_credit()
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_settings private.kidsloc_whatsapp_assistant_settings%rowtype;
+  v_settings public.kidsloc_whatsapp_assistant_settings%rowtype;
   v_month date := pg_catalog.date_trunc('month', pg_catalog.now())::date;
 begin
-  insert into private.kidsloc_whatsapp_assistant_settings (singleton)
+  insert into public.kidsloc_whatsapp_assistant_settings (singleton)
   values (true)
   on conflict (singleton) do nothing;
 
   select * into v_settings
-  from private.kidsloc_whatsapp_assistant_settings
+  from public.kidsloc_whatsapp_assistant_settings
   where singleton = true
   for update;
 
   if v_settings.usage_month <> v_month then
-    update private.kidsloc_whatsapp_assistant_settings
+    update public.kidsloc_whatsapp_assistant_settings
       set usage_month = v_month,
           monthly_ai_requests_used = 0,
           updated_at = pg_catalog.now()
@@ -68,14 +68,14 @@ begin
     return pg_catalog.jsonb_build_object(
       'allowed', false, 'used', v_settings.monthly_ai_requests_used,
       'limit', v_settings.monthly_free_ai_requests,
-      'remaining', pg_catalog.greatest(0, v_settings.monthly_free_ai_requests - v_settings.monthly_ai_requests_used),
+      'remaining', greatest(0, v_settings.monthly_free_ai_requests - v_settings.monthly_ai_requests_used),
       'reason', coalesce(v_settings.paused_reason, 'Assistente pausado')
     );
   end if;
 
   if v_settings.monthly_free_ai_requests <= 0
      or v_settings.monthly_ai_requests_used >= v_settings.monthly_free_ai_requests then
-    update private.kidsloc_whatsapp_assistant_settings
+    update public.kidsloc_whatsapp_assistant_settings
       set assistant_enabled = false,
           paused_reason = 'Créditos gratuitos de IA esgotados',
           updated_at = pg_catalog.now()
@@ -88,7 +88,7 @@ begin
     );
   end if;
 
-  update private.kidsloc_whatsapp_assistant_settings
+  update public.kidsloc_whatsapp_assistant_settings
     set monthly_ai_requests_used = monthly_ai_requests_used + 1,
         updated_at = pg_catalog.now()
     where singleton = true
@@ -97,13 +97,13 @@ begin
   return pg_catalog.jsonb_build_object(
     'allowed', true, 'used', v_settings.monthly_ai_requests_used,
     'limit', v_settings.monthly_free_ai_requests,
-    'remaining', pg_catalog.greatest(0, v_settings.monthly_free_ai_requests - v_settings.monthly_ai_requests_used),
+    'remaining', greatest(0, v_settings.monthly_free_ai_requests - v_settings.monthly_ai_requests_used),
     'reason', null
   );
 end;
 $$;
 
-create or replace function private.get_kidsloc_whatsapp_assistant_status()
+create or replace function public.get_kidsloc_whatsapp_assistant_status()
 returns jsonb
 language sql
 security definer
@@ -113,15 +113,15 @@ as $$
     'enabled', assistant_enabled,
     'monthly_limit', monthly_free_ai_requests,
     'used', monthly_ai_requests_used,
-    'remaining', pg_catalog.greatest(0, monthly_free_ai_requests - monthly_ai_requests_used),
+    'remaining', greatest(0, monthly_free_ai_requests - monthly_ai_requests_used),
     'usage_month', usage_month,
     'paused_reason', paused_reason
   )
-  from private.kidsloc_whatsapp_assistant_settings
+  from public.kidsloc_whatsapp_assistant_settings
   where singleton = true;
 $$;
 
-create or replace function private.set_kidsloc_whatsapp_assistant_state(
+create or replace function public.set_kidsloc_whatsapp_assistant_state(
   p_enabled boolean,
   p_monthly_free_ai_requests integer default null,
   p_reason text default null
@@ -132,18 +132,18 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_settings private.kidsloc_whatsapp_assistant_settings%rowtype;
+  v_settings public.kidsloc_whatsapp_assistant_settings%rowtype;
   v_month date := pg_catalog.date_trunc('month', pg_catalog.now())::date;
 begin
   if p_monthly_free_ai_requests is not null and (p_monthly_free_ai_requests < 0 or p_monthly_free_ai_requests > 100000) then
     raise exception 'Limite mensal inválido';
   end if;
 
-  insert into private.kidsloc_whatsapp_assistant_settings (singleton)
+  insert into public.kidsloc_whatsapp_assistant_settings (singleton)
   values (true)
   on conflict (singleton) do nothing;
 
-  update private.kidsloc_whatsapp_assistant_settings
+  update public.kidsloc_whatsapp_assistant_settings
   set assistant_enabled = p_enabled,
       monthly_free_ai_requests = coalesce(p_monthly_free_ai_requests, monthly_free_ai_requests),
       usage_month = case when usage_month <> v_month then v_month else usage_month end,
@@ -157,13 +157,13 @@ begin
     'enabled', v_settings.assistant_enabled,
     'monthly_limit', v_settings.monthly_free_ai_requests,
     'used', v_settings.monthly_ai_requests_used,
-    'remaining', pg_catalog.greatest(0, v_settings.monthly_free_ai_requests - v_settings.monthly_ai_requests_used),
+    'remaining', greatest(0, v_settings.monthly_free_ai_requests - v_settings.monthly_ai_requests_used),
     'paused_reason', v_settings.paused_reason
   );
 end;
 $$;
 
-create or replace function private.purge_expired_kidsloc_whatsapp_messages()
+create or replace function public.purge_expired_kidsloc_whatsapp_messages()
 returns integer
 language plpgsql
 security definer
@@ -172,18 +172,18 @@ as $$
 declare
   v_deleted integer;
 begin
-  delete from private.kidsloc_whatsapp_messages
+  delete from public.kidsloc_whatsapp_messages
   where expires_at < pg_catalog.now();
   get diagnostics v_deleted = row_count;
   return v_deleted;
 end;
 $$;
 
-revoke all on function private.consume_kidsloc_whatsapp_ai_credit() from public, anon, authenticated;
-revoke all on function private.get_kidsloc_whatsapp_assistant_status() from public, anon, authenticated;
-revoke all on function private.set_kidsloc_whatsapp_assistant_state(boolean, integer, text) from public, anon, authenticated;
-revoke all on function private.purge_expired_kidsloc_whatsapp_messages() from public, anon, authenticated;
-grant execute on function private.consume_kidsloc_whatsapp_ai_credit() to service_role;
-grant execute on function private.get_kidsloc_whatsapp_assistant_status() to service_role;
-grant execute on function private.set_kidsloc_whatsapp_assistant_state(boolean, integer, text) to service_role;
-grant execute on function private.purge_expired_kidsloc_whatsapp_messages() to service_role;
+revoke all on function public.consume_kidsloc_whatsapp_ai_credit() from public, anon, authenticated;
+revoke all on function public.get_kidsloc_whatsapp_assistant_status() from public, anon, authenticated;
+revoke all on function public.set_kidsloc_whatsapp_assistant_state(boolean, integer, text) from public, anon, authenticated;
+revoke all on function public.purge_expired_kidsloc_whatsapp_messages() from public, anon, authenticated;
+grant execute on function public.consume_kidsloc_whatsapp_ai_credit() to service_role;
+grant execute on function public.get_kidsloc_whatsapp_assistant_status() to service_role;
+grant execute on function public.set_kidsloc_whatsapp_assistant_state(boolean, integer, text) to service_role;
+grant execute on function public.purge_expired_kidsloc_whatsapp_messages() to service_role;
