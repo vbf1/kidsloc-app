@@ -89,7 +89,7 @@ async function setState(admin: any, enabled: boolean, limit: number | null, reas
   return data;
 }
 
-async function processAdminCommand(admin: any, phone: string, text: string) {
+async function processAdminCommand(admin: any, text: string) {
   const command = text.trim();
   const lower = command.toLocaleLowerCase("pt-BR");
 
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
       // deliberately does not auto-reply to customers in this first release.
       if (!isAdmin || !messageText) continue;
 
-      const commandReply = await processAdminCommand(admin, from, messageText);
+      const commandReply = await processAdminCommand(admin, messageText);
       if (commandReply) {
         await sendWhatsApp(admin, from, commandReply);
         continue;
