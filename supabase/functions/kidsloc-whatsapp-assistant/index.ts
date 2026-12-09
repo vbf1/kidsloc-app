@@ -213,7 +213,16 @@ Deno.serve(async (req) => {
       (entry.changes || []).flatMap((change: any) => {
         const eventPhoneNumberId = String(change.value?.metadata?.phone_number_id || "");
         if (eventPhoneNumberId !== configuredPhoneNumberId) return [];
-        return change.value?.messages || [];
+        if (change.field === "messages") return (change.value?.messages || []).map((message: any) => ({ ...message, is_echo: false }));
+        if (change.field === "smb_message_echoes") {
+          return (change.value?.message_echoes || []).map((message: any) => ({
+            ...message,
+            // Store the customer as the conversation key; the business sent this message.
+            from: message.to,
+            is_echo: true,
+          }));
+        }
+        return [];
       })
     );
 
@@ -221,7 +230,8 @@ Deno.serve(async (req) => {
       const from = normalizePhone(String(message.from || ""));
       const messageId = String(message.id || "");
       if (!from || !messageId) continue;
-      const isAdmin = allowedAdmins.includes(from);
+      const isEcho = message.is_echo === true;
+      const isAdmin = isEcho || allowedAdmins.includes(from);
       const messageType = String(message.type || "unknown");
       const messageText = messageType === "text" ? String(message.text?.body || "") : null;
 
@@ -237,7 +247,7 @@ Deno.serve(async (req) => {
 
       // Customer messages are archived for authorized support review. The bot
       // deliberately does not auto-reply to customers in this first release.
-      if (!isAdmin || !messageText) continue;
+      if (isEcho || !isAdmin || !messageText) continue;
 
       const commandReply = await processAdminCommand(admin, messageText);
       if (commandReply) {
