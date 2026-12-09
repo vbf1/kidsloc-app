@@ -16,6 +16,8 @@ select ok(not has_table_privilege('authenticated', 'public.kidsloc_whatsapp_mess
   'authenticated role cannot read WhatsApp conversations');
 select ok(not has_function_privilege('anon', 'public.consume_kidsloc_whatsapp_ai_credit()', 'EXECUTE'),
   'anonymous role cannot consume AI credits');
+select ok(not has_function_privilege('authenticated', 'public.consume_kidsloc_whatsapp_ai_credit()', 'EXECUTE'),
+  'authenticated role cannot consume AI credits');
 select ok(has_function_privilege('service_role', 'public.consume_kidsloc_whatsapp_ai_credit()', 'EXECUTE'),
   'service role can consume AI credits');
 select is((public.get_kidsloc_whatsapp_assistant_status())->>'enabled', 'false',
