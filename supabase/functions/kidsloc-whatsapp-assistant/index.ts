@@ -51,7 +51,6 @@ async function sendWhatsApp(admin: any, to: string, body: string) {
     ? "\n\nAviso: o limite interno de segurança do WhatsApp está próximo."
     : "";
   body = (body + warning).slice(0, 4000);
-  if (!token || !phoneNumberId || !version) throw new Error("WhatsApp Cloud API não configurada.");
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
