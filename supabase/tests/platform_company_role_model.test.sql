@@ -108,8 +108,10 @@ select throws_ok(
 );
 
 select ok(
-  has_function_privilege('anon', 'public.get_public_rental_contract(text)', 'EXECUTE')
+  not has_function_privilege('anon', 'public.get_public_rental_contract(text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.get_public_rental_contract(text)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.sign_public_rental_contract(text,text,text,text,text,text,text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.sign_public_rental_contract(text,text,text,text,text,text,text)', 'EXECUTE')
   and has_function_privilege('service_role', 'public.sign_public_rental_contract(text,text,text,text,text,text,text)', 'EXECUTE')
   and not exists (
     select 1
@@ -117,9 +119,8 @@ select ok(
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
       and has_function_privilege('anon', p.oid, 'EXECUTE')
-      and p.oid <> 'public.get_public_rental_contract(text)'::regprocedure
   ),
-  'anon can execute only token-protected contract lookup; signing is server-only'
+  'anon cannot execute public SQL RPCs for contracts; lookup and signing use the Edge Function'
 );
 
 select ok(

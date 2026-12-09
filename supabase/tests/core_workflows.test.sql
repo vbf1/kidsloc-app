@@ -621,10 +621,9 @@ values (
 );
 
 set local role anon;
-select is(
-  (public.get_public_rental_contract(current_setting('test.contract_token')) ->> 'status'),
-  'viewed',
-  'public token can retrieve a sent contract and mark it viewed'
+select ok(
+  not has_function_privilege('anon', 'public.get_public_rental_contract(text)', 'EXECUTE'),
+  'anonymous contract reads are routed through the rate-limited Edge Function'
 );
 select throws_ok(
   $q$ select public.sign_public_rental_contract(
