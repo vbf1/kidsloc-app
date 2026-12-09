@@ -56,7 +56,7 @@ async function sendWhatsApp(to: string, body: string) {
 }
 
 async function getStatus(admin: any) {
-  const { data, error } = await admin.schema("private").rpc("get_kidsloc_whatsapp_assistant_status");
+  const { data, error } = await admin.rpc("get_kidsloc_whatsapp_assistant_status");
   if (error) throw error;
   return data as {
     enabled: boolean; monthly_limit: number; used: number; remaining: number;
@@ -65,7 +65,7 @@ async function getStatus(admin: any) {
 }
 
 async function setState(admin: any, enabled: boolean, limit: number | null, reason: string | null) {
-  const { data, error } = await admin.schema("private").rpc("set_kidsloc_whatsapp_assistant_state", {
+  const { data, error } = await admin.rpc("set_kidsloc_whatsapp_assistant_state", {
     p_enabled: enabled,
     p_monthly_free_ai_requests: limit,
     p_reason: reason,
@@ -126,7 +126,7 @@ async function processAdminCommand(admin: any, phone: string, text: string) {
   }
 
   if (lower === "!ultimas") {
-    const { data, error } = await admin.schema("private").from("kidsloc_whatsapp_messages")
+    const { data, error } = await admin.from("kidsloc_whatsapp_messages")
       .select("sender_phone,message_text,received_at")
       .eq("sender_is_admin", false).order("received_at", { ascending: false }).limit(10);
     if (error) throw error;
@@ -139,7 +139,7 @@ async function processAdminCommand(admin: any, phone: string, text: string) {
   const viewMatch = command.match(/^!ver\s+([+\d\s().-]{10,24})$/i);
   if (viewMatch) {
     const target = normalizePhone(viewMatch[1]);
-    const { data, error } = await admin.schema("private").from("kidsloc_whatsapp_messages")
+    const { data, error } = await admin.from("kidsloc_whatsapp_messages")
       .select("sender_phone,sender_is_admin,message_text,received_at")
       .eq("sender_phone", target).order("received_at", { ascending: false }).limit(15);
     if (error) throw error;
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
       const messageType = String(message.type || "unknown");
       const messageText = messageType === "text" ? String(message.text?.body || "") : null;
 
-      const { error: insertError } = await admin.schema("private").from("kidsloc_whatsapp_messages").insert({
+      const { error: insertError } = await admin.from("kidsloc_whatsapp_messages").insert({
         wa_message_id: messageId,
         sender_phone: from,
         sender_is_admin: isAdmin,
