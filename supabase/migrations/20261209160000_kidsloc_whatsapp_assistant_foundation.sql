@@ -221,7 +221,7 @@ begin
       usage_month = case when usage_month <> v_month then v_month else usage_month end,
       monthly_ai_requests_used = case when usage_month <> v_month then 0 else monthly_ai_requests_used end,
       monthly_whatsapp_replies_used = case when usage_month <> v_month then 0 else monthly_whatsapp_replies_used end,
-      paused_reason = coalesce(p_reason, case when p_enabled then null else 'Pausado pelo administrador' end),
+      paused_reason = case when p_enabled then '' else coalesce(p_reason, 'Pausado pelo administrador') end,
       updated_at = pg_catalog.now()
   where singleton = true
   returning * into v_settings;
