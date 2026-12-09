@@ -76,6 +76,7 @@ async function getStatus(admin: any) {
   return data as {
     enabled: boolean; monthly_limit: number; used: number; remaining: number;
     usage_month: string; paused_reason: string | null;
+    whatsapp_replies_limit: number; whatsapp_replies_used: number; whatsapp_replies_remaining: number;
   };
 }
 
@@ -115,6 +116,8 @@ async function processAdminCommand(admin: any, text: string) {
       `Utilizadas: ${status.used}`,
       `Restantes: ${status.remaining}`,
       `Mês de referência: ${status.usage_month}`,
+      `Respostas WhatsApp usadas: ${status.whatsapp_replies_used}/${status.whatsapp_replies_limit}`,
+      `Respostas WhatsApp restantes no limite interno: ${status.whatsapp_replies_remaining}`,
       status.paused_reason ? `Motivo: ${status.paused_reason}` : "",
       Deno.env.get("KIDSLOC_AI_AGENT_URL") ? "Motor de IA: endpoint configurado" : "Motor de IA: ainda não configurado",
     ].filter(Boolean).join("\n");
@@ -275,7 +278,10 @@ Deno.serve(async (req) => {
       const answer = typeof result.answer === "string"
         ? result.answer
         : "A solicitação foi processada, mas o agente não retornou uma resposta em texto.";
-      await sendWhatsApp(admin, from, answer);
+      const quotaNotice = Number(credit.remaining) === 0
+        ? "\\n\\nA cota gratuita de IA deste mês foi consumida. O assistente foi pausado automaticamente para evitar novas chamadas."
+        : "";
+      await sendWhatsApp(admin, from, answer + quotaNotice);
     }
 
     return json({ received: true });
