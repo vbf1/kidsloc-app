@@ -27,11 +27,15 @@ O bloqueio local impede novas chamadas depois do número de solicitações confi
 
 A Meta informa atualmente uma franquia de 1.000 mensagens de serviço entregues por mês para cada número empresarial; a partir da 1.001ª, as mensagens de serviço podem ser cobradas. Mensagens recebidas do usuário para a empresa não são cobradas pela Meta. Esta integração limita as respostas que ela própria tenta enviar a 800 por mês, contando também falhas, para manter uma margem de segurança. A franquia é compartilhada por todos os sistemas que enviam pelo mesmo número; por isso, a trava não consegue garantir custo zero se outras integrações ou atendentes enviarem mensagens pelo mesmo número sem compartilhar a contagem. Use um número dedicado ou contabilize todas as saídas. Mensagens do Meta Business Agent têm cobrança separada e não usam essa franquia; este projeto pretende usar mensagens de serviço comuns da Cloud API. Consulte a [tabela oficial de preços da Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing) antes de ativar.
 
-## Pré-requisitos de WhatsApp
+## Pré-requisitos de WhatsApp e coexistência
 
-É necessário configurar uma aplicação Meta com WhatsApp Business Platform / Cloud API, um número empresarial compatível, token de acesso, ID do número e webhook HTTPS público. Inscreva o campo de webhook `messages`.
+A intenção é manter o mesmo número no WhatsApp Business App e conectá-lo à WhatsApp Cloud API pelo fluxo oficial de Coexistência. Isso depende da elegibilidade confirmada pela Meta e de um fluxo de Embedded Signup oferecido por um parceiro/Tech Provider compatível. A simples criação de um app no Meta for Developers ou o cadastro comum de um número na Cloud API não garante coexistência.
 
-O webhook recebe apenas mensagens que chegam ao número conectado à Cloud API depois da inscrição. Ele não consegue abrir o WhatsApp pessoal do administrador nem importar automaticamente conversas antigas de outro aplicativo/número. Se a empresa continuar usando o WhatsApp Business App, confirme a elegibilidade e o processo de coexistência com a Meta antes de migrar ou conectar o número.
+A função agora reconhece os eventos `messages` (mensagens dos clientes) e `smb_message_echoes` (respostas enviadas pela equipe no WhatsApp Business App), para manter a conversa sincronizada no histórico. Na inscrição do webhook, os campos `messages` e `smb_message_echoes` precisam estar habilitados pelo fluxo de coexistência. A função ainda não implementa o Embedded Signup; essa etapa de onboarding precisa ser feita por um fluxo Meta/partner compatível.
+
+Não remova nem desregistre o número do WhatsApp Business App e não conclua um cadastro comum que peça para migrar o número para API exclusiva. Primeiro confirme a elegibilidade e o fluxo de coexistência. O histórico antigo só ficará disponível na integração se o processo de onboarding oferecer e concluir a sincronização de histórico; não presuma que todas as conversas antigas serão importadas.
+
+O webhook recebe apenas eventos encaminhados pela Meta depois da conexão. Ele não consegue abrir arbitrariamente o WhatsApp pessoal do administrador nem ler mensagens de outros números.
 
 ## Variáveis secretas da Edge Function
 
