@@ -32,7 +32,20 @@ function adminPhones() {
     .split(",").map(normalizePhone).filter(Boolean);
 }
 
-async function sendWhatsApp(to: string, body: string) {
+async function sendWhatsApp(admin: any, to: string, body: string) {
+  // Conservative local cap: stop at 800 outbound replies/month, leaving a
+  // safety margin below Meta's published monthly free service-message allowance.
+  // Failed sends are counted too, which is intentionally conservative.
+  const { data: quota, error: quotaError } = await admin.rpc("consume_kidsloc_whatsapp_reply_credit");
+  if (quotaError) throw quotaError;
+  if (!quota?.allowed) {
+    console.warn("WhatsApp outbound safety cap reached; reply suppressed.");
+    return false;
+  }
+  const warning = Number(quota.remaining) <= 80
+    ? "\\n\\nAviso: o limite interno de segurança do WhatsApp está próximo."
+    : "";
+  body = (body + warning).slice(0, 4000);
   const token = Deno.env.get("WHATSAPP_ACCESS_TOKEN");
   const phoneNumberId = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID");
   const version = Deno.env.get("WHATSAPP_GRAPH_API_VERSION");
@@ -52,7 +65,8 @@ async function sendWhatsApp(to: string, body: string) {
     const detail = await response.text();
     throw new Error(`Falha ao enviar mensagem WhatsApp (${response.status}): ${detail.slice(0, 500)}`);
   }
-  return await response.json();
+  await response.json();
+  return true;
 }
 
 async function getStatus(admin: any) {
@@ -215,14 +229,14 @@ Deno.serve(async (req) => {
 
       const commandReply = await processAdminCommand(admin, from, messageText);
       if (commandReply) {
-        await sendWhatsApp(from, commandReply);
+        await sendWhatsApp(admin, from, commandReply);
         continue;
       }
 
       const agentUrl = Deno.env.get("KIDSLOC_AI_AGENT_URL");
       const agentSecret = Deno.env.get("KIDSLOC_AI_AGENT_SECRET");
       if (!agentUrl || !agentSecret) {
-        await sendWhatsApp(from, "Recebi seu comando. O canal WhatsApp está conectado, mas o motor de IA ainda não foi configurado. Nenhum crédito foi consumido e nenhuma cobrança foi iniciada. Envie !ajuda para ver os comandos disponíveis.");
+        await sendWhatsApp(admin, from, "Recebi seu comando. O canal WhatsApp está conectado, mas o motor de IA ainda não foi configurado. Nenhum crédito foi consumido e nenhuma cobrança foi iniciada. Envie !ajuda para ver os comandos disponíveis.");
         continue;
       }
 
@@ -231,7 +245,7 @@ Deno.serve(async (req) => {
       if (creditError) throw creditError;
       if (!credit?.allowed) {
         const status = await getStatus(admin);
-        await sendWhatsApp(from, [
+        await sendWhatsApp(admin, from, [
           "Assistente KidsLoc pausado automaticamente.",
           "A cota gratuita configurada foi esgotada ou está indisponível.",
           `Utilizadas: ${status.used}/${status.monthly_limit} solicitações neste mês.`,
@@ -254,14 +268,14 @@ Deno.serve(async (req) => {
         }),
       });
       if (!response.ok) {
-        await sendWhatsApp(from, "A solicitação foi registrada, mas o agente técnico não conseguiu processá-la agora. A tentativa foi contabilizada para proteger a cota gratuita. Consulte !status antes de tentar novamente.");
+        await sendWhatsApp(admin, from, "A solicitação foi registrada, mas o agente técnico não conseguiu processá-la agora. A tentativa foi contabilizada para proteger a cota gratuita. Consulte !status antes de tentar novamente.");
         continue;
       }
       const result = await response.json();
       const answer = typeof result.answer === "string"
         ? result.answer
         : "A solicitação foi processada, mas o agente não retornou uma resposta em texto.";
-      await sendWhatsApp(from, answer);
+      await sendWhatsApp(admin, from, answer);
     }
 
     return json({ received: true });
