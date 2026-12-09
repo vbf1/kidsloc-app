@@ -1,0 +1,84 @@
+# Assistente técnico KidsLoc pelo WhatsApp
+
+## Estado desta entrega
+
+Esta branch cria a base segura de entrada do WhatsApp e o controle de limites. Ela **não está ativada em produção** e ainda não executa correções de código por conta própria.
+
+O que já está preparado:
+- Webhook GET para verificação da Meta e POST com validação HMAC SHA-256 de `X-Hub-Signature-256`.
+- Lista de telefones autorizados para comandos administrativos.
+- Registro idempotente de mensagens recebidas, com retenção planejada de 90 dias.
+- Comandos `!ajuda`, `!status`, `!pausar`, `!retomar`, `!ultimas` e `!ver +55DDDNUMERO`.
+- Trava atômica de solicitações de IA no banco, com início desativado e limite mensal igual a zero.
+- Trava conservadora de 800 respostas enviadas pelo bot por mês. A intenção é deixar uma margem abaixo da franquia mensal de mensagens de serviço da Meta.
+- Mensagens de clientes são armazenadas para consulta do administrador, mas não recebem resposta automática nesta primeira etapa.
+
+## Limites importantes: custo zero
+
+O sistema fecha por padrão: sem configuração, não chama nenhum serviço de IA.
+
+A contagem `monthly_free_ai_requests` é uma **cota local de solicitações**, não uma leitura automática do saldo financeiro do provedor. Não existe uma API universal para consultar os créditos gratuitos de todos os provedores. Antes de habilitar o agente, o administrador precisa:
+1. escolher um provedor/modelo com faixa gratuita válida para sua conta;
+2. confirmar que o projeto do provedor não está habilitado para faturamento pago ou configurar um limite financeiro rígido no próprio provedor;
+3. configurar `KIDSLOC_AI_MONTHLY_FREE_REQUESTS` para um valor menor ou igual à cota gratuita restante;
+4. apontar `KIDSLOC_AI_AGENT_URL` para um agente que use somente esse provedor gratuito e validar seu comportamento.
+
+O bloqueio local impede novas chamadas depois do número de solicitações configurado, mas não consegue provar que uma solicitação individual é gratuita no provedor. Se o provedor tiver faturamento ativo, uma cota local em número de chamadas, sozinha, não garante custo zero.
+
+A função limita suas próprias respostas do WhatsApp a 800 tentativas por mês e contabiliza também tentativas que falham, de forma conservadora. A franquia da Meta é por número e pode ser compartilhada com outros sistemas que enviem mensagens usando o mesmo número. Para manter a proteção, use um número dedicado ou desconte também as mensagens enviadas por outras integrações. A Meta pode alterar preços e franquias; confirme a regra vigente no WhatsApp Manager antes de ativar.
+
+## Pré-requisitos de WhatsApp
+
+É necessário configurar uma aplicação Meta com WhatsApp Business Platform / Cloud API, um número empresarial compatível, token de acesso, ID do número e webhook HTTPS público. Inscreva o campo de webhook `messages`.
+
+O webhook recebe apenas mensagens que chegam ao número conectado à Cloud API depois da inscrição. Ele não consegue abrir o WhatsApp pessoal do administrador nem importar automaticamente conversas antigas de outro aplicativo/número. Se a empresa continuar usando o WhatsApp Business App, confirme a elegibilidade e o processo de coexistência com a Meta antes de migrar ou conectar o número.
+
+## Variáveis secretas da Edge Function
+
+Configure no projeto Supabase, nunca no frontend:
+
+- `WHATSAPP_VERIFY_TOKEN`: segredo aleatório escolhido por nós para o handshake GET.
+- `WHATSAPP_APP_SECRET`: App Secret da aplicação Meta, usado para validar a assinatura de cada POST.
+- `WHATSAPP_ACCESS_TOKEN`: token de acesso da Cloud API.
+- `WHATSAPP_PHONE_NUMBER_ID`: ID do número empresarial na Cloud API.
+- `WHATSAPP_GRAPH_API_VERSION`: versão Graph API suportada pela aplicação Meta (não usar valor presumido; confirmar no painel/documentação Meta).
+- `KIDSLOC_SUPPORT_ADMIN_PHONES`: telefones autorizados, separados por vírgula, em formato internacional somente com dígitos, por exemplo `55DDDNUMERO`.
+- `KIDSLOC_AI_AGENT_URL`: endpoint privado do agente técnico. Deixar ausente até o agente ser implementado e testado.
+- `KIDSLOC_AI_AGENT_SECRET`: segredo compartilhado entre o webhook e o agente.
+- `KIDSLOC_AI_MONTHLY_FREE_REQUESTS`: número máximo de solicitações gratuitas que será habilitado no mês. Deixar ausente/zero até confirmar a franquia real do provedor.
+
+`SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` são variáveis gerenciadas pela infraestrutura Supabase da Edge Function. Nunca colocar a service role key em código cliente.
+
+## Implantação
+
+1. Revisar e aplicar a migration `20261209160000_kidsloc_whatsapp_assistant_foundation.sql`.
+2. Configurar os secrets acima no Supabase.
+3. Implantar a função com verificação JWT desativada apenas para este webhook público, pois a autenticação é feita pelo handshake e pela assinatura HMAC da Meta:
+
+   ```bash
+   supabase functions deploy kidsloc-whatsapp-assistant --no-verify-jwt
+   ```
+
+4. Cadastrar a URL HTTPS da função no painel Meta e informar o mesmo `WHATSAPP_VERIFY_TOKEN`.
+5. Inscrever o webhook no campo `messages`.
+6. Testar a assinatura, a deduplicação, o armazenamento, os comandos administrativos e as travas antes de ativar o agente.
+
+## Comandos administrativos
+
+- `!ajuda`
+- `!status`
+- `!pausar`
+- `!retomar`
+- `!ultimas`
+- `!ver +55DDDNUMERO`
+
+`!retomar` só habilita o processamento se o endpoint do agente, o segredo e uma cota mensal positiva estiverem configurados. A função consome uma unidade antes de chamar o agente; falhas também contam como tentativa, para evitar repetição ilimitada e gasto inesperado.
+
+## Próximas etapas obrigatórias antes de uso real
+
+1. Implementar o worker do agente técnico com provedor gratuito explicitamente escolhido e sem fallback pago.
+2. Criar fluxo de aprovação humana para qualquer alteração de código, migration ou deploy.
+3. Associar os telefones dos clientes às empresas KidsLoc sem expor dados entre empresas.
+4. Implementar suporte a áudio/imagem com consentimento e limites de tamanho, se necessário.
+5. Agendar a limpeza dos registros expirados chamando `public.purge_expired_kidsloc_whatsapp_messages()`.
+6. Executar testes de integração com número de teste da Meta e validar os limites reais de cobrança antes de produção.
