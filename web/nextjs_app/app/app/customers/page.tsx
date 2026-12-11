@@ -107,27 +107,32 @@ export default function CustomersPage() {
 
   useEffect(() => {
     if (!companyId || listLoading || formRestoreReady) return;
-    try {
-      const raw = window.localStorage.getItem(`kidsloc:customer-form-state:${companyId}`);
-      if (raw) {
-        const saved = JSON.parse(raw) as { open?: boolean; editingCustomerId?: string | null };
-        if (saved.open) {
-          const customer = saved.editingCustomerId
-            ? customers.find((item) => item.id === saved.editingCustomerId) ?? null
-            : null;
-          // Reopen create forms immediately. For edit forms, wait until the
-          // customer record is available so an edit can never become a new record.
-          if (!saved.editingCustomerId || customer) {
-            setEditingCustomer(customer);
-            setFormOpen(true);
+    let active = true;
+    const timer = window.setTimeout(() => {
+      try {
+        const key = `kidsloc:customer-form-state:${companyId}`;
+        const raw = window.localStorage.getItem(key);
+        if (raw) {
+          const saved = JSON.parse(raw) as { open?: boolean; editingCustomerId?: string | null };
+          if (saved.open) {
+            const customer = saved.editingCustomerId
+              ? customers.find((item) => item.id === saved.editingCustomerId) ?? null
+              : null;
+            // Reopen create forms immediately. For edit forms, wait until the
+            // customer record is available so an edit can never become a new record.
+            if (!saved.editingCustomerId || customer) {
+              setEditingCustomer(customer);
+              setFormOpen(true);
+            }
           }
         }
+      } catch {
+        window.localStorage.removeItem(`kidsloc:customer-form-state:${companyId}`);
+      } finally {
+        if (active) setFormRestoreReady(true);
       }
-    } catch {
-      window.localStorage.removeItem(`kidsloc:customer-form-state:${companyId}`);
-    } finally {
-      setFormRestoreReady(true);
-    }
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [companyId, customers, listLoading, formRestoreReady]);
 
   useEffect(() => {
