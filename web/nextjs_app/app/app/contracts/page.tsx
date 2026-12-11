@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
+import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { supabase } from '../../../lib/supabase';
 import { useResponsivePageSize } from '../../../lib/use-responsive-page-size';
 import { Pagination } from '../../../components/pagination';
@@ -181,6 +182,7 @@ export default function ContractsPage(){
  async function signOut(){if(supabase){await supabase.auth.signOut();router.push('/login/');}}
  return <AppShell companyName={companyName} email={email} role={role} companyId={companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH??''} signingOut={false} onSignOut={signOut}>
   <section className="kl-workspace-refresh mx-auto w-full min-w-0 max-w-6xl space-y-6 pb-8">
+   <WorkspaceModuleTabs ariaLabel="Agenda e documentos" items={[{ label: "Locações", href: "/app/rentals/" }, { label: "Calendário", href: "/app/calendar/" }, { label: "Orçamentos", href: "/app/quotes/" }, { label: "Contratos", href: "/app/contracts/" }]} />
    {loading && <p role="status" className="rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando contratos...</p>}
    <header className="space-y-2">
     <p className="text-xs font-bold uppercase tracking-[.18em] text-[#8054d8]">Documentos da empresa</p>
