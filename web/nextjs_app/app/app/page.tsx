@@ -248,6 +248,12 @@ export default function AppHomePage() {
     } finally { setSigningOut(false); }
   }
 
+  const attentionItems = stats ? [
+    { label: 'Locações previstas para hoje', value: stats.rentalsToday, detail: 'Confira horários e organização dos eventos.', href: '/app/calendar/', action: 'Abrir agenda', amount: String(stats.rentalsToday) },
+    { label: 'Orçamentos em aberto', value: stats.pendingQuotes, detail: 'Acompanhe propostas em rascunho ou enviadas.', href: '/app/quotes/', action: 'Acompanhar orçamentos', amount: String(stats.pendingQuotes) },
+    ...(workspace?.role === 'admin' ? [{ label: 'Recebimentos pendentes', value: stats.pendingReceivables, detail: 'Existem valores de locações que ainda não foram recebidos.', href: '/app/finance/', action: 'Conferir financeiro', amount: formatCurrency(stats.pendingReceivables) }] : []),
+  ].filter((item) => item.value > 0) : [];
+
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#f8f7fc] px-5"><p role="status" className="rounded-2xl border border-purple-100 bg-white px-6 py-5 text-sm font-medium text-gray-600 shadow-sm">Carregando sua área de trabalho...</p></main>;
   if (!workspace) return (
     <main className="grid min-h-screen place-items-center bg-[#f8f7fc] px-5">
@@ -283,6 +289,38 @@ export default function AppHomePage() {
         </div>
 
         {statsError && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{statsError}</p>}
+
+        {stats && <section aria-labelledby="attention-title" className="rounded-2xl border border-[#e9e4f1] bg-white p-4 shadow-[0_4px_16px_rgba(39,24,70,0.035)] sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="attention-title" className="text-base font-extrabold tracking-tight text-[#262238]">Pontos de atenção</h2>
+              <p className="mt-1 text-xs text-[#777187]">O que merece acompanhamento nos indicadores de hoje.</p>
+            </div>
+            <span className="rounded-full bg-[#f3edff] px-3 py-1 text-[10px] font-bold text-[#7043c5]">Acompanhamento</span>
+          </div>
+          {statsLoading ? <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="Carregando pontos de atenção">
+            <div className="h-[88px] animate-pulse rounded-xl bg-[#f5f3f8]" />
+            <div className="h-[88px] animate-pulse rounded-xl bg-[#f5f3f8]" />
+          </div> : attentionItems.length > 0 ? <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {attentionItems.map((item) => <Link key={item.label} href={item.href} className="group flex min-w-0 items-start gap-3 rounded-xl border border-[#eeeaf4] bg-[#fcfbfe] p-3.5 transition hover:border-[#d6c7ef] hover:bg-[#f8f5ff]">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff4d6] text-sm font-black text-[#936b12]" aria-hidden="true">!</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-[#393348]">{item.label}</span>
+                  <span className="text-sm font-extrabold text-[#7043c5]">{item.amount}</span>
+                </span>
+                <span className="mt-1 block text-[11px] leading-4 text-[#777187]">{item.detail}</span>
+                <span className="mt-2 inline-flex text-[10px] font-extrabold text-[#7043c5]">{item.action} <span aria-hidden="true" className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+              </span>
+            </Link>)}
+          </div> : <div className="mt-4 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg font-black text-emerald-700" aria-hidden="true">✓</span>
+            <div>
+              <p className="text-xs font-extrabold text-emerald-800">Nenhum alerta nesses indicadores</p>
+              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto ou recebimentos pendentes nos dados carregados.</p>
+            </div>
+          </div>}
+        </section>}
 
         <div>
           <div className="mb-3 flex items-center justify-between gap-3">
