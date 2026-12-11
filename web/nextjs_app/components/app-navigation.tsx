@@ -125,11 +125,11 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
     : [
       { label: 'Visão geral', shortLabel: 'Início', href: basePath + '/app/', active: isDashboard, icon: 'home' },
+      { label: 'Locações e agenda', shortLabel: 'Agenda', href: basePath + '/app/rentals/', active: isRentals || isCalendar, icon: 'calendar' },
       { label: 'Clientes', shortLabel: 'Clientes', href: basePath + '/app/customers/', active: isCustomers, icon: 'users' },
       { label: 'Comunicação com clientes', shortLabel: 'Comunicação', href: basePath + '/app/communications/', active: isCommunications || isMessageSchedules || isFollowups, icon: 'message-square' },
       { label: 'Brinquedos e serviços', shortLabel: 'Brinquedos', href: basePath + '/app/products/', active: isProducts, icon: 'toy' },
       { label: 'Manutenção', shortLabel: 'Manutenção', href: basePath + '/app/maintenance/', active: isMaintenance, icon: 'wrench' },
-      { label: 'Locações e agenda', shortLabel: 'Locações', href: basePath + '/app/rentals/', active: isRentals || isCalendar, icon: 'calendar' },
       { label: 'Orçamentos', shortLabel: 'Orçamentos', href: basePath + '/app/quotes/', active: isQuotes, icon: 'toy' },
       ...(role === 'admin' ? [{ label: 'Financeiro e relatórios', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
       { label: 'Contratos', shortLabel: 'Contratos', href: basePath + '/app/contracts/', active: isContracts, icon: 'toy' },
@@ -180,23 +180,34 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
         {moreOpen && <>
           <button type="button" aria-label="Fechar menu Mais" onClick={() => setMoreOpen(false)}
             className="fixed inset-0 z-40 bg-slate-950/20" />
-          <section id="mobile-more-menu" aria-label="Mais opções de navegação" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-md overflow-hidden rounded-2xl border border-purple-100 bg-white p-2 shadow-[0_12px_40px_rgba(37,20,70,0.18)]">
+          <section id="mobile-more-menu" aria-label="Mais opções de navegação" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-h-[86vh] max-w-md flex-col overflow-hidden rounded-2xl border border-purple-100 bg-white p-2 shadow-[0_12px_40px_rgba(37,20,70,0.18)]">
             <div className="px-3 pb-2 pt-2">
               <p className="text-sm font-bold text-gray-900">Mais opções</p>
               <p className="mt-0.5 text-xs text-gray-500">Acesse os outros módulos do KidsLoc</p>
             </div>
-            <div className="grid grid-cols-2 gap-1">
-              {moreItems.map((item) => <Link key={item.href} href={toNextHref(item.href, basePath)} onClick={(event) => { setMoreOpen(false); if (item.active) event.preventDefault(); }} aria-current={item.active ? 'page' : undefined}
-                className={item.active
-                  ? 'flex min-h-14 items-center gap-3 rounded-xl bg-purple-50 px-3 py-3 text-sm font-semibold text-[#6840bd]'
-                  : 'flex min-h-14 items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:bg-purple-50'}>
-                <span className={item.active ? 'grid size-9 shrink-0 place-items-center rounded-xl bg-white text-[#6840bd]' : 'grid size-9 shrink-0 place-items-center rounded-xl bg-gray-100 text-gray-600'}>
-                  <NavIcon name={item.icon} />
-                </span>
-                <span className="leading-tight">{item.label}</span>
-              </Link>)}
-              {premiumActive && <div className="col-span-2 flex items-center justify-center gap-2 px-2 py-2 text-xs font-medium text-emerald-700" role="status"><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><span>Plano Premium</span><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Ativo</span></div>}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+              {([
+                { title: 'Operação', items: moreItems.filter((item) => ['Brinquedos e serviços', 'Manutenção', 'Logística e rotas'].includes(item.label)) },
+                { title: 'Comercial', items: moreItems.filter((item) => ['Orçamentos', 'Contratos', 'Comunicação com clientes', 'LeadFesta'].includes(item.label)) },
+                { title: 'Gestão', items: moreItems.filter((item) => !['Brinquedos e serviços', 'Manutenção', 'Logística e rotas', 'Orçamentos', 'Contratos', 'Comunicação com clientes', 'LeadFesta'].includes(item.label)) },
+              ]).filter((section) => section.items.length > 0).map((section) => (
+                <section key={section.title} className="mb-3">
+                  <h3 className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{section.title}</h3>
+                  <div className="grid grid-cols-2 gap-1">
+                    {section.items.map((item) => <Link key={item.href} href={toNextHref(item.href, basePath)} onClick={(event) => { setMoreOpen(false); if (item.active) event.preventDefault(); }} aria-current={item.active ? 'page' : undefined}
+                      className={item.active
+                        ? 'flex min-h-12 items-center gap-2 rounded-xl bg-purple-50 px-2.5 py-2 text-[13px] font-semibold text-[#6840bd]'
+                        : 'flex min-h-12 items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-gray-700 transition hover:bg-gray-50 active:bg-purple-50'}>
+                      <span className={item.active ? 'grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#6840bd]' : 'grid size-8 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-600'}>
+                        <NavIcon name={item.icon} />
+                      </span>
+                      <span className="leading-tight">{item.label}</span>
+                    </Link>)}
+                  </div>
+                </section>
+              ))}
             </div>
+            {premiumActive && <div className="flex shrink-0 items-center justify-center gap-2 px-2 py-2 text-xs font-medium text-emerald-700" role="status"><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><span>Plano Premium</span><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Ativo</span></div>}
             <a href={supportWhatsAppUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-green-100 bg-green-50 px-3 py-2.5 text-sm font-semibold text-green-800">
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#25D366] text-white"><svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.96L.05 24l6.27-1.64a11.9 11.9 0 0 0 5.75 1.47h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.49-8.42ZM12.08 21.8h-.01a9.88 9.88 0 0 1-5.03-1.37l-.36-.21-3.72.97.99-3.63-.24-.37a9.87 9.87 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9a9.83 9.83 0 0 1 7 2.9 9.83 9.83 0 0 1 2.9 7c0 5.46-4.45 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.77-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.77-1.67-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.17.2 2.1 3.2 5.08 4.49.71.31 1.27.5 1.7.64.71.23 1.36.2 1.87.12.57-.08 1.77-.72 2.02-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg></span>
               <span>Falar com o suporte</span>
