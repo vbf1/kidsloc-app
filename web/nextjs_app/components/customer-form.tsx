@@ -24,29 +24,36 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, draftKey, saving,
   const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>(initialValues.cnpj ? 'cnpj' : 'cpf');
   const [draftLoaded, setDraftLoaded] = useState(false);
   useEffect(() => {
-    if (!draftKey) { setDraftLoaded(true); return; }
-    try {
-      const raw = window.localStorage.getItem(draftKey);
-      if (raw) {
-        const draft = JSON.parse(raw) as {
-          values?: Partial<CustomerFormValues>; street?: string; number?: string;
-          complement?: string; city?: string; state?: string; documentType?: 'cpf' | 'cnpj';
-        };
-        if (draft.values && typeof draft.values === 'object') {
-          setValues((current) => ({ ...current, ...draft.values }));
+    let active = true;
+    const timer = window.setTimeout(() => {
+      try {
+        if (draftKey) {
+          const raw = window.localStorage.getItem(draftKey);
+          if (raw) {
+            const draft = JSON.parse(raw) as {
+              values?: Partial<CustomerFormValues>; street?: string; number?: string;
+              complement?: string; city?: string; state?: string; documentType?: 'cpf' | 'cnpj';
+            };
+            if (draft.values && typeof draft.values === 'object') {
+              setValues((current) => ({ ...current, ...draft.values }));
+            }
+            if (typeof draft.street === 'string') setStreet(draft.street);
+            if (typeof draft.number === 'string') setNumber(draft.number);
+            if (typeof draft.complement === 'string') setComplement(draft.complement);
+            if (typeof draft.city === 'string') setCity(draft.city);
+            if (typeof draft.state === 'string') setState(draft.state);
+            if (draft.documentType === 'cpf' || draft.documentType === 'cnpj') setDocumentType(draft.documentType);
+          }
         }
-        if (typeof draft.street === 'string') setStreet(draft.street);
-        if (typeof draft.number === 'string') setNumber(draft.number);
-        if (typeof draft.complement === 'string') setComplement(draft.complement);
-        if (typeof draft.city === 'string') setCity(draft.city);
-        if (typeof draft.state === 'string') setState(draft.state);
-        if (draft.documentType === 'cpf' || draft.documentType === 'cnpj') setDocumentType(draft.documentType);
+      } catch {
+        if (draftKey) {
+          try { window.localStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ }
+        }
+      } finally {
+        if (active) setDraftLoaded(true);
       }
-    } catch {
-      try { window.localStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ }
-    } finally {
-      setDraftLoaded(true);
-    }
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
   }, [draftKey]);
 
   useEffect(() => {
