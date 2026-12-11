@@ -188,7 +188,6 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
               </section>
             </div>
             {premiumActive && <div className="flex shrink-0 items-center justify-center gap-2 px-2 py-2 text-xs font-medium text-emerald-700" role="status"><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><span>Plano Premium</span><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Ativo</span></div>}
-        </a>
           </section>
         </>}
 
