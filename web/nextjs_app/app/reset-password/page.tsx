@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import { AuthShell, fieldClass, primaryButtonClass } from '../../components/auth-shell';
 import { FieldFeedback, FormFeedback } from '../../components/form-feedback';
 import { getAuthErrorMessage } from '../../lib/auth-error-message';
+import { checkPasswordExposure } from '../../lib/password-exposure-check';
 import { validatePassword } from '../../lib/form-validation';
 import { supabase } from '../../lib/supabase';
 
@@ -29,6 +30,11 @@ export default function ResetPasswordPage() {
 
     setBusy(true);
     try {
+      const exposure = await checkPasswordExposure(password);
+      if (exposure.compromised) {
+        setMessage('Essa senha já apareceu em vazamentos conhecidos. Escolha uma senha diferente.');
+        return;
+      }
       const { error } = await supabase.auth.updateUser({ password });
       if (error) {
         setMessage(getAuthErrorMessage(error, 'password_update'));
