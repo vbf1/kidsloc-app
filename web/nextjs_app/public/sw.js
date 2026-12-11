@@ -5,11 +5,12 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'KidsLoc App';
+  const title = data.title || 'KidsLoc';
   const defaultIcon = new URL('kidsloc-logo.jpg', self.registration.scope).href;
   const options = {
     body: data.body || 'Você tem uma nova atualização.',
-    icon: data.icon || defaultIcon,
+    // Keep the notification identity fixed to KidsLoc; company logos belong in the image area.
+    icon: defaultIcon,
     image: data.image || undefined,
     tag: data.tag || 'kidsloc-notification',
     data: { url: data.url || './', companyName: data.companyName || '' },
