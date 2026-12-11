@@ -6,7 +6,6 @@ import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { useEffect,useMemo,useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
-import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { supabase } from '../../../lib/supabase';
 import { useResponsivePageSize } from '../../../lib/use-responsive-page-size';
 import { Pagination } from '../../../components/pagination';
@@ -45,7 +44,6 @@ export default function CalendarPage(){
   function shiftSelectedDay(amount:number){const next=new Date(selectedDate);next.setDate(next.getDate()+amount);setSelected(key(next.getFullYear(),next.getMonth(),next.getDate()));if(next.getMonth()!==mon||next.getFullYear()!==year)setMonth(new Date(next.getFullYear(),next.getMonth(),1));setRentalPage(0);}
  async function signOut(){if(supabase){await supabase.auth.signOut();router.push('/login/');}}
  return <AppShell companyName={companyName} email={email} role={role} companyId={companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH??''} signingOut={false} onSignOut={signOut}><section>
- <WorkspaceModuleTabs ariaLabel="Locações e agenda" items={[{ label: "Locações", href: "/app/rentals/" }, { label: "Agenda", href: "/app/calendar/" }]} />
  {loading && <p role="status" className="mb-4 rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando agenda e disponibilidade...</p>}
  <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-extrabold tracking-tight text-[#262238] sm:text-[28px]">Agenda</h1><p className="mt-1 text-sm text-[#777187]">Calendário de eventos e disponibilidade dos brinquedos.</p></div><Link href="/app/rentals/" className="inline-flex items-center gap-2 rounded-xl bg-[#7043c5] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#5931a8]"><span className="text-lg leading-none">＋</span> Nova locação</Link></div>
  {error&&<p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
