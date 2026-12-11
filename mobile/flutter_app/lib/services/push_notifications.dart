@@ -63,7 +63,7 @@ class PushNotifications {
 
     await _localNotifications.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_stat_kidsloc'),
       ),
     );
 
@@ -103,6 +103,7 @@ class PushNotifications {
           _channel.id,
           _channel.name,
           channelDescription: _channel.description,
+          icon: 'ic_stat_kidsloc',
           importance: Importance.high,
           priority: Priority.high,
           playSound: true,
