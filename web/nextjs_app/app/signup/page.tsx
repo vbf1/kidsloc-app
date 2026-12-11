@@ -6,6 +6,7 @@ import type { FormEvent } from 'react';
 import { AuthShell, fieldClass, primaryButtonClass } from '../../components/auth-shell';
 import { FieldFeedback, FormFeedback } from '../../components/form-feedback';
 import { getAuthErrorMessage } from '../../lib/auth-error-message';
+import { checkPasswordExposure } from '../../lib/password-exposure-check';
 import { validateEmail, validateName, validatePassword } from '../../lib/form-validation';
 import { supabase } from '../../lib/supabase';
 
@@ -42,6 +43,11 @@ export default function SignupPage() {
 
     setBusy(true);
     try {
+      const exposure = await checkPasswordExposure(password);
+      if (exposure.compromised) {
+        setMessage('Essa senha já apareceu em vazamentos conhecidos. Escolha uma senha diferente para proteger sua conta.');
+        return;
+      }
       const redirectTo = window.location.origin + (process.env.NEXT_PUBLIC_BASE_PATH ?? '') + '/app/company/';
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -86,7 +92,7 @@ export default function SignupPage() {
               <button type="button" className="absolute inset-y-0 right-3 text-sm font-medium text-[#8054d8]" aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
             </div>
             {fieldErrors.password && <FieldFeedback id="signup-password-error">{fieldErrors.password}</FieldFeedback>}
-            <span className="block text-xs text-gray-500">Use pelo menos 8 caracteres.</span>
+            <span className="block text-xs text-gray-500">Use pelo menos 8 caracteres. Também verificamos gratuitamente se a senha já apareceu em vazamentos conhecidos.</span>
           </div>
           <div className="space-y-1">
             <label htmlFor="signup-confirm-password" className="block text-sm font-medium">Confirmar senha</label>

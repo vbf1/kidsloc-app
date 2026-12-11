@@ -1,12 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+const exposure = vi.hoisted(() => ({ checkPasswordExposure: vi.fn() }));
+
 const auth = vi.hoisted(() => ({
   getSession: vi.fn(),
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   updateUser: vi.fn(),
+}));
+
+vi.mock('../lib/password-exposure-check', () => ({
+  checkPasswordExposure: exposure.checkPasswordExposure,
 }));
 
 vi.mock('../lib/supabase', () => ({
@@ -27,6 +33,7 @@ beforeEach(() => {
   auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
   auth.resetPasswordForEmail.mockResolvedValue({ error: null });
   auth.updateUser.mockResolvedValue({ error: null });
+  exposure.checkPasswordExposure.mockResolvedValue({ compromised: false, occurrences: 0 });
 });
 
 describe('web authentication forms', () => {
@@ -77,6 +84,20 @@ describe('web authentication forms', () => {
     expect(screen.getByText('Informe seu e-mail.')).toBeTruthy();
     expect(screen.getByText('Informe sua senha.')).toBeTruthy();
     expect(screen.getByText('As senhas não coincidem.')).toBeTruthy();
+    expect(auth.signUp).not.toHaveBeenCalled();
+  });
+
+  it('blocks signup when the chosen password appears in known breaches', async () => {
+    exposure.checkPasswordExposure.mockResolvedValueOnce({ compromised: true, occurrences: 42 });
+    render(<SignupPage />);
+
+    fireEvent.change(screen.getByLabelText('Seu nome'), { target: { value: 'Ana Souza' } });
+    fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@exemplo.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha-forte-123' } });
+    fireEvent.change(screen.getByLabelText('Confirmar senha'), { target: { value: 'senha-forte-123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    expect(await screen.findByText(/já apareceu em vazamentos conhecidos/)).toBeTruthy();
     expect(auth.signUp).not.toHaveBeenCalled();
   });
 
