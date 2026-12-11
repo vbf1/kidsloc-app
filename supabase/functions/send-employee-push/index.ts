@@ -91,14 +91,19 @@ async function getCompanyBranding(admin: PushAdminClient, companyId: string) {
     .select("name,contract_logo_url").eq("id", companyId).maybeSingle();
   if (error) throw error;
   const candidate = String(company?.contract_logo_url || "").trim();
-  let logoUrl = DEFAULT_LOGO_URL;
+  let companyLogoUrl = DEFAULT_LOGO_URL;
   try {
     const parsed = new URL(candidate);
-    if (parsed.protocol === "https:") logoUrl = parsed.href;
+    if (parsed.protocol === "https:") companyLogoUrl = parsed.href;
   } catch {
-    // Use the KidsLoc brand image when no public HTTPS company logo is configured.
+    // Keep the KidsLoc logo when no public HTTPS company logo is configured.
   }
-  return { name: String(company?.name || "Sua empresa"), logoUrl };
+  // The app identity must remain KidsLoc even when a company has its own contract logo.
+  return {
+    name: String(company?.name || "Sua empresa"),
+    logoUrl: DEFAULT_LOGO_URL,
+    companyLogoUrl,
+  };
 }
 
 function base64UrlEncode(value: Uint8Array | string): string {
@@ -189,19 +194,20 @@ async function sendFcmNotifications(
           body: JSON.stringify({
             message: {
               token: device.token,
-              notification: { title, body, image: branding.logoUrl },
+              notification: { title, body, image: branding.companyLogoUrl },
               data: {
                 url: targetUrl,
                 tag: "kidsloc-notification",
                 company_name: branding.name,
-                company_logo: branding.logoUrl,
+                company_logo: branding.companyLogoUrl,
               },
               android: {
                 priority: "HIGH",
                 notification: {
                   channel_id: "kidsloc_notifications",
                   sound: "default",
-                  image: branding.logoUrl,
+                  icon: "ic_stat_kidsloc",
+                  image: branding.companyLogoUrl,
                 },
               },
             },
@@ -243,8 +249,8 @@ async function sendWebPushNotifications(
     title,
     body,
     companyName: branding.name,
-    icon: branding.logoUrl,
-    image: branding.logoUrl,
+    icon: DEFAULT_LOGO_URL,
+    image: branding.companyLogoUrl,
     url: targetUrl,
     tag: "kidsloc-notification",
   });
