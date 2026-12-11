@@ -435,7 +435,7 @@ Deno.serve(async (req: Request) => {
         body: "As notificações de " + branding.name + " estão configuradas neste aparelho.",
         companyName: branding.name,
         icon: branding.logoUrl,
-        image: branding.logoUrl,
+        image: branding.companyLogoUrl,
         url: APP_URL,
         tag: "kidsloc-push-test",
       });
