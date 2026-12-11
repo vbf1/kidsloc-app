@@ -125,7 +125,8 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
     : [
       { label: 'Início', shortLabel: 'Início', href: basePath + '/app/', active: isDashboard, icon: 'home' },
-      { label: 'Agenda', shortLabel: 'Agenda', href: basePath + '/app/rentals/', active: isRentals, icon: 'calendar' },
+      { label: 'Agenda', shortLabel: 'Agenda', href: basePath + '/app/calendar/', active: isCalendar, icon: 'calendar' },
+      { label: 'Locações', shortLabel: 'Locações', href: basePath + '/app/rentals/', active: isRentals, icon: 'toy' },
       { label: 'Clientes', shortLabel: 'Clientes', href: basePath + '/app/customers/', active: isCustomers, icon: 'users' },
       ...(role === 'admin' ? [{ label: 'Financeiro', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
       { label: 'Catálogo', shortLabel: 'Catálogo', href: basePath + '/app/products/', active: isProducts, icon: 'toy' },
