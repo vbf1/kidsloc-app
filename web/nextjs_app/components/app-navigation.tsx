@@ -124,35 +124,21 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const companyItems: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
     : [
-      { label: 'Visão geral', shortLabel: 'Início', href: basePath + '/app/', active: isDashboard, icon: 'home' },
-      { label: 'Locações e agenda', shortLabel: 'Agenda', href: basePath + '/app/rentals/', active: isRentals || isCalendar, icon: 'calendar' },
+      { label: 'Início', shortLabel: 'Início', href: basePath + '/app/', active: isDashboard, icon: 'home' },
+      { label: 'Agenda', shortLabel: 'Agenda', href: basePath + '/app/rentals/', active: isRentals || isCalendar || isQuotes || isContracts, icon: 'calendar' },
       { label: 'Clientes', shortLabel: 'Clientes', href: basePath + '/app/customers/', active: isCustomers, icon: 'users' },
-      { label: 'Comunicação com clientes', shortLabel: 'Comunicação', href: basePath + '/app/communications/', active: isCommunications || isMessageSchedules || isFollowups, icon: 'message-square' },
-      { label: 'Brinquedos e serviços', shortLabel: 'Brinquedos', href: basePath + '/app/products/', active: isProducts, icon: 'toy' },
-      { label: 'Manutenção', shortLabel: 'Manutenção', href: basePath + '/app/maintenance/', active: isMaintenance, icon: 'wrench' },
-      { label: 'Orçamentos', shortLabel: 'Orçamentos', href: basePath + '/app/quotes/', active: isQuotes, icon: 'toy' },
-      ...(role === 'admin' ? [{ label: 'Financeiro e relatórios', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
-      { label: 'Contratos', shortLabel: 'Contratos', href: basePath + '/app/contracts/', active: isContracts, icon: 'toy' },
-      { label: 'Notificações', shortLabel: 'Avisos', href: basePath + '/app/notifications/', active: isNotifications, icon: 'bell' },
-      ...(premiumActive ? [
-        { label: 'Logística e rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const },
-        ...(role === 'admin' ? [{ label: 'Inteligência gerencial', shortLabel: 'Insights', href: basePath + '/app/insights/', active: isInsights, icon: 'chart' as const }] : []),
-        { label: 'Tarefas da equipe', shortLabel: 'Tarefas', href: basePath + '/app/team-tasks/', active: isTeamTasks, icon: 'team' as const },
-      ] : []),
+      ...(role === 'admin' ? [{ label: 'Financeiro', shortLabel: 'Financeiro', href: basePath + '/app/finance/', active: isFinance || pathname.endsWith('/app/reports') || pathname.endsWith('/app/reports/'), icon: 'chart' as const }] : []),
     ];
   const items: NavItem[] = [
     ...companyItems,
-    ...(leadFestaEnabled ? [
-      { label: 'LeadFesta', shortLabel: 'Leads', href: basePath + '/app/leads/', active: isLeadFesta || isProspecting, icon: 'funnel' as const },
+    ...(role !== 'platform_owner' ? [
+      { label: 'Catálogo', shortLabel: 'Catálogo', href: basePath + '/app/products/', active: isProducts || isMaintenance, icon: 'toy' as const },
+      ...(premiumActive ? [{ label: 'Rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const }] : []),
+      ...(role === 'admin' ? [{ label: 'Equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam || isTeamTasks, icon: 'team' as const }] : []),
+      { label: 'Configurações', shortLabel: 'Configurações', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const },
     ] : []),
-    ...(role === 'admin' ? [
-      { label: 'Gerenciar equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const },
-      ...(role === 'admin' && premiumInactiveConfirmed ? [{ label: 'Plano Premium', shortLabel: 'Premium', href: basePath + '/app/plans/', active: isPlans, icon: 'crown' as const }] : []),
-    ] : []),
-    ...(role !== 'platform_owner' ? [{ label: 'Configurações', shortLabel: 'Config.', href: basePath + '/app/settings/', active: isSettings, icon: 'settings' as const }] : []),
   ];
-
-  const primaryItems = items.slice(0, 3);
+  const primaryItems = items.slice(0, role === 'admin' ? 4 : role === 'staff' ? 3 : 1);
   const moreItems = items.slice(3);
   const moreIsActive = moreItems.some((item) => item.active);
 
@@ -186,26 +172,20 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
               <p className="mt-0.5 text-xs text-gray-500">Acesse os outros módulos do KidsLoc</p>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
-              {([
-                { title: 'Operação', items: moreItems.filter((item) => ['Brinquedos e serviços', 'Manutenção', 'Logística e rotas'].includes(item.label)) },
-                { title: 'Comercial', items: moreItems.filter((item) => ['Orçamentos', 'Contratos', 'Comunicação com clientes', 'LeadFesta'].includes(item.label)) },
-                { title: 'Gestão', items: moreItems.filter((item) => !['Brinquedos e serviços', 'Manutenção', 'Logística e rotas', 'Orçamentos', 'Contratos', 'Comunicação com clientes', 'LeadFesta'].includes(item.label)) },
-              ]).filter((section) => section.items.length > 0).map((section) => (
-                <section key={section.title} className="mb-3">
-                  <h3 className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{section.title}</h3>
-                  <div className="grid grid-cols-2 gap-1">
-                    {section.items.map((item) => <Link key={item.href} href={toNextHref(item.href, basePath)} onClick={(event) => { setMoreOpen(false); if (item.active) event.preventDefault(); }} aria-current={item.active ? 'page' : undefined}
-                      className={item.active
-                        ? 'flex min-h-12 items-center gap-2 rounded-xl bg-purple-50 px-2.5 py-2 text-[13px] font-semibold text-[#6840bd]'
-                        : 'flex min-h-12 items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-gray-700 transition hover:bg-gray-50 active:bg-purple-50'}>
-                      <span className={item.active ? 'grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#6840bd]' : 'grid size-8 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-600'}>
-                        <NavIcon name={item.icon} />
-                      </span>
-                      <span className="leading-tight">{item.label}</span>
-                    </Link>)}
-                  </div>
-                </section>
-              ))}
+              <section className="mb-2">
+                <h3 className="px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">Recursos</h3>
+                <div className="grid grid-cols-2 gap-1">
+                  {moreItems.map((item) => <Link key={item.href} href={toNextHref(item.href, basePath)} onClick={(event) => { setMoreOpen(false); if (item.active) event.preventDefault(); }} aria-current={item.active ? 'page' : undefined}
+                    className={item.active
+                      ? 'flex min-h-12 items-center gap-2 rounded-xl bg-purple-50 px-2.5 py-2 text-[13px] font-semibold text-[#6840bd]'
+                      : 'flex min-h-12 items-center gap-2 rounded-xl px-2.5 py-2 text-[13px] font-medium text-gray-700 transition hover:bg-gray-50 active:bg-purple-50'}>
+                    <span className={item.active ? 'grid size-8 shrink-0 place-items-center rounded-lg bg-white text-[#6840bd]' : 'grid size-8 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-600'}>
+                      <NavIcon name={item.icon} />
+                    </span>
+                    <span className="leading-tight">{item.label}</span>
+                  </Link>)}
+                </div>
+              </section>
             </div>
             {premiumActive && <div className="flex shrink-0 items-center justify-center gap-2 px-2 py-2 text-xs font-medium text-emerald-700" role="status"><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" /><span>Plano Premium</span><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Ativo</span></div>}
             <a href={supportWhatsAppUrl} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-green-100 bg-green-50 px-3 py-2.5 text-sm font-semibold text-green-800">
