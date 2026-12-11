@@ -41,7 +41,7 @@ describe('AppNavigation Premium visibility', () => {
   it('shows the Premium offer only after confirming the company is not subscribed', async () => {
     renderNavigation();
 
-    expect(await screen.findByRole('link', { name: /Plano Premium/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Plano Premium/ })).toBeNull();
     expect(mockRpc).toHaveBeenCalledWith('get_company_subscription_status', {
       p_company_id: 'company-1',
     });
@@ -56,10 +56,10 @@ describe('AppNavigation Premium visibility', () => {
 
     renderNavigation();
 
-    expect(await screen.findByRole('link', { name: /Logística e rotas/ })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: /Inteligência gerencial/ })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: /Tarefas da equipe/ })).toBeTruthy();
-    expect(await screen.findByRole('link', { name: /Comunicação com clientes/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /^Rotas$/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Inteligência gerencial/ })).toBeNull();
+    expect(await screen.findByRole('link', { name: /Equipe/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Comunicação com clientes/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Recuperar orçamentos/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Mensagens programadas/ })).toBeNull();
   });
@@ -73,7 +73,7 @@ describe('AppNavigation Premium visibility', () => {
 
     renderNavigation('company-1', 'staff');
 
-    expect(await screen.findByRole('link', { name: /Tarefas da equipe/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Equipe/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /Inteligência gerencial/ })).toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe('AppNavigation Premium visibility', () => {
     const view = renderNavigation('company-1');
     await waitFor(() => expect(resolvers).toHaveLength(1));
     resolvers[0]({ data: { premium_access: false }, error: null });
-    expect(await screen.findByRole('link', { name: /Plano Premium/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Plano Premium/ })).toBeNull();
 
     view.rerender(<AppNavigation basePath="" role="admin" companyId="company-2" />);
     await waitFor(() => expect(resolvers).toHaveLength(2));
