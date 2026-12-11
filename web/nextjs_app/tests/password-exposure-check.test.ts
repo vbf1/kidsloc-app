@@ -16,7 +16,7 @@ describe('checkPasswordExposure', () => {
     vi.stubGlobal('crypto', { subtle: { digest } });
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      text: async () => '1E4C9B93F3F0682250B6CF8331B7EE68FD8:3861493\r\n',
+      text: async () => '1E4C9B93F3F0682250B6CF8331B7EE68FD8:3861493\\r\\n',
     });
     vi.stubGlobal('fetch', fetchMock);
 
@@ -38,7 +38,9 @@ describe('checkPasswordExposure', () => {
         referrerPolicy: 'no-referrer',
       }),
     );
-    expect(fetchMock.mock.calls[0][0]).not.toContain('password');
+    const requestedUrl = new URL(fetchMock.mock.calls[0][0]);
+    expect(requestedUrl.pathname).toBe('/range/5BAA6');
+    expect(requestedUrl.pathname).not.toContain(passwordHash);
   });
 
   it('allows a password absent from the returned hash range', async () => {
@@ -48,7 +50,7 @@ describe('checkPasswordExposure', () => {
     vi.stubGlobal('crypto', { subtle: { digest } });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
-      text: async () => 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:1\r\n',
+      text: async () => 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:1\\r\\n',
     }));
 
     await expect(checkPasswordExposure('password')).resolves.toEqual({
