@@ -63,6 +63,7 @@ export default function CustomersPage() {
   useCompanyRealtimeRefresh(companyId, ['customers'], () => setRefreshIndex((value) => value + 1));
   const [formOpen, setFormOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<CustomerRecord | null>(null);
+  const [formRestoreReady, setFormRestoreReady] = useState(false);
   const [viewingCustomer, setViewingCustomer] = useState<CustomerRecord | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -103,6 +104,44 @@ export default function CustomersPage() {
     void loadAccess();
     return () => { active = false; };
   }, [router]);
+
+  useEffect(() => {
+    if (!companyId || listLoading || formRestoreReady) return;
+    try {
+      const raw = window.localStorage.getItem(`kidsloc:customer-form-state:${companyId}`);
+      if (raw) {
+        const saved = JSON.parse(raw) as { open?: boolean; editingCustomerId?: string | null };
+        if (saved.open) {
+          const customer = saved.editingCustomerId
+            ? customers.find((item) => item.id === saved.editingCustomerId) ?? null
+            : null;
+          // Reopen create forms immediately. For edit forms, wait until the
+          // customer record is available so an edit can never become a new record.
+          if (!saved.editingCustomerId || customer) {
+            setEditingCustomer(customer);
+            setFormOpen(true);
+          }
+        }
+      }
+    } catch {
+      window.localStorage.removeItem(`kidsloc:customer-form-state:${companyId}`);
+    } finally {
+      setFormRestoreReady(true);
+    }
+  }, [companyId, customers, listLoading, formRestoreReady]);
+
+  useEffect(() => {
+    if (!companyId || !formRestoreReady) return;
+    const key = `kidsloc:customer-form-state:${companyId}`;
+    if (formOpen) {
+      window.localStorage.setItem(key, JSON.stringify({
+        open: true,
+        editingCustomerId: editingCustomer?.id ?? null,
+      }));
+    } else {
+      window.localStorage.removeItem(key);
+    }
+  }, [companyId, editingCustomer, formOpen, formRestoreReady]);
 
   useEffect(() => {
     if (!companyId || !supabase) return;
@@ -161,7 +200,17 @@ export default function CustomersPage() {
 
   function openNewCustomer() { setEditingCustomer(null); setFormError(''); setFormOpen(true); setNotice(''); }
   function openEditCustomer(customer: CustomerRecord) { setEditingCustomer(customer); setFormError(''); setFormOpen(true);  setNotice(''); }
-  function closeForm() { if (saving) return; setFormOpen(false); setEditingCustomer(null); setFormError(''); }
+  function customerDraftKey(customerId = editingCustomer?.id ?? 'new') {
+    return `kidsloc:customer-form-draft:${companyId}:${customerId}`;
+  }
+  function clearCustomerDraft(customerId = editingCustomer?.id ?? 'new') {
+    try { window.localStorage.removeItem(customerDraftKey(customerId)); } catch { /* storage may be unavailable */ }
+  }
+  function closeForm() {
+    if (saving) return;
+    clearCustomerDraft();
+    setFormOpen(false); setEditingCustomer(null); setFormError('');
+  }
 
   async function saveCustomer(values: CustomerFormValues) {
     if (!supabase || !companyId || saving) return;
@@ -178,6 +227,7 @@ export default function CustomersPage() {
         if (error) { setFormError('Não foi possível cadastrar o cliente. Confira os dados e tente novamente.'); return; }
         setNotice('Cliente cadastrado com sucesso.');
       }
+      clearCustomerDraft();
       setFormOpen(false); setEditingCustomer(null); setPage(0); 
       setRefreshIndex((current) => current + 1);
     } catch {
@@ -228,7 +278,7 @@ export default function CustomersPage() {
         </div>
         {notice && !formOpen && <p role="status" className="mb-4 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-800">{notice}</p>}
         <WorkspaceModal open={formOpen} title={editingCustomer ? 'Editar cliente' : 'Novo cliente'} description="Mantenha os dados e contatos organizados em um só lugar." onClose={closeForm} size="lg">
-          <CustomerForm key={editingCustomer?.id ?? 'new-customer'} initialValues={editingCustomer ? {
+          <CustomerForm key={editingCustomer?.id ?? 'new-customer'} draftKey={customerDraftKey()} initialValues={editingCustomer ? {
             name: editingCustomer.name, phone: editingCustomer.phone ?? '', email: editingCustomer.email ?? '',
             cpf: editingCustomer.cpf ?? '', cnpj: editingCustomer.cnpj ?? '', rg: editingCustomer.rg ?? '', zip: editingCustomer.zip ?? '',
             address: editingCustomer.address ?? '', neighborhood: editingCustomer.neighborhood ?? '',
