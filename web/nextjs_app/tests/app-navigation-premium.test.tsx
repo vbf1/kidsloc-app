@@ -38,7 +38,7 @@ function renderNavigation(companyId = 'company-1', role: 'admin' | 'staff' = 'ad
 }
 
 describe('AppNavigation Premium visibility', () => {
-  it('shows the Premium offer only after confirming the company is not subscribed', async () => {
+  it('keeps subscription upsell out of the main navigation', async () => {
     renderNavigation();
 
     expect(screen.queryByRole('link', { name: /Plano Premium/ })).toBeNull();
@@ -126,6 +126,6 @@ describe('AppNavigation Premium visibility', () => {
     expect(screen.queryByRole('link', { name: /Plano Premium/ })).toBeNull();
 
     resolvers[1]({ data: { premium_access: false }, error: null });
-    expect(await screen.findByRole('link', { name: /Plano Premium/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Plano Premium/ })).toBeNull();
   });
 });
