@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
-import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { RentalForm } from '../../../components/rental-form';
 import { RentalList } from '../../../components/rental-list';
 import { CompactListActions } from '../../../components/compact-list-actions';
@@ -538,7 +537,6 @@ export default function RentalsPage() {
   return (
     <AppShell companyName={companyName} email={email} role={role} companyId={companyId ?? undefined} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={signingOut} onSignOut={signOut}>
       <section className="kl-workspace-refresh" aria-labelledby="rentals-title">
-        <WorkspaceModuleTabs ariaLabel="Agenda e documentos" items={[{ label: "Locações", href: "/app/rentals/" }, { label: "Calendário", href: "/app/calendar/" }, { label: "Orçamentos", href: "/app/quotes/" }, { label: "Contratos", href: "/app/contracts/" }]} />
         <div className="mb-5 flex items-start justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8054d8]">Gestão da empresa</p><h1 id="rentals-title" className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Locações</h1><p className="mt-2 text-sm text-gray-500">Acompanhe reservas, períodos, itens e funcionários responsáveis.</p></div>
           {!formOpen && <CompactListActions searchOpen={searchOpen} onToggleSearch={() => setSearchOpen((value) => !value)} onAdd={openNewRental} addLabel="Nova locação" />}
