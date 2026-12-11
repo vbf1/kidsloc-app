@@ -25,7 +25,11 @@ describe('checkPasswordExposure', () => {
       occurrences: 3861493,
     });
 
-    expect(digest).toHaveBeenCalledWith('SHA-1', expect.any(Uint8Array));
+    expect(digest).toHaveBeenCalledTimes(1);
+    expect(digest.mock.calls[0][0]).toBe('SHA-1');
+    expect(Array.from(digest.mock.calls[0][1] as Uint8Array)).toEqual(
+      Array.from(new TextEncoder().encode('password')),
+    );
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.pwnedpasswords.com/range/5BAA6',
       expect.objectContaining({
