@@ -833,7 +833,7 @@ Deno.serve(async (req: Request) => {
       body: bodyText,
       companyName: branding.name,
       icon: branding.logoUrl,
-      image: branding.logoUrl,
+      image: branding.companyLogoUrl,
       url: APP_URL,
       tag: "kidsloc-new-team-member",
     });
