@@ -1,17 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent, HTMLInputTypeAttribute } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
 import { formatCpfInput, formatPhoneInput } from '../lib/formatting';
 import { formatCepInput, lookupCep } from '../lib/cep';
 import { EMPTY_CUSTOMER, isValidCnpj, normalizeCnpj, normalizeCustomer, validateCustomer, type CustomerFieldErrors, type CustomerFormValues } from '../lib/customers';
 type CustomerFormProps = {
-  initialValues?: CustomerFormValues; saving: boolean; error: string; onCancel: () => void;
+  initialValues?: CustomerFormValues; draftKey?: string; saving: boolean; error: string; onCancel: () => void;
   onSubmit: (values: CustomerFormValues) => Promise<void>;
 };
 const inputClass = 'mt-1 block w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100 disabled:bg-gray-50';
 const labelClass = 'block text-sm font-medium text-gray-700';
-export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, onCancel, onSubmit }: CustomerFormProps) {
+export function CustomerForm({ initialValues = EMPTY_CUSTOMER, draftKey, saving, error, onCancel, onSubmit }: CustomerFormProps) {
   const [values, setValues] = useState<CustomerFormValues>({ ...initialValues, phone: formatPhoneInput(initialValues.phone), cpf: formatCpfInput(initialValues.cpf) });
   const [fieldErrors, setFieldErrors] = useState<CustomerFieldErrors>({});
   const [street, setStreet] = useState(initialValues.address ?? '');
@@ -22,6 +22,51 @@ export function CustomerForm({ initialValues = EMPTY_CUSTOMER, saving, error, on
   const [cepLoading, setCepLoading] = useState(false);
   const [cepMessage, setCepMessage] = useState('');
   const [documentType, setDocumentType] = useState<'cpf' | 'cnpj'>(initialValues.cnpj ? 'cnpj' : 'cpf');
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      try {
+        if (draftKey) {
+          const raw = window.localStorage.getItem(draftKey);
+          if (raw) {
+            const draft = JSON.parse(raw) as {
+              values?: Partial<CustomerFormValues>; street?: string; number?: string;
+              complement?: string; city?: string; state?: string; documentType?: 'cpf' | 'cnpj';
+            };
+            if (draft.values && typeof draft.values === 'object') {
+              setValues((current) => ({ ...current, ...draft.values }));
+            }
+            if (typeof draft.street === 'string') setStreet(draft.street);
+            if (typeof draft.number === 'string') setNumber(draft.number);
+            if (typeof draft.complement === 'string') setComplement(draft.complement);
+            if (typeof draft.city === 'string') setCity(draft.city);
+            if (typeof draft.state === 'string') setState(draft.state);
+            if (draft.documentType === 'cpf' || draft.documentType === 'cnpj') setDocumentType(draft.documentType);
+          }
+        }
+      } catch {
+        if (draftKey) {
+          try { window.localStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ }
+        }
+      } finally {
+        if (active) setDraftLoaded(true);
+      }
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!draftKey || !draftLoaded) return;
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify({
+        values, street, number, complement, city, state, documentType,
+      }));
+    } catch {
+      // Keep the form usable even if browser storage is unavailable or full.
+    }
+  }, [city, complement, documentType, draftKey, draftLoaded, number, state, street, values]);
+
   const [pendingDocumentType, setPendingDocumentType] = useState<'cpf' | 'cnpj' | null>(null);
   const [cnpjLookupLoading, setCnpjLookupLoading] = useState(false);
   const [cnpjLookupMessage, setCnpjLookupMessage] = useState('');
