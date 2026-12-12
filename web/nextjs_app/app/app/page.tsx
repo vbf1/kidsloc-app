@@ -136,7 +136,11 @@ export default function AppHomePage() {
   useEffect(() => {
     if (!companyId || !supabase) return;
     let active = true;
+    let dashboardLoading = false;
+    let refreshTimer: number | null = null;
     async function loadDashboard() {
+      if (dashboardLoading) return;
+      dashboardLoading = true;
       if (!hasModuleData('dashboard', workspaceScope)) setStatsLoading(true);
       setStatsError('');
       try {
@@ -218,18 +222,25 @@ export default function AppHomePage() {
       } catch {
         if (active) setStatsError('Ocorreu um erro ao consultar os dados da empresa.');
       } finally {
+        dashboardLoading = false;
         if (active) setStatsLoading(false);
       }
     }
     void loadDashboard();
     const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void loadDashboard();
+      if (document.visibilityState !== 'visible') return;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        refreshTimer = null;
+        void loadDashboard();
+      }, 400);
     };
     window.addEventListener('focus', refreshWhenVisible);
     window.addEventListener('pageshow', refreshWhenVisible);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       active = false;
+      if (refreshTimer) window.clearTimeout(refreshTimer);
       window.removeEventListener('focus', refreshWhenVisible);
       window.removeEventListener('pageshow', refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
