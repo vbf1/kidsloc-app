@@ -5,7 +5,7 @@ export type RentalProduct = {
   id: string; name: string; item_type: RentalProductType; inventory_mode: 'quantity' | 'individual';
   total_quantity: number; daily_price: number | string; event_price: number | string | null;
 };
-export type RentalCustomer = { id: string; name: string; phone: string | null };
+export type RentalCustomer = { id: string; name: string; phone: string | null; address?: string | null; neighborhood?: string | null; city_state?: string | null; zip?: string | null };
 export type RentalMember = { user_id: string; full_name: string; role: string };
 export type RentalItemValue = { product_id: string; quantity: string; unit_price: string };
 export type RentalAddressParts = {

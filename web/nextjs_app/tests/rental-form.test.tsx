@@ -6,7 +6,7 @@ import { EMPTY_RENTAL, type RentalCustomer, type RentalProduct } from '../lib/re
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 const customers: RentalCustomer[] = [
-  { id: 'customer-1', name: 'Ana Souza', phone: '31999990000' },
+  { id: 'customer-1', name: 'Ana Souza', phone: '31999990000', address: 'Rua das Flores, 123', neighborhood: 'Centro', city_state: 'Contagem/MG', zip: '32000000' },
 ];
 const products: RentalProduct[] = [
   {
@@ -56,6 +56,7 @@ describe('RentalForm', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Combo \/ pacote fechado/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Retirada pelo cliente' }));
     fireEvent.click(screen.getByRole('option', { name: /Entrega no endereço/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Informar outro endereço/ }));
     fireEvent.change(screen.getByLabelText('Rua / Avenida (opcional)'), { target: { value: 'Rua das Flores' } });
     fireEvent.click(screen.getByRole('button', { name: 'Selecione brinquedo, máquina ou serviço' }));
     fireEvent.click(screen.getByRole('option', { name: /Cama Elástica/ }));
@@ -79,6 +80,32 @@ describe('RentalForm', () => {
     })));
   });
 
+  it('prefills delivery address from the selected customer', async () => {
+    render(
+      <RentalForm
+        isEditing={false}
+        saving={false}
+        error=""
+        customers={customers}
+        products={products}
+        members={members}
+        currentUserId="member-1"
+        onCancel={vi.fn()}
+        onSubmit={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirada pelo cliente' }));
+    fireEvent.click(screen.getByRole('option', { name: /Entrega no endereço/ }));
+
+    expect((screen.getByLabelText('Rua / Avenida (opcional)') as HTMLInputElement).value).toBe('Rua das Flores, 123');
+    expect((screen.getByLabelText('Bairro') as HTMLInputElement).value).toBe('Centro');
+    expect((screen.getByLabelText('Cidade') as HTMLInputElement).value).toBe('Contagem/MG');
+    expect((screen.getByLabelText('CEP') as HTMLInputElement).value).toBe('32000-000');
+    expect((screen.getByRole('radio', { name: /Usar endereço do cliente/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it('allows creating a delivery rental without an address', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
@@ -98,6 +125,7 @@ describe('RentalForm', () => {
     fillRequiredFields();
     fireEvent.click(screen.getByRole('button', { name: 'Retirada pelo cliente' }));
     fireEvent.click(screen.getByRole('option', { name: /Entrega no endereço/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Informar outro endereço/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Selecione brinquedo, máquina ou serviço' }));
     fireEvent.click(screen.getByRole('option', { name: /Cama Elástica/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar item' }));
