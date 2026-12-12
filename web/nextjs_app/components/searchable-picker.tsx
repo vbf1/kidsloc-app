@@ -24,6 +24,7 @@ export function SearchablePicker({
 }: SearchablePickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [visualViewport, setVisualViewport] = useState<{ top: number; height: number } | null>(null);
   const selected = options.find((option) => option.value === value);
   const filtered = useMemo(() => {
     const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
@@ -34,6 +35,22 @@ export function SearchablePicker({
 
   useEffect(() => {
     if (!open) return;
+
+    // Android Chrome may keep the layout viewport tall when the software
+    // keyboard opens. Track the visual viewport so the dialog stays above it.
+    const updateViewport = () => {
+      const viewport = window.visualViewport;
+      setVisualViewport({
+        top: viewport?.offsetTop ?? 0,
+        height: viewport?.height ?? window.innerHeight,
+      });
+    };
+
+    updateViewport();
+    window.visualViewport?.addEventListener('resize', updateViewport);
+    window.visualViewport?.addEventListener('scroll', updateViewport);
+    window.addEventListener('resize', updateViewport);
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false);
@@ -41,7 +58,12 @@ export function SearchablePicker({
       }
     }
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      window.visualViewport?.removeEventListener('resize', updateViewport);
+      window.visualViewport?.removeEventListener('scroll', updateViewport);
+      window.removeEventListener('resize', updateViewport);
+    };
   }, [open]);
 
   function choose(option: PickerOption) {
@@ -69,14 +91,16 @@ export function SearchablePicker({
       </button>
       {open && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-3 sm:p-4 backdrop-blur-sm"
+          className="fixed inset-x-0 z-[100] flex items-center justify-center overflow-hidden bg-slate-950/45 p-3 sm:p-4 backdrop-blur-sm"
+          style={visualViewport ? { top: visualViewport.top, height: visualViewport.height } : { insetBlock: 0 }}
           onMouseDown={(event) => { if (event.target === event.currentTarget) { setOpen(false); setSearch(''); } }}
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-labelledby="searchable-picker-title"
-            className="flex max-h-[calc(100dvh-24px)] w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-2xl sm:max-h-[85dvh]"
+            className="flex w-full min-w-0 max-w-lg flex-col overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-2xl"
+            style={{ maxHeight: visualViewport ? Math.max(160, visualViewport.height - 24) : 'calc(100dvh - 24px)' }}
           >
             <div className="flex min-w-0 items-center justify-between gap-3 border-b border-gray-100 px-4 py-4 sm:px-5">
               <div>
