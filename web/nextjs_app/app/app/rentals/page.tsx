@@ -234,9 +234,12 @@ export default function RentalsPage() {
   const filteredRentals = useMemo(() => rentals
     .filter((rental) => (statusFilter === 'all' || rental.status === statusFilter) && matchesRentalSearch(rental, searchTerm))
     .sort((a, b) => {
-      const aValue = sortMode === 'created_at' ? a.created_at : a.start_date;
-      const bValue = sortMode === 'created_at' ? b.created_at : b.start_date;
-      return bValue.localeCompare(aValue) || b.id.localeCompare(a.id);
+      if (sortMode === 'created_at') {
+        return b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id);
+      }
+      // Locação: primeiro a data mais próxima no calendário (mais antiga/iminente),
+      // para que a locação de hoje apareça antes das próximas datas.
+      return a.start_date.localeCompare(b.start_date) || a.id.localeCompare(b.id);
     }), [rentals, searchTerm, statusFilter, sortMode]);
   const pageCount = Math.max(1, Math.ceil(filteredRentals.length / pageSize));
   const visibleRentals = filteredRentals.slice(page * pageSize, (page + 1) * pageSize);
