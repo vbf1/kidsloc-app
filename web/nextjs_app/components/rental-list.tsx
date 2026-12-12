@@ -11,6 +11,8 @@ type RentalListProps = {
   page: number;
   pageSize: number;
   onPageChange: (page: number) => void;
+  sortMode: 'rental_date' | 'created_at';
+  onSortModeChange: (mode: 'rental_date' | 'created_at') => void;
   onEdit: (rental: RentalRecord) => void;
   onComplete: (rental: RentalRecord) => void;
   onView: (rental: RentalRecord) => void;
@@ -38,7 +40,7 @@ function RentalDetails({ rental }: { rental: RentalRecord }) {
     </div>
   );
 }
-export function RentalList({ rentals, loading, totalCount, page, pageSize, onPageChange, onEdit, onComplete, onView }: RentalListProps) {
+export function RentalList({ rentals, loading, totalCount, page, pageSize, sortMode, onSortModeChange, onPageChange, onEdit, onComplete, onView }: RentalListProps) {
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>(['pending', 'confirmed', 'ongoing', 'completed', 'cancelled']);
   const toggleGroup = (status: string) => setCollapsedGroups((current) => current.includes(status) ? current.filter((item) => item !== status) : [...current, status]);
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -53,6 +55,13 @@ export function RentalList({ rentals, loading, totalCount, page, pageSize, onPag
   if (!rentals.length) return <div className="rounded-2xl border border-dashed border-purple-200 bg-white px-5 py-10 text-center"><p className="font-semibold text-gray-800">Nenhuma locação encontrada</p><p className="mt-1 text-sm text-gray-500">Cadastre uma nova locação ou ajuste os filtros de pesquisa.</p></div>;
   return (
     <section aria-label="Lista de locações" className="space-y-4">
+      <div className="flex flex-col gap-2 rounded-xl border border-purple-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+        <label htmlFor="rental-sort-mode" className="text-sm font-semibold text-gray-700">Ordenar locações</label>
+        <select id="rental-sort-mode" value={sortMode} onChange={(event) => onSortModeChange(event.target.value as 'rental_date' | 'created_at')} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 sm:w-auto">
+          <option value="rental_date">Por data da locação</option>
+          <option value="created_at">Por data de criação</option>
+        </select>
+      </div>
       <div className="hidden overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-sm lg:block">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] border-collapse text-left text-sm">

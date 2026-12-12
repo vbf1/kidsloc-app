@@ -100,6 +100,7 @@ export default function RentalsPage() {
   const [searchDraft, setSearchDraft] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | RentalStatus>('all');
+  const [sortMode, setSortMode] = useState<'rental_date' | 'created_at'>('rental_date');
   const pageSize = useResponsivePageSize();
   const [pagination, setPagination] = useState({ page: 0, pageSize: 6 });
   const page = pagination.pageSize === pageSize ? pagination.page : 0;
@@ -230,9 +231,13 @@ export default function RentalsPage() {
     return () => { active = false; };
   }, [companyId, currentUserId, email, refreshIndex]);
 
-  const filteredRentals = useMemo(() => rentals.filter((rental) =>
-    (statusFilter === 'all' || rental.status === statusFilter) && matchesRentalSearch(rental, searchTerm)
-  ), [rentals, searchTerm, statusFilter]);
+  const filteredRentals = useMemo(() => rentals
+    .filter((rental) => (statusFilter === 'all' || rental.status === statusFilter) && matchesRentalSearch(rental, searchTerm))
+    .sort((a, b) => {
+      const aValue = sortMode === 'created_at' ? a.created_at : a.start_date;
+      const bValue = sortMode === 'created_at' ? b.created_at : b.start_date;
+      return bValue.localeCompare(aValue) || b.id.localeCompare(a.id);
+    }), [rentals, searchTerm, statusFilter, sortMode]);
   const pageCount = Math.max(1, Math.ceil(filteredRentals.length / pageSize));
   const visibleRentals = filteredRentals.slice(page * pageSize, (page + 1) * pageSize);
 
@@ -695,7 +700,7 @@ export default function RentalsPage() {
           </div>
         </form>}
         {listError && <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"><p role="alert">{listError}</p><button type="button" onClick={() => setRefreshIndex((current) => current + 1)} className="font-semibold underline">Tentar novamente</button></div>}
-        <RentalList rentals={visibleRentals} loading={listLoading} totalCount={filteredRentals.length} page={page} pageSize={pageSize}
+        <RentalList rentals={visibleRentals} loading={listLoading} totalCount={filteredRentals.length} page={page} pageSize={pageSize} sortMode={sortMode} onSortModeChange={(mode) => { setSortMode(mode); setPage(0); }}
           onPageChange={(next) => setPage(Math.max(0, Math.min(next, pageCount - 1)))} onEdit={openEditRental} onComplete={(rental) => { setCompletionError(''); setRentalToComplete(rental); }} onView={(rental) => { setRentalPaymentSummary(null); setRentalPaymentError(''); setPortalLink(''); setPortalLinkError(''); setRentalPaymentLoading(Boolean(companyId && supabase && role !== 'staff')); setViewingRental(rental); }} />
         {!listLoading && filteredRentals.length > 0 && <p className="mt-3 text-right text-xs text-gray-400">Exibindo somente locações às quais sua conta tem acesso.</p>}
       </section>
