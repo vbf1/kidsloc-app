@@ -392,16 +392,7 @@ export default function AppHomePage() {
                 </Link>)}
               </div>
             </section>
-            {workspace.role==='admin'&&<section className="rounded-2xl border border-[#f2df9e] bg-gradient-to-br from-[#fff9e8] to-[#fffdf7] p-4 sm:p-5" aria-labelledby="finance-attention-title">
-              <div className="flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#ffedb5] text-sm font-black text-[#8b6410]">R$</span>
-                <div className="min-w-0">
-                  <h2 id="finance-attention-title" className="text-sm font-extrabold text-[#6f5010]">Atenção financeira</h2>
-                  <p className="mt-1 text-xs leading-5 text-[#80672c]">Você tem <strong>{statsLoading?'…':formatCurrency(stats?.pendingReceivables??0)}</strong> em receitas pendentes.</p>
-                  <Link href="/app/finance/" className="mt-2 inline-flex text-xs font-extrabold text-[#79570e] hover:underline">Conferir recebimentos <span aria-hidden="true" className="ml-1">→</span></Link>
-                </div>
-              </div>
-            </section>}
+
           </div>
         </div>
       </section>
