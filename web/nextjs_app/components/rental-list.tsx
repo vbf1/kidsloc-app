@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AppSelect } from './ui/app-select';
 import {
   formatRentalDate, formatRentalPrice, rentalStatusLabel,
   type RentalRecord,
@@ -57,10 +58,10 @@ export function RentalList({ rentals, loading, totalCount, page, pageSize, sortM
     <section aria-label="Lista de locações" className="space-y-4">
       <div className="flex flex-col gap-2 rounded-xl border border-purple-100 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
         <label htmlFor="rental-sort-mode" className="text-sm font-semibold text-gray-700">Ordenar locações</label>
-        <select id="rental-sort-mode" value={sortMode} onChange={(event) => onSortModeChange(event.target.value as 'rental_date' | 'created_at')} className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 sm:w-auto">
+        <AppSelect id="rental-sort-mode" aria-label="Ordenar locações" value={sortMode} onChange={(event) => onSortModeChange(event.target.value as 'rental_date' | 'created_at')} className="w-full sm:w-64">
           <option value="rental_date">Por data da locação</option>
           <option value="created_at">Por data de criação</option>
-        </select>
+        </AppSelect>
       </div>
       <div className="hidden overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-sm lg:block">
         <div className="overflow-x-auto">
