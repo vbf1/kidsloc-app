@@ -119,7 +119,9 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
   const isPlans = pathname.endsWith('/app/plans') || pathname.endsWith('/app/plans/');
   const isLeadFesta = (pathname.endsWith('/app/leads') || pathname.endsWith('/app/leads/')) && !pathname.includes('/prospeccao');
   const isProspecting = pathname.includes('/app/leads/prospeccao');
-  const isDashboard = !isCustomers && !isProducts && !isRentals && !isQuotes && !isFinance && !isContracts && !isNotifications && !isCalendar && !isTeam && !isLeadFesta && !isProspecting && !isSettings && !isMaintenance && !isLogistics && !isFollowups && !isInsights && !isMessageSchedules && !isTeamTasks && !isPlans && !isCommunications;
+  // Only the actual workspace root is the dashboard. Unknown and secondary routes
+  // must not silently highlight Início alongside another module.
+  const isDashboard = pathname.endsWith('/app') || pathname.endsWith('/app/');
 
   const items: NavItem[] = role === 'platform_owner'
     ? [{ label: 'Administração', shortLabel: 'Admin', href: basePath + '/app/admin/', active: pathname.includes('/app/admin'), icon: 'home' }]
@@ -132,7 +134,6 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
       { label: 'Catálogo', shortLabel: 'Catálogo', href: basePath + '/app/products/', active: isProducts, icon: 'toy' },
       { label: 'Orçamentos', shortLabel: 'Orçamentos', href: basePath + '/app/quotes/', active: isQuotes, icon: 'funnel' },
       { label: 'Contratos', shortLabel: 'Contratos', href: basePath + '/app/contracts/', active: isContracts, icon: 'calendar' },
-      { label: 'Calendário', shortLabel: 'Calendário', href: basePath + '/app/calendar/', active: isCalendar, icon: 'calendar' },
       { label: 'Manutenção', shortLabel: 'Manutenção', href: basePath + '/app/maintenance/', active: isMaintenance, icon: 'wrench' },
       ...(premiumActive ? [{ label: 'Rotas', shortLabel: 'Rotas', href: basePath + '/app/logistics/', active: isLogistics, icon: 'map-pin' as const }] : []),
       ...(role === 'admin' ? [{ label: 'Equipe', shortLabel: 'Equipe', href: basePath + '/equipe/', active: isTeam, icon: 'team' as const }] : []),
