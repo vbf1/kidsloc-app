@@ -2,7 +2,7 @@
 import { hasModuleData, setModuleData, useModuleData } from '../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../lib/use-company-realtime';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { formatDateBR } from '../../lib/formatting';
