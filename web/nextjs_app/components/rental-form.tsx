@@ -60,6 +60,7 @@ export function RentalForm({
   const [pricingMode, setPricingMode] = useState<'individual' | 'combo'>(() => initialValues.items.length > 0 && initialValues.items.every((item) => parseRentalPrice(item.unit_price) === 0) ? 'combo' : 'individual');
   const [fieldErrors, setFieldErrors] = useState<RentalFieldErrors>({});
   const [addressParts, setAddressParts] = useState<RentalAddressParts>(() => parseRentalAddress(initialValues.delivery_address));
+  const [addressSource, setAddressSource] = useState<'customer' | 'custom'>(() => initialValues.delivery_address ? 'custom' : 'customer');
   const [cepLoading, setCepLoading] = useState(false);
   const [cepMessage, setCepMessage] = useState('');
   const [productToAdd, setProductToAdd] = useState('');
@@ -81,6 +82,7 @@ export function RentalForm({
             values?: Partial<RentalFormValues>;
             addressParts?: RentalAddressParts;
             pricingMode?: 'individual' | 'combo';
+            addressSource?: 'customer' | 'custom';
           };
           if (draft.values && typeof draft.values === 'object') {
             setValues((current) => ({
@@ -94,6 +96,7 @@ export function RentalForm({
           }
           if (draft.addressParts && typeof draft.addressParts === 'object') setAddressParts(draft.addressParts);
           if (draft.pricingMode === 'individual' || draft.pricingMode === 'combo') setPricingMode(draft.pricingMode);
+          if (draft.addressSource === 'customer' || draft.addressSource === 'custom') setAddressSource(draft.addressSource);
         }
       } catch {
         // Ignore an invalid or outdated local draft and keep the normal form defaults.
@@ -107,11 +110,11 @@ export function RentalForm({
   useEffect(() => {
     if (!draftStorageKey || !draftReady || saving) return;
     try {
-      window.localStorage.setItem(draftStorageKey, JSON.stringify({ values, addressParts, pricingMode }));
+      window.localStorage.setItem(draftStorageKey, JSON.stringify({ values, addressParts, pricingMode, addressSource }));
     } catch {
       // Storage may be unavailable or full; the form remains usable in memory.
     }
-  }, [draftStorageKey, draftReady, saving, values, addressParts, pricingMode]);
+  }, [draftStorageKey, draftReady, saving, values, addressParts, pricingMode, addressSource]);
   const availableProducts = useMemo(() => products.filter((product) => !values.items.some((item) => item.product_id === product.id)), [products, values.items]);
   async function lookupDeliveryCep(value: string) {
     const digits = value.replace(/\D/g, '');
@@ -125,6 +128,32 @@ export function RentalForm({
     } catch {
       setCepMessage('Consulta indisponível no momento. Preencha o endereço manualmente.');
     } finally { setCepLoading(false); }
+  }
+  function addressFromCustomer(customer: RentalCustomer): RentalAddressParts {
+    return {
+      postal_code: customer.zip ?? '',
+      street: customer.address ?? '',
+      number: '',
+      complement: '',
+      neighborhood: customer.neighborhood ?? '',
+      city: customer.city_state ?? '',
+      state: '',
+      reference: '',
+    };
+  }
+  function customerHasAddress(customer: RentalCustomer | undefined): boolean {
+    return Boolean(customer && [customer.address, customer.neighborhood, customer.city_state, customer.zip].some((part) => part?.trim()));
+  }
+  function selectDeliveryAddress(source: 'customer' | 'custom') {
+    setAddressSource(source);
+    if (source === 'customer') {
+      const customer = customers.find((item) => item.id === values.customer_id);
+      setAddressParts(customer ? addressFromCustomer(customer) : { ...EMPTY_RENTAL_ADDRESS });
+    } else {
+      setAddressParts({ ...EMPTY_RENTAL_ADDRESS });
+    }
+    setFieldErrors((current) => ({ ...current, delivery_address: undefined }));
+    setCepMessage('');
   }
   function updateAddressPart(field: keyof RentalAddressParts, value: string) {
     setAddressParts((current) => ({ ...current, [field]: value }));
@@ -245,7 +274,17 @@ export function RentalForm({
                 searchPlaceholder="Buscar por nome ou telefone..."
                 emptyText="Nenhum cliente encontrado."
                 disabled={saving}
-                onChange={(value) => updateField('customer_id', value)}
+                onChange={(value) => {
+                  updateField('customer_id', value);
+                  const customer = customers.find((item) => item.id === value);
+                  if (customer && customerHasAddress(customer)) {
+                    setAddressSource('customer');
+                    setAddressParts(addressFromCustomer(customer));
+                  } else {
+                    setAddressSource('custom');
+                    setAddressParts({ ...EMPTY_RENTAL_ADDRESS });
+                  }
+                }}
               />
             </div>
             {fieldErrors.customer_id && <FieldFeedback id="rental-customer-error">{fieldErrors.customer_id}</FieldFeedback>}
@@ -283,7 +322,22 @@ export function RentalForm({
               { value: 'delivery', label: 'Entrega no endereço', description: 'A equipe leva os equipamentos ao local' },
             ]} placeholder="Selecione a modalidade" searchPlaceholder="Buscar modalidade..." emptyText="Nenhuma modalidade encontrada." disabled={saving} onChange={(value) => updateField('delivery_method', value as RentalFormValues['delivery_method'])} /></div>
           </div>
-          {values.delivery_method === 'delivery' && <div className="grid gap-3 sm:grid-cols-2 lg:col-span-2">
+          {values.delivery_method === 'delivery' && <div className="space-y-4 lg:col-span-2">
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-semibold text-gray-800">Endereço de entrega</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className={'flex cursor-pointer items-start gap-3 rounded-xl border p-3 ' + (addressSource === 'customer' ? 'border-purple-300 bg-purple-50' : 'border-gray-200 bg-white')}>
+                  <input type="radio" name="rental-address-source" checked={addressSource === 'customer'} onChange={() => selectDeliveryAddress('customer')} disabled={saving} className="mt-1 accent-[#8054d8]" />
+                  <span className="min-w-0"><strong className="block text-sm text-gray-900">Usar endereço do cliente</strong><span className="mt-0.5 block text-xs text-gray-500">Aproveitar o endereço já cadastrado.</span></span>
+                </label>
+                <label className={'flex cursor-pointer items-start gap-3 rounded-xl border p-3 ' + (addressSource === 'custom' ? 'border-purple-300 bg-purple-50' : 'border-gray-200 bg-white')}>
+                  <input type="radio" name="rental-address-source" checked={addressSource === 'custom'} onChange={() => selectDeliveryAddress('custom')} disabled={saving} className="mt-1 accent-[#8054d8]" />
+                  <span className="min-w-0"><strong className="block text-sm text-gray-900">Informar outro endereço</strong><span className="mt-0.5 block text-xs text-gray-500">Usar um local diferente nesta locação.</span></span>
+                </label>
+              </div>
+              {addressSource === 'customer' && !customerHasAddress(customers.find((item) => item.id === values.customer_id)) && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Este cliente ainda não tem endereço cadastrado. Selecione “Informar outro endereço” para preencher o local de entrega.</p>}
+            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-2">
             <label className={labelClass}>Rua / Avenida (opcional)
               <input maxLength={500} value={addressParts.street} onChange={(event) => updateAddressPart('street', event.target.value)} className={inputClass} placeholder="Nome da rua ou avenida" disabled={saving} />
             </label>
@@ -312,6 +366,7 @@ export function RentalForm({
             </label>
             {fieldErrors.delivery_address && <div className="sm:col-span-2"><FieldFeedback id="rental-address-error">{fieldErrors.delivery_address}</FieldFeedback></div>}
             <p className="text-xs text-gray-500 sm:col-span-2">Endereços já cadastrados em formato antigo permanecem preservados no campo Rua / Avenida. Você pode completar os demais dados ao editar.</p>
+            </div>
           </div>}
         </div>
       </section>
