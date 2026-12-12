@@ -161,7 +161,7 @@ export default function RentalsPage() {
       try {
         const [baseRentals, customerRows, productRows, memberRows] = await Promise.all([
           fetchAllRows<RentalBaseRow>(client.from('rentals').select(RENTAL_COLUMNS).eq('company_id', companyId).order('start_date', { ascending: false }).order('id', { ascending: false })),
-          fetchAllRows<RentalCustomer>(client.from('customers').select('id,name,phone').eq('company_id', companyId).order('name', { ascending: true }).order('id', { ascending: true })),
+          fetchAllRows<RentalCustomer>(client.from('customers').select('id,name,phone,address,neighborhood,city_state,zip').eq('company_id', companyId).order('name', { ascending: true }).order('id', { ascending: true })),
           fetchAllRows<RentalProduct>(client.from('products').select('id,name,item_type,inventory_mode,total_quantity,daily_price,event_price').eq('company_id', companyId).eq('active', true).order('name', { ascending: true }).order('id', { ascending: true })),
           fetchAllRows<CompanyMemberRow>(client.from('company_members').select('user_id,role').eq('company_id', companyId).order('user_id', { ascending: true })),
         ]);
