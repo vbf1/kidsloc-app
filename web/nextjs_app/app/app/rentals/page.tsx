@@ -94,6 +94,7 @@ export default function RentalsPage() {
   const [rentalToComplete, setRentalToComplete] = useState<RentalRecord | null>(null);
   const [completingRental, setCompletingRental] = useState(false);
   const [completionError, setCompletionError] = useState('');
+  const [completionPaymentMethod, setCompletionPaymentMethod] = useState('Outro');
   const [paymentSummaries, setPaymentSummaries] = useState<Record<string, { paid_total: number; balance_remaining: number }>>({});
   const [refreshIndex, setRefreshIndex] = useState(0);
   useCompanyRealtimeRefresh(companyId, ['rentals', 'rental_items', 'rental_item_units', 'rental_responsibles', 'rental_events', 'product_units', 'financial_transactions', 'payments'], () => setRefreshIndex((value) => value + 1));
@@ -308,7 +309,7 @@ export default function RentalsPage() {
             p_company_id: companyId,
             p_rental_id: rentalToComplete.id,
             p_stage: 'balance',
-            p_payment_method: 'Outro',
+            p_payment_method: completionPaymentMethod,
             p_paid_at: localDateValue(),
             p_apply_default_deposit: false,
           });
@@ -741,13 +742,14 @@ export default function RentalsPage() {
                 <p>Saldo restante: <strong>{paymentSummaries[rentalToComplete.id] ? formatRentalPrice(paymentSummaries[rentalToComplete.id].balance_remaining) : 'Consultando...'}</strong></p>
               </div>}
             </div>
+            {role !== 'staff' && <label className="block text-sm font-semibold text-gray-700">Forma de recebimento usada na quitação<AppSelect value={completionPaymentMethod} onChange={(event) => setCompletionPaymentMethod(event.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-white p-3 text-sm"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Outro</option></AppSelect></label>}
             {completionError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{completionError}</p>}
             <div className="grid gap-2 border-t border-gray-100 pt-4">
               {role !== 'staff' && <button type="button" disabled={completingRental} onClick={() => void confirmCompleteRental(true)} className="rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-green-800 disabled:cursor-wait disabled:opacity-60">{completingRental ? 'Finalizando...' : 'Finalizar e quitar saldo restante'}</button>}
               <button type="button" disabled={completingRental} onClick={() => void confirmCompleteRental(false)} className="rounded-xl border border-purple-200 bg-white px-5 py-3 text-sm font-semibold text-[#6840bd] hover:bg-purple-50 disabled:cursor-wait disabled:opacity-60">Finalizar sem quitar (manter pendente)</button>
               <button type="button" disabled={completingRental} onClick={() => { setRentalToComplete(null); setCompletionError(''); }} className="rounded-xl px-5 py-2 text-sm font-semibold text-gray-600 disabled:opacity-50">Cancelar</button>
             </div>
-            {role !== 'staff' && <p className="text-[11px] leading-5 text-gray-500">A quitação será registrada no Financeiro como recebimento pela forma “Outro”. Se o cliente pagar depois, escolha “Finalizar sem quitar”.</p>}
+            {role !== 'staff' && <p className="text-[11px] leading-5 text-gray-500">A quitação será registrada no Financeiro com a forma de recebimento selecionada. Se o cliente pagar depois, escolha “Finalizar sem quitar”.</p>}
           </div>}
         </WorkspaceModal>
         {searchOpen && <form onSubmit={submitSearch} className="mb-4 rounded-2xl border border-purple-100 bg-white p-3">
