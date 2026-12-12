@@ -169,10 +169,19 @@ export default function ProductsPage() {
           total = count ?? 0;
         }
         if (!active) return;
-        const records = await Promise.all(rows.map(async (product) => {
-          if (!product.image_path) return { ...product, image_url: null };
-          const { data: signedImage } = await client.storage.from('product-images').createSignedUrl(product.image_path, 3600);
-          return { ...product, image_url: signedImage?.signedUrl ?? null };
+        // Sign all visible product images in one Storage request instead of
+        // issuing one network round-trip per product on every page load.
+        const imagePaths = rows.map((product) => product.image_path).filter((path): path is string => Boolean(path));
+        const signedUrlsByPath = new Map<string, string>();
+        if (imagePaths.length) {
+          const { data: signedImages } = await client.storage.from('product-images').createSignedUrls(imagePaths, 3600);
+          for (const signedImage of signedImages ?? []) {
+            if (signedImage.path && signedImage.signedUrl) signedUrlsByPath.set(signedImage.path, signedImage.signedUrl);
+          }
+        }
+        const records = rows.map((product) => ({
+          ...product,
+          image_url: product.image_path ? signedUrlsByPath.get(product.image_path) ?? null : null,
         }));
         if (!active) return;
         const cached = getWorkspaceSessionCache();
