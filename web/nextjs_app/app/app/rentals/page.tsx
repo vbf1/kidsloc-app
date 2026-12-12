@@ -12,7 +12,7 @@ import { CompactListActions } from '../../../components/compact-list-actions';
 import { WorkspaceModal } from '../../../components/workspace-modal';
 import { SearchablePicker } from '../../../components/searchable-picker';
 import {
-  EMPTY_RENTAL, matchesRentalSearch, formatRentalWhatsAppMessage, normalizeWhatsAppPhone,
+  EMPTY_RENTAL, matchesRentalSearch, formatRentalWhatsAppMessage, formatRentalPrice, normalizeWhatsAppPhone,
   parseRentalPrice, type RentalCustomer, type RentalFormValues, type RentalItemRecord,
   type RentalMember, type RentalProduct, type RentalRecord, type RentalStatus,
 } from '../../../lib/rentals';
