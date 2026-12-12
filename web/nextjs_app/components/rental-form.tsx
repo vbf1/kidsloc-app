@@ -5,7 +5,7 @@ import type { FormEvent } from 'react';
 import { FieldFeedback, FormFeedback } from './form-feedback';
 import { SearchablePicker } from './searchable-picker';
 import {
-  defaultRentalUnitPrice, EMPTY_RENTAL, formatRentalPrice, parseRentalPrice, rentalItemsTotal,
+  defaultRentalUnitPrice, EMPTY_RENTAL, EMPTY_RENTAL_ADDRESS, formatRentalPrice, parseRentalPrice, rentalItemsTotal,
   validateRental, parseRentalAddress, formatRentalAddress,
   type RentalAddressParts, type RentalCustomer, type RentalFieldErrors, type RentalFormValues,
   type RentalMember, type RentalProduct,
@@ -156,6 +156,7 @@ export function RentalForm({
     setCepMessage('');
   }
   function updateAddressPart(field: keyof RentalAddressParts, value: string) {
+    setAddressSource('custom');
     setAddressParts((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, delivery_address: undefined }));
   }
