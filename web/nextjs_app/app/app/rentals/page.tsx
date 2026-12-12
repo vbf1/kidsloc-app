@@ -416,10 +416,7 @@ export default function RentalsPage() {
   }
 
   useEffect(() => {
-    if (!companyId || !supabase || role === 'staff' || !visibleRentalIdKey) {
-      setPaymentSummaries({});
-      return;
-    }
+    if (!companyId || !supabase || role === 'staff' || !visibleRentalIdKey) return;
     let active = true;
     const rentalIds = visibleRentalIdKey.split('|').filter(Boolean);
     Promise.all(rentalIds.map(async (rentalId) => {
