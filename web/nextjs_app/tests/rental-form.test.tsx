@@ -6,7 +6,7 @@ import { EMPTY_RENTAL, type RentalCustomer, type RentalProduct } from '../lib/re
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 const customers: RentalCustomer[] = [
-  { id: 'customer-1', name: 'Ana Souza', phone: '31999990000' },
+  { id: 'customer-1', name: 'Ana Souza', phone: '31999990000', address: 'Rua das Flores, 123', neighborhood: 'Centro', city_state: 'Contagem/MG', zip: '32000000' },
 ];
 const products: RentalProduct[] = [
   {
