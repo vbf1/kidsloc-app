@@ -137,7 +137,7 @@ export default function AppHomePage() {
     if (!companyId || !supabase) return;
     let active = true;
     let dashboardLoading = false;
-    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    let refreshTimer: number | null = null;
     async function loadDashboard() {
       if (dashboardLoading) return;
       dashboardLoading = true;
