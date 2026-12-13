@@ -121,13 +121,13 @@ export default function QuotesPage() {
   const [searchDraft,setSearchDraft] = useState('');
   const [searchTerm,setSearchTerm] = useState('');
   const pageSize = useResponsivePageSize();
-  const normalizedSearch = searchTerm.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR');
+  const normalizedSearch = searchTerm.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
   const filteredQuotes = quotes.filter(q => {
     if (!normalizedSearch) return true;
     const snapshot = q.quote_snapshot;
     const customer = snapshot?.customer?.name ?? names[q.customer_id ?? ''] ?? '';
     const itemNames = (snapshot?.items ?? quoteLines[q.id] ?? []).map(item => item.description ?? ('name' in item ? item.name : '') ?? '').join(' ');
-    const searchable = [String(q.quote_number), customer, statusLabel[q.status] ?? q.status, q.event_date ?? '', q.issue_date, itemNames].join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR');
+    const searchable = [String(q.quote_number), customer, statusLabel[q.status] ?? q.status, q.event_date ?? '', q.issue_date, itemNames].join(' ').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR');
     return searchable.includes(normalizedSearch);
   });
   const visibleQuotes = filteredQuotes.slice(page * pageSize, (page + 1) * pageSize);
