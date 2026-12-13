@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
+import { AppSelect } from '../../../components/ui/app-select';
 import { supabase } from '../../../lib/supabase';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -173,10 +174,10 @@ export default function PreparationPage() {
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       <section className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-gray-900">Evento que vou preparar</h2><span className="text-xs text-gray-500">{rentals.length} evento(s) nos próximos 90 dias</span></div>
-        <select className={field} value={selectedRental} onChange={(event) => { setItems([]); setSelectedRental(event.target.value); }}>
+        <AppSelect className={field} value={selectedRental} onChange={(event) => { setItems([]); setSelectedRental(event.target.value); }}>
           <option value="">Selecione um evento</option>
           {rentals.map((rental) => { const rel = rental.customers; const name = Array.isArray(rel) ? rel[0]?.name : rel?.name; return <option key={rental.id} value={rental.id}>{dateLabel(rental.start_date)} · {name || 'Cliente'}{rental.rental_number ? ' · Locação #' + rental.rental_number : ''}</option>; })}
-        </select>
+        </AppSelect>
         {selected && <p className="mt-2 text-xs text-gray-500">{customerName || 'Cliente'} · Evento em {dateLabel(selected.start_date)}</p>}
       </section>
 
@@ -187,8 +188,8 @@ export default function PreparationPage() {
           <label className="text-sm font-semibold text-gray-700 sm:col-span-2">O que preciso comprar ou providenciar?<input className={field + ' mt-1'} value={itemName} onChange={(event) => setItemName(event.target.value)} maxLength={120} required placeholder="Ex.: Pipoca" /></label>
           <label className="text-sm font-semibold text-gray-700">Quantidade<input className={field + ' mt-1'} value={quantity} onChange={(event) => setQuantity(event.target.value)} inputMode="decimal" required placeholder="10" /></label>
           <label className="text-sm font-semibold text-gray-700">Unidade<input className={field + ' mt-1'} value={unit} onChange={(event) => setUnit(event.target.value)} maxLength={30} required placeholder="pacotes, unidades..." /></label>
-          <label className="text-sm font-semibold text-gray-700">Começar a avisar quantos dias antes<select className={field + ' mt-1'} value={daysBefore} onChange={(event) => setDaysBefore(event.target.value)}>{Array.from({length: 30}, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} dia(s) antes</option>)}</select></label>
-          <label className="text-sm font-semibold text-gray-700">Quantos avisos por dia<select className={field + ' mt-1'} value={frequency} onChange={(event) => setFrequency(event.target.value)}><option value="1">1 aviso por dia</option><option value="2">2 avisos por dia</option><option value="3">3 avisos por dia</option><option value="4">4 avisos por dia</option></select></label>
+          <label className="text-sm font-semibold text-gray-700">Começar a avisar quantos dias antes<AppSelect className={field + ' mt-1'} value={daysBefore} onChange={(event) => setDaysBefore(event.target.value)}>{Array.from({length: 30}, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} dia(s) antes</option>)}</AppSelect></label>
+          <label className="text-sm font-semibold text-gray-700">Quantos avisos por dia<AppSelect className={field + ' mt-1'} value={frequency} onChange={(event) => setFrequency(event.target.value)}><option value="1">1 aviso por dia</option><option value="2">2 avisos por dia</option><option value="3">3 avisos por dia</option><option value="4">4 avisos por dia</option></AppSelect></label>
           <label className="flex items-center gap-2 text-sm font-medium text-gray-700 sm:col-span-2"><input type="checkbox" checked={saveTemplate} onChange={(event) => setSaveTemplate(event.target.checked)} className="size-4 rounded border-purple-300 accent-purple-600" />Salvar também na minha lista padrão para outros eventos</label>
           <div className="sm:col-span-2"><button className={primary} disabled={saving || !itemName.trim()}>{saving ? 'Salvando...' : 'Adicionar ao evento'}</button></div>
         </form>
