@@ -177,7 +177,7 @@ export default function PreparationPage() {
         <AppSelect className={field} value={selectedRental} onChange={(event) => { setItems([]); setSelectedRental(event.target.value); }}>
           <option value="">Selecione um evento</option>
           {rentals.map((rental) => { const rel = rental.customers; const name = Array.isArray(rel) ? rel[0]?.name : rel?.name; return <option key={rental.id} value={rental.id}>{dateLabel(rental.start_date)} · {name || 'Cliente'}{rental.rental_number ? ' · Locação #' + rental.rental_number : ''}</option>; })}
-        </select>
+        </AppSelect>
         {selected && <p className="mt-2 text-xs text-gray-500">{customerName || 'Cliente'} · Evento em {dateLabel(selected.start_date)}</p>}
       </section>
 
