@@ -33,7 +33,7 @@ export function useCompanyRealtimeRefresh(
   useEffect(() => {
     if (!companyId) return;
     const acceptedTables = new Set(tableKey.split('|'));
-    let refreshTimer: ReturnType<typeof window.setTimeout> | undefined;
+    let refreshTimer: number | undefined;
     const handleChange = (event: Event) => {
       const detail = (event as CustomEvent<RealtimeDetail>).detail;
       if (detail?.companyId === companyId && detail.table && acceptedTables.has(detail.table)) {
