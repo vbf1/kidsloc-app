@@ -17,6 +17,9 @@ const REALTIME_TABLES = [
   'rental_items', 'rental_item_units', 'rental_responsibles', 'rental_events',
   'rental_quotes', 'rental_quote_items', 'rental_contracts',
   'financial_transactions', 'payments', 'leads', 'lead_activities',
+  'rental_preparation_items', 'company_preparation_templates', 'company_team_tasks',
+  'delivery_runs', 'delivery_run_stops', 'maintenance_attachments',
+  'customer_message_templates', 'customer_message_logs',
   'lead_pipeline_stages', 'documents', 'maintenance_records', 'stock_movements',
   'occurrence_reports', 'occurrence_photos', 'team_conversations',
   'team_conversation_members', 'team_messages', 'company_notifications',
@@ -138,7 +141,7 @@ export function AppShell({
         const next = payload.new as Record<string, unknown>;
         const previous = payload.old as Record<string, unknown>;
         const changedCompany = next?.company_id ?? previous?.company_id;
-        if (changedCompany !== companyId) return;
+        if (changedCompany && changedCompany !== companyId) return;
         pendingTables.add(table);
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
