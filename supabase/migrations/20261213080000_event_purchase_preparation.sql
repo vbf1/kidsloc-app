@@ -44,7 +44,7 @@ create table if not exists public.rental_preparation_items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint rental_preparation_items_rental_company_fk
-    foreign key (rental_id, company_id) references public.rentals(id, company_id) on delete cascade
+    foreign key (company_id, rental_id) references public.rentals(company_id, id) on delete cascade
 );
 create index if not exists rental_preparation_items_rental_idx
   on public.rental_preparation_items(company_id, rental_id, status);
