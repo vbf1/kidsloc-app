@@ -43,7 +43,7 @@ export default function PreparationPage() {
       .select('id,template_id,item_name,quantity,unit,days_before,notifications_per_day,status,rental_id')
       .eq('company_id', workspace.companyId).eq('rental_id', rentalId).order('created_at');
     if (queryError) throw queryError;
-    setItems((data ?? []) as PrepItem[]);
+    return (data ?? []) as PrepItem[];
   }, [workspace]);
 
   useEffect(() => {
@@ -91,7 +91,17 @@ export default function PreparationPage() {
 
   useEffect(() => {
     if (!selectedRental || !workspace) return;
-    void loadItems(selectedRental).catch((cause) => setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os itens.'));
+    let active = true;
+    async function refreshItems() {
+      try {
+        const nextItems = await loadItems(selectedRental);
+        if (active) setItems(nextItems);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os itens.');
+      }
+    }
+    void refreshItems();
+    return () => { active = false; };
   }, [selectedRental, workspace, loadItems, refresh]);
 
   async function addItem(event: React.FormEvent<HTMLFormElement>) {
