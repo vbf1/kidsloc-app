@@ -165,20 +165,24 @@ export default function MaintenancePage() {
   return (
     <AppShell companyName={workspace.companyName} email={workspace.email} role={workspace.role}
       companyId={workspace.companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH ?? ''} signingOut={false} onSignOut={signOut}>
-      <main className="space-y-5">
-        <header className="rounded-[26px] bg-gradient-to-br from-[#7043c5] to-[#503092] px-5 py-6 text-white shadow-sm sm:px-7">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#ffe18a]">Controle de equipamentos</p>
-          <h1 className="mt-2 text-2xl font-extrabold">Manutenção</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80">Registre reparos, acompanhe custos e mantenha o histórico dos brinquedos e máquinas.</p>
-          <div className="mt-4 inline-flex rounded-xl bg-white/15 px-3 py-2 text-sm font-bold">{openRecords.length} manutenção(ões) em aberto</div>
+      <main className="kl-workspace-refresh mx-auto w-full min-w-0 max-w-6xl space-y-6 pb-8">
+        <header className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[.18em] text-[#8054d8]">Gestão da empresa</p>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Manutenção</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Registre reparos, acompanhe custos e mantenha o histórico dos brinquedos e máquinas.</p>
+            </div>
+            <span className="inline-flex w-fit shrink-0 items-center rounded-xl border border-purple-100 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-800">{openRecords.length} {openRecords.length === 1 ? 'manutenção em aberto' : 'manutenções em aberto'}</span>
+          </div>
         </header>
 
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
-        <section className="px-3 py-3 transition hover:bg-[#faf9fd] sm:px-4 sm:p-5">
-          <h2 className="text-base font-extrabold text-[#262238]">Registrar manutenção</h2>
-          <p className="mt-1 text-xs leading-5 text-[#777187]">Cadastre o equipamento, o motivo e os custos do serviço.</p>
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="text-lg font-bold text-slate-900">Registrar manutenção</h2>
+          <p className="mt-1 text-sm leading-5 text-slate-500">Cadastre o equipamento, o motivo e os custos do serviço.</p>
           <form onSubmit={createMaintenance} className="mt-4 grid gap-3 sm:grid-cols-2">
             <label className="min-w-0 text-xs font-bold text-[#514b60] sm:col-span-2">Brinquedo ou equipamento
               <SelectField ariaLabel="Brinquedo ou equipamento" className="mt-1.5" value={productId} onChange={setProductId} options={[{ value: '', label: 'Selecione um item' }, ...products.map((product) => ({ value: product.id, label: product.name }))]} />
@@ -200,11 +204,11 @@ export default function MaintenancePage() {
           {products.length === 0 && <p className="mt-3 text-xs text-amber-700">Não há brinquedos ou equipamentos ativos cadastrados para manutenção.</p>}
         </section>
 
-        <section className="space-y-3">
-          <div><h2 className="text-base font-extrabold text-[#262238]">Histórico de manutenções</h2><p className="mt-1 text-xs text-[#777187]">Registros da empresa, do mais recente ao mais antigo.</p></div>
+        <section className="min-w-0 space-y-4">
+          <div><h2 className="text-lg font-bold text-slate-900">Histórico de manutenções</h2><p className="mt-1 text-sm leading-5 text-slate-500">Registros da empresa, do mais recente ao mais antigo.</p></div>
           {records.length === 0 ? <div className="rounded-2xl border border-dashed border-[#dcd5e8] bg-white px-5 py-10 text-center text-sm text-[#777187]">Nenhuma manutenção registrada.</div> :
             <div className="space-y-3">
-              {records.map((record) => <article key={record.id} className="rounded-2xl border border-[#e9e4f1] border-l-4 border-l-[#8054d8] bg-white p-4 shadow-sm">
+              {records.map((record) => <article key={record.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-purple-200">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0"><h3 className="break-words text-sm font-extrabold text-[#302a3d]">{record.products?.name ?? products.find((p) => p.id === record.product_id)?.name ?? 'Equipamento'}</h3>
                     <p className="mt-1 text-xs text-[#777187]">Início: {new Date(record.started_at + 'T00:00:00').toLocaleDateString('pt-BR')} · Custo: {Number(record.cost).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</p>
@@ -224,7 +228,7 @@ export default function MaintenancePage() {
               </article>)}
             </div>}
         </section>
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-5 text-emerald-900"><strong>Proteção ativa:</strong> o banco impede a criação ou alteração de locações que conflitem com períodos de manutenção, tanto no site quanto no aplicativo.</p>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600"><strong className="text-slate-800">Proteção ativa:</strong> o banco impede a criação ou alteração de locações que conflitem com períodos de manutenção, tanto no site quanto no aplicativo.</p>
       </main>
     </AppShell>
   );
