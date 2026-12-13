@@ -11,7 +11,7 @@ function RealtimeProbe({ companyId = 'company-a' }: { companyId?: string }) {
   return <output>{count}</output>;
 }
 
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('company realtime refresh', () => {
   it('refreshes only for subscribed tables belonging to the active company', () => {
@@ -28,7 +28,8 @@ describe('company realtime refresh', () => {
     expect(screen.getByText('0')).toBeTruthy();
   });
 
-  it('refreshes for matching company and subscribed table events', () => {
+  it('coalesces matching table events into one refresh', () => {
+    vi.useFakeTimers();
     render(<RealtimeProbe />);
 
     act(() => {
@@ -39,10 +40,13 @@ describe('company realtime refresh', () => {
         detail: { companyId: 'company-a', table: 'delivery_runs' },
       }));
     });
-    expect(screen.getByText('2')).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(120); });
+    act(() => { vi.advanceTimersByTime(120); });
+    expect(screen.getByText('1')).toBeTruthy();
   });
 
   it('stops listening to the previous company after a company switch', () => {
+    vi.useFakeTimers();
     const view = render(<RealtimeProbe companyId="company-a" />);
     view.rerender(<RealtimeProbe companyId="company-b" />);
 
@@ -51,6 +55,7 @@ describe('company realtime refresh', () => {
         detail: { companyId: 'company-a', table: 'delivery_runs' },
       }));
     });
+    act(() => { vi.advanceTimersByTime(120); });
     expect(screen.getByText('0')).toBeTruthy();
 
     act(() => {
