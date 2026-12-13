@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
+import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Role = 'admin' | 'staff';
@@ -53,6 +54,10 @@ export default function LogisticsPage() {
     setRentals((rentalResult.data ?? []) as Rental[]);
     setCustomers(Object.fromEntries(((customerResult.data ?? []) as Customer[]).map((customer) => [customer.id, customer])));
   }, []);
+
+  useCompanyRealtimeRefresh(workspace?.companyId, ['delivery_runs', 'delivery_run_stops', 'rentals', 'customers'], () => {
+    if (workspace?.companyId && premium) void load(workspace.companyId);
+  });
 
   useEffect(() => {
     let active = true;

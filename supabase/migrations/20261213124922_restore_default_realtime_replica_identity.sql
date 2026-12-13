@@ -1,0 +1,9 @@
+alter table public.rental_preparation_items replica identity default;
+alter table public.company_preparation_templates replica identity default;
+alter table public.company_team_tasks replica identity default;
+alter table public.delivery_runs replica identity default;
+alter table public.delivery_run_stops replica identity default;
+alter table public.maintenance_attachments replica identity default;
+alter table public.customer_message_templates replica identity default;
+alter table public.customer_message_logs replica identity default;
+alter table public.company_notifications replica identity default;

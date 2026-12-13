@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
+import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Role = 'admin' | 'staff';
@@ -68,6 +69,10 @@ export default function MaintenancePage() {
       setAttachments(grouped);
     } else setAttachments({});
   }, []);
+
+  useCompanyRealtimeRefresh(workspace?.companyId, ['products', 'maintenance_records', 'maintenance_attachments'], () => {
+    if (workspace?.companyId) void load(workspace.companyId, premium);
+  });
 
   useEffect(() => {
     let active = true;

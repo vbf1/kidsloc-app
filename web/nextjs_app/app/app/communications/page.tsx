@@ -7,6 +7,7 @@ import { WorkspaceModuleTabs } from '../../../components/workspace-module-tabs';
 import { WorkspaceModal } from '../../../components/workspace-modal';
 import { AppSelect } from '../../../components/ui/app-select';
 import { supabase } from '../../../lib/supabase';
+import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type WorkspaceRole = 'platform_owner' | 'admin' | 'staff';
@@ -103,6 +104,8 @@ export default function CommunicationsPage() {
   }, [router]);
 
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
+
+  useCompanyRealtimeRefresh(companyId, ['customer_message_templates', 'customer_message_logs', 'rentals', 'rental_items', 'customers'], () => { void load(); });
 
   const explicitlySelectedRental = rentals.find((item) => item.id === selectedRental) ?? null;
   const chosenCustomer = customers.find((item) => item.id === selectedCustomer) ?? explicitlySelectedRental?.customer ?? null;
