@@ -90,7 +90,7 @@ export default function PreparationPage() {
   }, [router, refresh]);
 
   useEffect(() => {
-    if (!selectedRental || !workspace) { setItems([]); return; }
+    if (!selectedRental || !workspace) return;
     void loadItems(selectedRental).catch((cause) => setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os itens.'));
   }, [selectedRental, workspace, loadItems, refresh]);
 
@@ -163,7 +163,7 @@ export default function PreparationPage() {
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       <section className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold text-gray-900">Evento que vou preparar</h2><span className="text-xs text-gray-500">{rentals.length} evento(s) nos próximos 90 dias</span></div>
-        <select className={field} value={selectedRental} onChange={(event) => setSelectedRental(event.target.value)}>
+        <select className={field} value={selectedRental} onChange={(event) => { setItems([]); setSelectedRental(event.target.value); }}>
           <option value="">Selecione um evento</option>
           {rentals.map((rental) => { const rel = rental.customers; const name = Array.isArray(rel) ? rel[0]?.name : rel?.name; return <option key={rental.id} value={rental.id}>{dateLabel(rental.start_date)} · {name || 'Cliente'}{rental.rental_number ? ' · Locação #' + rental.rental_number : ''}</option>; })}
         </select>
