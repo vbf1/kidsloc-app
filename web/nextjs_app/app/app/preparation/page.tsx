@@ -38,7 +38,7 @@ export default function PreparationPage() {
   const [refresh, setRefresh] = useState(0);
 
   const loadItems = useCallback(async (rentalId: string) => {
-    if (!supabase || !workspace) return;
+    if (!supabase || !workspace) return [];
     const { data, error: queryError } = await supabase.from('rental_preparation_items')
       .select('id,template_id,item_name,quantity,unit,days_before,notifications_per_day,status,rental_id')
       .eq('company_id', workspace.companyId).eq('rental_id', rentalId).order('created_at');
