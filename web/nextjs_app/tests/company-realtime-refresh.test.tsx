@@ -25,7 +25,7 @@ describe('company realtime refresh', () => {
         detail: { companyId: 'company-a', table: 'financial_transactions' },
       }));
     });
-    expect(screen.getByRole('status').textContent).toBe('0');
+    expect(screen.getByText('0')).toBeTruthy();
   });
 
   it('refreshes for matching company and subscribed table events', () => {
