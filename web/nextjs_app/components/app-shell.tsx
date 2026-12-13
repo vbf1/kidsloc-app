@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
 import { clearWorkspaceSessionCache } from '../lib/workspace-session-cache';
+import { isCompanyRealtimeEventFor } from '../lib/use-company-realtime';
 import { clearModuleDataCache } from '../lib/module-data-cache';
 import { AppNavigation } from './app-navigation';
 import { WebPushControl } from './web-push-control';
@@ -140,8 +141,7 @@ export function AppShell({
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
         const next = payload.new as Record<string, unknown>;
         const previous = payload.old as Record<string, unknown>;
-        const changedCompany = next?.company_id ?? previous?.company_id;
-        if (changedCompany !== companyId) return;
+        if (!isCompanyRealtimeEventFor(companyId, payload.eventType, next, previous)) return;
         pendingTables.add(table);
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
