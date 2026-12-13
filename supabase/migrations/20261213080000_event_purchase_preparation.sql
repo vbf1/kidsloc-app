@@ -10,7 +10,8 @@ create table if not exists public.company_preparation_templates (
   active boolean not null default true,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint company_preparation_templates_company_id_key unique (company_id, id)
 );
 create index if not exists company_preparation_templates_company_idx
   on public.company_preparation_templates(company_id, active, item_name);
@@ -44,7 +45,9 @@ create table if not exists public.rental_preparation_items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint rental_preparation_items_rental_company_fk
-    foreign key (company_id, rental_id) references public.rentals(company_id, id) on delete cascade
+    foreign key (company_id, rental_id) references public.rentals(company_id, id) on delete cascade,
+  constraint rental_preparation_items_template_company_fk
+    foreign key (company_id, template_id) references public.company_preparation_templates(company_id, id) on delete set null (template_id)
 );
 create index if not exists rental_preparation_items_rental_idx
   on public.rental_preparation_items(company_id, rental_id, status);
