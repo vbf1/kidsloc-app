@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
+import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Role = 'admin' | 'staff';
@@ -35,6 +36,8 @@ export default function TeamTasksPage() {
   const [saving, setSaving] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [nowIso, setNowIso] = useState('');
+
+  useCompanyRealtimeRefresh(workspace?.companyId, ['company_team_tasks'], () => setRefresh((value) => value + 1));
 
   // Capture the clock after mount so rendering remains deterministic.
   // eslint-disable-next-line react-hooks/set-state-in-effect
