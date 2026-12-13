@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
 import { AppSelect } from '../../../components/ui/app-select';
 import { supabase } from '../../../lib/supabase';
+import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
 type Role = 'admin' | 'staff';
@@ -37,6 +38,8 @@ export default function PreparationPage() {
   const [frequency, setFrequency] = useState('1');
   const [saveTemplate, setSaveTemplate] = useState(false);
   const [refresh, setRefresh] = useState(0);
+
+  useCompanyRealtimeRefresh(workspace?.companyId, ['rental_preparation_items', 'company_preparation_templates', 'rentals'], () => setRefresh((value) => value + 1));
 
   const loadItems = useCallback(async (rentalId: string) => {
     if (!supabase || !workspace) return [];
