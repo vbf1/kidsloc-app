@@ -141,7 +141,7 @@ export function AppShell({
         const next = payload.new as Record<string, unknown>;
         const previous = payload.old as Record<string, unknown>;
         const changedCompany = next?.company_id ?? previous?.company_id;
-        if (changedCompany && changedCompany !== companyId) return;
+        if (changedCompany !== companyId) return;
         pendingTables.add(table);
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
