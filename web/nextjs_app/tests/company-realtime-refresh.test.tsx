@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, act } from '@testing-library/react';
 import { useState } from 'react';
-import { useCompanyRealtimeRefresh } from '../lib/use-company-realtime';
+import { isCompanyRealtimeEventFor, useCompanyRealtimeRefresh } from '../lib/use-company-realtime';
 
 function RealtimeProbe({ companyId = 'company-a' }: { companyId?: string }) {
   const [count, setCount] = useState(0);
@@ -14,6 +14,13 @@ function RealtimeProbe({ companyId = 'company-a' }: { companyId?: string }) {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('company realtime refresh', () => {
+  it('keeps normal events company-scoped and handles RLS-protected deletes safely', () => {
+    expect(isCompanyRealtimeEventFor('company-a', 'INSERT', { company_id: 'company-b' }, null)).toBe(false);
+    expect(isCompanyRealtimeEventFor('company-a', 'UPDATE', { company_id: 'company-a' }, null)).toBe(true);
+    expect(isCompanyRealtimeEventFor('company-a', 'DELETE', null, { id: 'deleted-row' })).toBe(true);
+    expect(isCompanyRealtimeEventFor('company-a', 'DELETE', null, { company_id: 'company-b', id: 'deleted-row' })).toBe(false);
+  });
+
   it('refreshes only for subscribed tables belonging to the active company', () => {
     render(<RealtimeProbe />);
 
