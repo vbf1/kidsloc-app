@@ -14,7 +14,7 @@ import { preloadCompanyModules } from '../../lib/preload-company-modules';
 
 type CompanyRole = 'admin' | 'staff';
 type Workspace = { email: string; companyName: string; companyId: string; role: CompanyRole };
-type DashboardStats = { rentalsToday: number; rentalsNext7Days: number; pendingQuotes: number; receivables: number; pendingReceivables: number };
+type DashboardStats = { rentalsToday: number; rentalsNext7Days: number; pendingQuotes: number; receivables: number; pendingReceivables: number; pendingPreparationItems: number };
 type RecentRental = { id: string; rental_number: number; customer_id: string | null; customer_name: string; start_date: string; status: string; total_amount: number; deposit_paid?: number };
 
 function formatDate(value: string) { return formatDateBR(value, value); }
@@ -57,6 +57,7 @@ export default function AppHomePage() {
   const [recentRentals, setRecentRentals] = useModuleData<RecentRental[]>('dashboard','recentRentals',workspaceScope,[]);
   const [statsLoading, setStatsLoading] = useState(!hasModuleData('dashboard', workspaceScope));
   const [statsError, setStatsError] = useState('');
+  const [preparationPreview, setPreparationPreview] = useState<string[]>([]);
   const [realtimeRefresh, setRealtimeRefresh] = useState(0);
 
   const loadWorkspace = useCallback(async (showLoading = true) => {
@@ -115,7 +116,7 @@ export default function AppHomePage() {
       // Individual modules keep their normal on-demand fallback if preload fails.
     });
   }, [companyId, workspace]);
-  useCompanyRealtimeRefresh(companyId, ['rentals', 'rental_quotes', 'financial_transactions', 'payments'], () => setRealtimeRefresh((value) => value + 1));
+  useCompanyRealtimeRefresh(companyId, ['rentals', 'rental_quotes', 'financial_transactions', 'payments', 'rental_preparation_items'], () => setRealtimeRefresh((value) => value + 1));
 
   // Listen directly to finance changes so the operation summary refreshes even
   // when the user stays in the same tab while registering or reversing a payment.
@@ -146,7 +147,7 @@ export default function AppHomePage() {
       try {
         const today = localDateOffset(0);
         const nextWeek = localDateOffset(7);
-        const [todayResult, upcomingResult, recentResult, quotesResult, financeResult, paymentsResult] = await Promise.all([
+        const [todayResult, upcomingResult, recentResult, quotesResult, financeResult, paymentsResult, preparationResult] = await Promise.all([
           supabase!.from('rentals').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('start_date', today).neq('status', 'cancelled'),
           supabase!.from('rentals').select('id', { count: 'exact', head: true }).eq('company_id', companyId).gte('start_date', today).lte('start_date', nextWeek).neq('status', 'cancelled'),
           supabase!.from('rentals').select('id,rental_number,customer_id,start_date,status,total_amount')
@@ -160,9 +161,13 @@ export default function AppHomePage() {
             ? fetchDashboardRows(supabase!.from('payments').select('transaction_id,rental_id,amount,notes')
                 .eq('company_id', companyId).is('reversed_at', null).order('id', { ascending: true }))
             : Promise.resolve({ data: [], error: null }),
+          workspace?.role === 'admin'
+            ? supabase!.from('rental_preparation_items').select('id,item_name,quantity,unit', { count: 'exact' })
+                .eq('company_id', companyId).eq('status', 'pending').order('created_at', { ascending: true }).limit(3)
+            : Promise.resolve({ data: [], count: 0, error: null }),
         ]);
         if (!active) return;
-        if (todayResult.error || upcomingResult.error || recentResult.error || quotesResult.error || financeResult.error || paymentsResult.error) {
+        if (todayResult.error || upcomingResult.error || recentResult.error || quotesResult.error || financeResult.error || paymentsResult.error || preparationResult.error) {
           setStatsError('Não foi possível atualizar o painel agora. Tente novamente.');
           return;
         }
@@ -190,7 +195,9 @@ export default function AppHomePage() {
           pendingQuotes: quotesResult.count ?? 0,
           receivables,
           pendingReceivables,
+          pendingPreparationItems: preparationResult.count ?? 0,
         };
+        setPreparationPreview((preparationResult.data ?? []).map((item) => `${item.item_name} · ${item.quantity} ${item.unit}`));
         const recentRows = recentResult.data ?? [];
         const recentCustomerIds = [...new Set(recentRows.map((rental) => rental.customer_id).filter((id) => Boolean(id)))];
         const recentCustomersResult = recentCustomerIds.length
@@ -262,7 +269,10 @@ export default function AppHomePage() {
   const attentionItems = stats ? [
     { label: 'Locações previstas para hoje', value: stats.rentalsToday, detail: 'Confira horários e organização dos eventos.', href: '/app/calendar/', action: 'Abrir agenda', amount: String(stats.rentalsToday) },
     { label: 'Orçamentos em aberto', value: stats.pendingQuotes, detail: 'Acompanhe propostas em rascunho ou enviadas.', href: '/app/quotes/', action: 'Acompanhar orçamentos', amount: String(stats.pendingQuotes) },
-    ...(workspace?.role === 'admin' ? [{ label: 'Recebimentos pendentes', value: stats.pendingReceivables, detail: 'Existem valores de locações que ainda não foram recebidos.', href: '/app/finance/', action: 'Conferir financeiro', amount: formatCurrency(stats.pendingReceivables) }] : []),
+    ...(workspace?.role === 'admin' ? [
+      { label: 'Recebimentos pendentes', value: stats.pendingReceivables, detail: 'Existem valores de locações que ainda não foram recebidos.', href: '/app/finance/', action: 'Conferir financeiro', amount: formatCurrency(stats.pendingReceivables) },
+      { label: 'Compras e providências pendentes', value: stats.pendingPreparationItems ?? 0, detail: preparationPreview.length ? `Confira: ${preparationPreview.join('; ')}${(stats.pendingPreparationItems ?? 0) > preparationPreview.length ? '; e outros itens.' : '.'}` : 'Há itens que ainda precisam ser comprados ou providenciados.', href: '/app/preparation/', action: 'Ver compras e preparação', amount: String(stats.pendingPreparationItems ?? 0) },
+    ] : []),
   ].filter((item) => item.value > 0) : [];
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#f8f7fc] px-5"><p role="status" className="rounded-2xl border border-purple-100 bg-white px-6 py-5 text-sm font-medium text-gray-600 shadow-sm">Carregando sua área de trabalho...</p></main>;
@@ -328,7 +338,7 @@ export default function AppHomePage() {
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg font-black text-emerald-700" aria-hidden="true">✓</span>
             <div>
               <p className="text-xs font-extrabold text-emerald-800">Nenhum alerta nesses indicadores</p>
-              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto ou recebimentos pendentes nos dados carregados.</p>
+              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto, recebimentos ou itens de preparação pendentes nos dados carregados.</p>
             </div>
           </div>}
         </section>}
