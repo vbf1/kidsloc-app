@@ -41,7 +41,6 @@ describe('company realtime refresh', () => {
       }));
     });
     act(() => { vi.advanceTimersByTime(120); });
-    act(() => { vi.advanceTimersByTime(120); });
     expect(screen.getByText('1')).toBeTruthy();
   });
 
@@ -62,6 +61,7 @@ describe('company realtime refresh', () => {
       window.dispatchEvent(new CustomEvent('kidsloc:company-data-changed', {
         detail: { companyId: 'company-b', table: 'delivery_runs' },
       }));
+      vi.advanceTimersByTime(120);
     });
     expect(screen.getByText('1')).toBeTruthy();
   });
