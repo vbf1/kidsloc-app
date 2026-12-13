@@ -804,6 +804,91 @@ Deno.serve(async (req: Request) => {
       return reply({ ok: true, date: today, evaluated, sent, skipped });
     }
 
+    if (body?.action === "preparation_reminders") {
+      const suppliedSecret = req.headers.get("x-brinque-webhook-secret") || "";
+      const { data: expectedSecret, error: secretError } = await admin.rpc("get_brq_push_secret", { p_name: "brinque_push_webhook_secret" });
+      if (secretError) throw secretError;
+      if (!expectedSecret || suppliedSecret !== expectedSecret) return reply({ error: "Não autorizado." }, 401);
+
+      const now = new Date();
+      const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+      const datePart = (type: string) => dateParts.find((part) => part.type === type)?.value || "";
+      const today = datePart("year") + "-" + datePart("month") + "-" + datePart("day");
+      const timeParts = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+      const timePart = (type: string) => Number(timeParts.find((part) => part.type === type)?.value || 0);
+      const currentMinutes = timePart("hour") * 60 + timePart("minute");
+      const dateAtUtc = (value: string) => { const [year, month, day] = value.split("-").map(Number); return Date.UTC(year, month - 1, day); };
+      const maxDate = new Date(dateAtUtc(today) + 30 * 86400000).toISOString().slice(0, 10);
+
+      await admin.from("rental_preparation_reminder_deliveries").delete().eq("status", "processing")
+        .lt("created_at", new Date(Date.now() - 10 * 60 * 1000).toISOString());
+      const [rentals, preparationItems] = await Promise.all([
+        fetchAllRows<any>(admin.from("rentals").select("id,company_id,start_date,status")
+          .in("status", ["pending", "confirmed", "ongoing"]).gte("start_date", today).lte("start_date", maxDate)
+          .order("start_date").order("id")),
+        fetchAllRows<any>(admin.from("rental_preparation_items")
+          .select("id,company_id,rental_id,item_name,quantity,unit,days_before,notifications_per_day")
+          .eq("status", "pending").order("rental_id").order("id")),
+      ]);
+      const rentalById = new Map((rentals || []).map((rental) => [rental.id, rental]));
+      const companyIds = [...new Set((rentals || []).map((rental) => rental.company_id))];
+      const companyBatches = Array.from({ length: Math.ceil(companyIds.length / 300) }, (_, index) => companyIds.slice(index * 300, (index + 1) * 300));
+      const adminParts = await Promise.all(companyBatches.map((ids) => fetchAllRows<any>(
+        admin.from("company_members").select("company_id,user_id").in("company_id", ids).eq("role", "admin").order("company_id").order("user_id"),
+      )));
+      const adminsByCompany = new Map<string, Set<string>>();
+      for (const member of adminParts.flat()) {
+        if (!adminsByCompany.has(member.company_id)) adminsByCompany.set(member.company_id, new Set());
+        adminsByCompany.get(member.company_id)?.add(member.user_id);
+      }
+      const slotsByFrequency: Record<number, number[]> = { 1: [9], 2: [9, 19], 3: [9, 14, 19], 4: [9, 12, 16, 19] };
+      let evaluated = 0;
+      let sent = 0;
+      let skipped = 0;
+      for (const item of preparationItems || []) {
+        const rental = rentalById.get(item.rental_id);
+        if (!rental || rental.company_id !== item.company_id) continue;
+        const daysUntilEvent = Math.round((dateAtUtc(rental.start_date) - dateAtUtc(today)) / 86400000);
+        if (daysUntilEvent < 1 || daysUntilEvent > Number(item.days_before)) continue;
+        evaluated++;
+        const slots = slotsByFrequency[Number(item.notifications_per_day)] || [9];
+        for (let index = 0; index < slots.length; index++) {
+          const slotMinute = slots[index] * 60;
+          if (currentMinutes < slotMinute || currentMinutes >= slotMinute + 60) continue;
+          const reservation = await admin.from("rental_preparation_reminder_deliveries").upsert({
+            company_id: item.company_id, rental_id: item.rental_id, item_id: item.id,
+            reminder_date: today, slot_index: index + 1, status: "processing",
+          }, { onConflict: "item_id,reminder_date,slot_index", ignoreDuplicates: true }).select("id").maybeSingle();
+          if (reservation.error) throw reservation.error;
+          if (!reservation.data?.id) continue;
+          const recipients = adminsByCompany.get(item.company_id) || new Set<string>();
+          const branding = await getCompanyBranding(admin, item.company_id);
+          const dayText = daysUntilEvent === 1 ? "amanhã" : "daqui a " + daysUntilEvent + " dias";
+          const title = "Compra ou providência • " + branding.name;
+          const message = "Evento " + dayText + ": " + String(item.quantity) + " " + item.unit + " de " + item.item_name + ". Confira a lista no KidsLoc.";
+          let sentForItem = 0;
+          for (const userId of recipients) {
+            const [fcm, web] = await Promise.all([
+              sendFcmNotifications(admin, item.company_id, title, message, userId, APP_URL + "app/preparation/"),
+              sendWebPushNotifications(admin, item.company_id, title, message, userId, APP_URL + "app/preparation/"),
+            ]);
+            sentForItem += fcm.sent + web.sent;
+          }
+          if (sentForItem > 0) {
+            const { error: deliveryError } = await admin.from("rental_preparation_reminder_deliveries")
+              .update({ status: "sent", device_count: sentForItem, sent_at: new Date().toISOString() })
+              .eq("id", reservation.data.id);
+            if (deliveryError) throw deliveryError;
+            sent += sentForItem;
+          } else {
+            await admin.from("rental_preparation_reminder_deliveries").delete().eq("id", reservation.data.id);
+            skipped++;
+          }
+        }
+      }
+      return reply({ ok: true, date: today, evaluated, sent, skipped });
+    }
+
     const config = await getPushConfig(admin);
 
     const record = body?.record;
