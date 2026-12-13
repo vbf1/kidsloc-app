@@ -150,7 +150,7 @@ export default function AppHomePage() {
           supabase!.from('rentals').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('start_date', today).neq('status', 'cancelled'),
           supabase!.from('rentals').select('id', { count: 'exact', head: true }).eq('company_id', companyId).gte('start_date', today).lte('start_date', nextWeek).neq('status', 'cancelled'),
           supabase!.from('rentals').select('id,rental_number,customer_id,start_date,status,total_amount')
-            .eq('company_id', companyId).gte('start_date', today).neq('status', 'cancelled').order('start_date', { ascending: true }).limit(5),
+            .eq('company_id', companyId).gte('start_date', today).neq('status', 'cancelled').neq('status', 'completed').order('start_date', { ascending: true }).limit(5),
           supabase!.from('rental_quotes').select('id', { count: 'exact', head: true }).eq('company_id', companyId).in('status', ['draft', 'sent']),
           workspace?.role === 'admin'
             ? fetchDashboardRows(supabase!.from('financial_transactions').select('id,rental_id,amount,status,transaction_type')
