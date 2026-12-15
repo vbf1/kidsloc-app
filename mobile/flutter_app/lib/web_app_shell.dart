@@ -315,9 +315,13 @@ class _KidsLocWebAppState extends State<KidsLocWebApp>
                     child: Center(
                       child: Image.asset(
                         'assets/brand/kidsloc-logo.jpg',
-                        width: MediaQuery.sizeOf(context).width,
-                        height: MediaQuery.sizeOf(context).height,
+                        // Keep the source logo at a controlled, near-native
+                        // size. Scaling this square artwork to the full screen
+                        // made its lettering look soft and oversized.
+                        width: 200,
+                        height: 200,
                         fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
                       ),
                     ),
                   ),
