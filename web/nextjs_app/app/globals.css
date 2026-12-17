@@ -663,3 +663,132 @@ html[data-theme="dark"] .app-shell-root .kl-modal-close:hover { background: #302
     page-break-after: auto !important;
   }
 }
+
+ 
+/* KidsLoc dark theme — tokens and contrast corrections across the complete web app. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --kidsloc-purple: #c4a8ff;
+  --kidsloc-purple-dark: #b99af5;
+  --kidsloc-purple-soft: #302644;
+  --kidsloc-yellow: #ffd66b;
+  --kidsloc-ink: #f2effa;
+  --kidsloc-muted: #b8b2c8;
+  --kidsloc-border: #38364b;
+  --kidsloc-surface: #1b1d2a;
+  --kl-purple: #c4a8ff;
+  --kl-purple-deep: #d1bcff;
+  --kl-purple-tint: #302644;
+  --kl-yellow: #ffd66b;
+  --kl-ink: #f2effa;
+  --kl-muted: #b8b2c8;
+  --kl-line: #38364b;
+  --kl-canvas: #11121c;
+  --kl-card: #1b1d2a;
+  --kl-shadow: 0 8px 28px rgb(0 0 0 / 22%);
+}
+:root[data-theme="dark"] body { color-scheme: dark; background: #11121c; color: #f2effa; }
+:root[data-theme="dark"] .app-shell-root {
+  background: #11121c !important;
+  color: #f2effa !important;
+}
+:root[data-theme="dark"] .app-shell-root :is(header, aside, nav, section, article, form, [role="dialog"], [role="alertdialog"]) {
+  border-color: #38364b;
+}
+:root[data-theme="dark"] .app-shell-root :is([class~="bg-white"], [class~="bg-white/95"], [class~="bg-slate-50"], [class~="bg-gray-50"], [class~="bg-purple-50"], [class~="bg-violet-50"], [class~="bg-sky-50"], [class~="bg-amber-50"]) {
+  background-color: #1b1d2a !important;
+}
+:root[data-theme="dark"] .app-shell-root :is([class~="bg-gray-100"], [class~="bg-slate-100"], [class~="bg-purple-100"], [class~="bg-violet-100"]) {
+  background-color: #29283a !important;
+}
+:root[data-theme="dark"] .app-shell-root :is([class~="text-gray-900"], [class~="text-gray-800"], [class~="text-gray-700"], [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"], [class~="text-[#262238]"], [class~="text-[#29243a]"]) {
+  color: #f2effa !important;
+}
+:root[data-theme="dark"] .app-shell-root :is([class~="text-gray-600"], [class~="text-gray-500"], [class~="text-slate-600"], [class~="text-slate-500"], [class~="text-slate-400"]) {
+  color: #b8b2c8 !important;
+}
+:root[data-theme="dark"] .app-shell-root :is([class~="border-gray-100"], [class~="border-gray-200"], [class~="border-slate-100"], [class~="border-slate-200"], [class~="border-purple-100"], [class~="border-purple-200"]) {
+  border-color: #38364b !important;
+}
+:root[data-theme="dark"] .app-shell-root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, .kl-input, .kl-select-trigger) {
+  color: #f2effa !important;
+  background-color: #222536 !important;
+  border-color: #49465f !important;
+}
+:root[data-theme="dark"] .app-shell-root :is(input, select, textarea)::placeholder { color: #a7a1b9 !important; opacity: 1; }
+:root[data-theme="dark"] .app-shell-root select option { color: #f2effa; background: #222536; }
+:root[data-theme="dark"] .app-shell-root :is(table, thead, tbody, tr, th, td) { border-color: #38364b; }
+:root[data-theme="dark"] .app-shell-root :is(thead, th) { color: #e9e3f5; }
+:root[data-theme="dark"] .app-shell-root a:not([class*="bg-"]) { color: #cbb5ff; }
+:root[data-theme="dark"] .app-shell-root :is(.kl-page, .kl-workspace-refresh, .kl-platform-admin) { color: #f2effa; }
+:root[data-theme="dark"] .app-shell-root :is(.kl-title, .kl-card-title, .kl-modal-title, .kl-workspace-refresh h1) { color: #f2effa !important; }
+:root[data-theme="dark"] .app-shell-root :is(.kl-subtitle, .kl-admin-stat p, .kl-admin-stat small, .kl-field-label) { color: #b8b2c8 !important; }
+:root[data-theme="dark"] .app-shell-root :is(.kl-card, .kl-admin-stat, .kl-modal-panel, .kl-select-menu, .kl-select-trigger) {
+  color: #f2effa;
+  background: #1b1d2a;
+  border-color: #38364b;
+}
+:root[data-theme="dark"] .app-shell-root .kl-modal-header { background: #202232; border-color: #38364b; }
+:root[data-theme="dark"] .app-shell-root .kl-modal-title { color: #f2effa; }
+:root[data-theme="dark"] .app-shell-root .kl-select-option { color: #e4def0; }
+:root[data-theme="dark"] .app-shell-root .kl-select-option:hover,
+:root[data-theme="dark"] .app-shell-root .kl-select-option.is-selected { background: #302644; color: #e0ceff; }
+:root[data-theme="dark"] .app-shell-root .kl-member-row + .kl-member-row { border-color: #38364b; }
+:root[data-theme="dark"] .app-shell-root .kl-notice-success { background: #142c25; border-color: #28634b; color: #a9ebc8; }
+:root[data-theme="dark"] .app-shell-root .kl-notice-error { background: #351d25; border-color: #79404b; color: #ffc2c8; }
+:root[data-theme="dark"] .app-shell-root :is(.kl-admin-module-link, .kl-workspace-refresh > form) { background: #1b1d2a; border-color: #38364b; }
+:root[data-theme="dark"] .app-shell-root .kl-admin-stat strong { color: #f2effa; }
+:root[data-theme="dark"] .app-shell-root .kl-admin-stat-icon { background: #302644; color: #d1bcff; }
+:root[data-theme="dark"] .app-shell-root :is(.kl-button-primary, [class~="bg-[#8054d8]"]) { color: #fff !important; }
+:root[data-theme="dark"] .app-shell-root :is(button, a):focus-visible,
+:root[data-theme="dark"] .app-shell-root :is(input, select, textarea):focus-visible {
+  outline-color: #c4a8ff;
+}
+:root[data-theme="dark"] .app-shell-root .app-shell-sidebar a:hover { background-color: #292536; color: #e0ceff; }
+:root[data-theme="dark"] .app-shell-root .app-shell-sidebar a[aria-current="page"] { background-color: #7049ad; color: #fff; }
+:root[data-theme="dark"] .app-shell-root :is(.fixed.inset-0, [class~="bg-slate-950/20"]) { color-scheme: dark; }
+
+/* O modo automático usa a mesma paleta quando o aparelho está em tema escuro. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --kidsloc-purple: #c4a8ff; --kidsloc-purple-dark: #b99af5; --kidsloc-purple-soft: #302644;
+    --kidsloc-yellow: #ffd66b; --kidsloc-ink: #f2effa; --kidsloc-muted: #b8b2c8;
+    --kidsloc-border: #38364b; --kidsloc-surface: #1b1d2a;
+    --kl-purple: #c4a8ff; --kl-purple-deep: #d1bcff; --kl-purple-tint: #302644;
+    --kl-yellow: #ffd66b; --kl-ink: #f2effa; --kl-muted: #b8b2c8;
+    --kl-line: #38364b; --kl-canvas: #11121c; --kl-card: #1b1d2a;
+  }
+  :root:not([data-theme]) body { color-scheme: dark; background: #11121c; color: #f2effa; }
+  :root:not([data-theme]) .app-shell-root { background: #11121c !important; color: #f2effa !important; }
+  :root:not([data-theme]) .app-shell-root :is(header, aside, nav, section, article, form, [role="dialog"], [role="alertdialog"]) { border-color: #38364b; }
+  :root:not([data-theme]) .app-shell-root :is([class~="bg-white"], [class~="bg-white/95"], [class~="bg-slate-50"], [class~="bg-gray-50"], [class~="bg-purple-50"], [class~="bg-violet-50"], [class~="bg-sky-50"], [class~="bg-amber-50"]) { background-color: #1b1d2a !important; }
+  :root:not([data-theme]) .app-shell-root :is([class~="bg-gray-100"], [class~="bg-slate-100"], [class~="bg-purple-100"], [class~="bg-violet-100"]) { background-color: #29283a !important; }
+  :root:not([data-theme]) .app-shell-root :is([class~="text-gray-900"], [class~="text-gray-800"], [class~="text-gray-700"], [class~="text-slate-900"], [class~="text-slate-800"], [class~="text-slate-700"], [class~="text-[#262238]"], [class~="text-[#29243a]"]) { color: #f2effa !important; }
+  :root:not([data-theme]) .app-shell-root :is([class~="text-gray-600"], [class~="text-gray-500"], [class~="text-slate-600"], [class~="text-slate-500"], [class~="text-slate-400"]) { color: #b8b2c8 !important; }
+  :root:not([data-theme]) .app-shell-root :is([class~="border-gray-100"], [class~="border-gray-200"], [class~="border-slate-100"], [class~="border-slate-200"], [class~="border-purple-100"], [class~="border-purple-200"]) { border-color: #38364b !important; }
+  :root:not([data-theme]) .app-shell-root :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, .kl-input, .kl-select-trigger) { color: #f2effa !important; background-color: #222536 !important; border-color: #49465f !important; }
+  :root:not([data-theme]) .app-shell-root :is(input, select, textarea)::placeholder { color: #a7a1b9 !important; opacity: 1; }
+  :root:not([data-theme]) .app-shell-root select option { color: #f2effa; background: #222536; }
+  :root:not([data-theme]) .app-shell-root :is(table, thead, tbody, tr, th, td) { border-color: #38364b; }
+  :root:not([data-theme]) .app-shell-root :is(thead, th) { color: #e9e3f5; }
+  :root:not([data-theme]) .app-shell-root a:not([class*="bg-"]) { color: #cbb5ff; }
+  :root:not([data-theme]) .app-shell-root :is(.kl-page, .kl-workspace-refresh, .kl-platform-admin) { color: #f2effa; }
+  :root:not([data-theme]) .app-shell-root :is(.kl-title, .kl-card-title, .kl-modal-title, .kl-workspace-refresh h1) { color: #f2effa !important; }
+  :root:not([data-theme]) .app-shell-root :is(.kl-subtitle, .kl-admin-stat p, .kl-admin-stat small, .kl-field-label) { color: #b8b2c8 !important; }
+  :root:not([data-theme]) .app-shell-root :is(.kl-card, .kl-admin-stat, .kl-modal-panel, .kl-select-menu, .kl-select-trigger) { color: #f2effa; background: #1b1d2a; border-color: #38364b; }
+  :root:not([data-theme]) .app-shell-root .kl-modal-header { background: #202232; border-color: #38364b; }
+  :root:not([data-theme]) .app-shell-root .kl-select-option { color: #e4def0; }
+  :root:not([data-theme]) .app-shell-root .kl-select-option:hover,
+  :root:not([data-theme]) .app-shell-root .kl-select-option.is-selected { background: #302644; color: #e0ceff; }
+  :root:not([data-theme]) .app-shell-root .kl-member-row + .kl-member-row { border-color: #38364b; }
+  :root:not([data-theme]) .app-shell-root .kl-notice-success { background: #142c25; border-color: #28634b; color: #a9ebc8; }
+  :root:not([data-theme]) .app-shell-root .kl-notice-error { background: #351d25; border-color: #79404b; color: #ffc2c8; }
+  :root:not([data-theme]) .app-shell-root :is(.kl-admin-module-link, .kl-workspace-refresh > form) { background: #1b1d2a; border-color: #38364b; }
+  :root:not([data-theme]) .app-shell-root .kl-admin-stat strong { color: #f2effa; }
+  :root:not([data-theme]) .app-shell-root .kl-admin-stat-icon { background: #302644; color: #d1bcff; }
+  :root:not([data-theme]) .app-shell-root :is(button, a):focus-visible,
+  :root:not([data-theme]) .app-shell-root :is(input, select, textarea):focus-visible { outline-color: #c4a8ff; }
+  :root:not([data-theme]) .app-shell-root .app-shell-sidebar a:hover { background-color: #292536; color: #e0ceff; }
+  :root:not([data-theme]) .app-shell-root .app-shell-sidebar a[aria-current="page"] { background-color: #7049ad; color: #fff; }
+}
