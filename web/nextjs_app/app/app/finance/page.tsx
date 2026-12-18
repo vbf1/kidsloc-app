@@ -72,6 +72,28 @@ export default function FinancePage(){
   setLoading(false);
  }
  useCompanyRealtimeRefresh(companyId, ['financial_transactions', 'payments', 'rentals'], () => { void load(); });
+ useEffect(() => {
+  if (!supabase || !companyId) return;
+  let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  const scheduleRefresh = () => {
+   if (refreshTimer) clearTimeout(refreshTimer);
+   refreshTimer = setTimeout(() => { void load(); }, 180);
+  };
+  const channel = supabase.channel('finance-live-' + companyId)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'financial_transactions', filter: 'company_id=eq.' + companyId }, scheduleRefresh)
+   .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: 'company_id=eq.' + companyId }, scheduleRefresh)
+   .subscribe();
+  const onFocus = () => { if (document.visibilityState === 'visible') scheduleRefresh(); };
+  window.addEventListener('focus', onFocus);
+  document.addEventListener('visibilitychange', onFocus);
+  return () => {
+   if (refreshTimer) clearTimeout(refreshTimer);
+   window.removeEventListener('focus', onFocus);
+   document.removeEventListener('visibilitychange', onFocus);
+   void supabase.removeChannel(channel);
+  };
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [companyId]);
  // This effect starts the asynchronous finance data request.
  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
  useEffect(()=>{void load();},[]);
@@ -112,7 +134,7 @@ export default function FinancePage(){
  async function signOut(){if(supabase){await supabase.auth.signOut();router.push('/login/');}}
  return <AppShell companyName={companyName} email={email} role={role} companyId={companyId} basePath={process.env.NEXT_PUBLIC_BASE_PATH??''} signingOut={false} onSignOut={signOut}><section className="kl-workspace-refresh mx-auto w-full min-w-0 max-w-6xl space-y-6 pb-8">
  {loading && <p role="status" className="rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-gray-500">Atualizando financeiro...</p>}
- <header className="space-y-2"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#8054d8]">Gestão da empresa</p><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div className="min-w-0"><h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Financeiro</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Controle receitas, despesas, recebimentos e saldos pendentes em um só lugar.</p></div><div className="flex shrink-0 items-center gap-2"><span className="rounded-xl border border-purple-100 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-800">{transactions.length} {transactions.length===1?'lançamento':'lançamentos'}</span>{canEdit&&<button onClick={()=>{setError('');setShowForm(true);}} className="rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#6840bd]">+ Novo lançamento</button>}</div></div></header>
+ <header className="space-y-2"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#8054d8]">Gestão da empresa</p><div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div className="min-w-0"><h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Financeiro</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Controle receitas, despesas, recebimentos e saldos pendentes em um só lugar.</p></div><div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap"><span className="shrink-0 rounded-xl border border-purple-100 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-800">{transactions.length} {transactions.length===1?'lançamento':'lançamentos'}</span>{canEdit&&<button onClick={()=>{setError('');setShowForm(true);}} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#8054d8] px-3 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#6840bd] sm:flex-none sm:px-4">+ Novo lançamento</button>}</div></div></header>
  {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-5 text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm leading-5 text-green-800">{notice}</p>}
  <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-5">{[{l:'Receitas lançadas',v:totals.income,c:'text-emerald-700',bg:'bg-emerald-50'},{l:'Recebido',v:totals.received,c:'text-green-700',bg:'bg-green-50'},{l:'Despesas lançadas',v:totals.expense,c:'text-rose-700',bg:'bg-rose-50'},{l:'A receber',v:Math.max(0,totals.income-totals.received),c:'text-amber-700',bg:'bg-amber-50'},{l:'Resultado',v:totals.income-totals.expense,c:'text-purple-800',bg:'bg-purple-50'}].map(x=><article key={x.l} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><div className="flex items-center justify-between gap-2"><p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 sm:text-xs">{x.l}</p><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${x.bg}`}/></div><p className={`mt-2 break-words text-lg font-extrabold tracking-tight sm:text-xl ${x.c}`}>{money(x.v)}</p></article>)}</div>
  <FinanceCharts transactions={transactions} />
