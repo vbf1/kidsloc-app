@@ -88,9 +88,8 @@ export default function LoginPage() {
         {message && <FormFeedback>{message}</FormFeedback>}
         <button className={primaryButtonClass} disabled={busy}>{busy ? 'Entrando...' : 'Entrar'}</button>
       </form>
-      <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
+      <div className="mt-5 text-sm">
         <Link className="font-medium text-[#8054d8] hover:underline" href="/forgot-password/">Esqueci minha senha</Link>
-        <Link className="font-medium text-[#8054d8] hover:underline" href="/signup/">Criar conta</Link>
       </div>
     </AuthShell>
   );

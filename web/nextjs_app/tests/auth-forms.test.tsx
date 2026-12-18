@@ -37,6 +37,13 @@ beforeEach(() => {
 });
 
 describe('web authentication forms', () => {
+  it('does not expose account creation from the closed-app login screen', async () => {
+    render(<LoginPage />);
+
+    expect(await screen.findByRole('link', { name: 'Esqueci minha senha' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Criar conta' })).toBeNull();
+  });
+
   it('blocks login with fewer than six characters before calling Supabase', async () => {
     render(<LoginPage />);
 
