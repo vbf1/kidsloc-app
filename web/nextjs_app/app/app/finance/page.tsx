@@ -53,17 +53,13 @@ export default function FinancePage(){
    const rentalIds=[...new Set([...txRows.map(x=>x.rental_id),...paymentRows.map(x=>x.rental_id)].filter((x):x is string=>Boolean(x)))];
    let nextRentalInfo:Record<string,{rentalNumber:number;customerName:string;depositAmount:number}>={};
    if(rentalIds.length){
-    const rentals:Array<{id:string;rental_number:number;customer_id:string|null;deposit_amount:number|null;deposit_percentage:number|null}>=[];
-    for(let offset=0;offset<rentalIds.length;offset+=300){
-     const {data}=await supabase.from('rentals').select('id,rental_number,customer_id,deposit_amount,deposit_percentage').eq('company_id',workspaceCompanyId).in('id',rentalIds.slice(offset,offset+300)).order('id');
-     rentals.push(...(data??[]));
-    }
+    const rentalBatches=Array.from({length:Math.ceil(rentalIds.length/300)},(_,index)=>rentalIds.slice(index*300,(index+1)*300));
+    const rentalParts=await Promise.all(rentalBatches.map(ids=>supabase.from('rentals').select('id,rental_number,customer_id,deposit_amount,deposit_percentage').eq('company_id',workspaceCompanyId).in('id',ids).order('id')));
+    const rentals=rentalParts.flatMap(result=>result.data??[]);
     const customerIds=[...new Set(rentals.map(x=>x.customer_id).filter((x):x is string=>Boolean(x)))];
-    const customers:Array<{id:string;name:string}>=[];
-    for(let offset=0;offset<customerIds.length;offset+=300){
-     const {data}=await supabase.from('customers').select('id,name').eq('company_id',workspaceCompanyId).in('id',customerIds.slice(offset,offset+300)).order('id');
-     customers.push(...(data??[]));
-    }
+    const customerBatches=Array.from({length:Math.ceil(customerIds.length/300)},(_,index)=>customerIds.slice(index*300,(index+1)*300));
+    const customerParts=await Promise.all(customerBatches.map(ids=>supabase.from('customers').select('id,name').eq('company_id',workspaceCompanyId).in('id',ids).order('id')));
+    const customers=customerParts.flatMap(result=>result.data??[]);
     const names=Object.fromEntries(customers.map(x=>[x.id,x.name]));
     nextRentalInfo=Object.fromEntries(rentals.map(x=>[x.id,{rentalNumber:x.rental_number,customerName:names[x.customer_id??'']??'Cliente não identificado',depositAmount:Number(x.deposit_amount??0),depositPercentage:x.deposit_percentage==null?null:Number(x.deposit_percentage)}]));
    }
