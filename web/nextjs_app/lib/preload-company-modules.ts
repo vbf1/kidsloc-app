@@ -21,9 +21,9 @@ async function fetchAll<T>(query: any): Promise<T[]> {
 }
 
 /**
- * Each module warms independently. A slow or failed query in one module must
- * never hold up the cache for another module. The signed-in client keeps RLS
- * enforcement intact; cache keys remain isolated by user + company.
+ * The signed-in client keeps RLS enforcement intact; cache keys remain isolated
+ * by user + company. Calendar reuses shared lookups when available and falls
+ * back to its own minimal queries if the shared preload fails.
  */
 async function preloadCoreData(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<{ customers: any[]; products: any[] }> {
   const [customers, products] = await Promise.all([
@@ -52,11 +52,22 @@ async function preloadCalendar(
   const firstDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), '01'].join('-');
   const lastDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const lastDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(lastDate).padStart(2, '0')].join('-');
-  const [calendarRentals, coreData] = await Promise.all([calendarRentalsPromise, coreDataPromise]);
-  const calendarCustomers = coreData.customers.map((customer: any) => ({ id: customer.id, name: customer.name }));
-  const calendarProducts = coreData.products
-    .filter((product: any) => product.active === true && ['toy', 'machine'].includes(product.item_type))
-    .map((product: any) => ({ id: product.id, name: product.name, total_quantity: product.total_quantity }));
+  const calendarRentals = await calendarRentalsPromise;
+  let calendarCustomers: any[];
+  let calendarProducts: any[];
+  try {
+    const coreData = await coreDataPromise;
+    calendarCustomers = coreData.customers.map((customer: any) => ({ id: customer.id, name: customer.name }));
+    calendarProducts = coreData.products
+      .filter((product: any) => product.active === true && ['toy', 'machine'].includes(product.item_type))
+      .map((product: any) => ({ id: product.id, name: product.name, total_quantity: product.total_quantity }));
+  } catch {
+    // Preserve calendar warm-up if the broader shared lookup preload fails.
+    [calendarCustomers, calendarProducts] = await Promise.all([
+      fetchAll<any>(client.from('customers').select('id,name').eq('company_id', companyId).order('id')),
+      fetchAll<any>(client.from('products').select('id,name,total_quantity').eq('company_id', companyId).eq('active', true).in('item_type', ['toy', 'machine']).order('name').order('id')),
+    ]);
+  }
   const rentalIds = calendarRentals.map((r: any) => r.id);
   const batches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
   const itemParts = await Promise.all(batches.map(ids => fetchAll<any>(client.from('rental_items')
