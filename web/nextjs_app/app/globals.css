@@ -792,3 +792,107 @@ html[data-theme="dark"] .app-shell-root .kl-modal-close:hover { background: #302
   :root:not([data-theme]) .app-shell-root .app-shell-sidebar a:hover { background-color: #292536; color: #e0ceff; }
   :root:not([data-theme]) .app-shell-root .app-shell-sidebar a[aria-current="page"] { background-color: #7049ad; color: #fff; }
 }
+
+
+/* Dashboard dark mode: cover the literal palette used by the home screen.
+   These classes use custom hex Tailwind utilities, so generic bg-white/text-gray
+   selectors do not catch them. Keep the dashboard cards and quick actions cohesive. */
+:root[data-theme="dark"] .app-shell-root :is(
+  [class~="bg-[#fcfbfe]"], [class~="bg-[#f8f5ff]"],
+  [class~="bg-[#f5f3f8]"], [class~="bg-[#f5f0ff]"],
+  [class~="bg-[#f3edff]"], [class~="bg-[#f0e9ff]"]
+) { background-color: #252337 !important; }
+:root[data-theme="dark"] .app-shell-root :is(
+  [class~="border-[#e9e4f1]"], [class~="border-[#eeeaf4]"],
+  [class~="border-[#f0edf4]"], [class~="border-[#f1eef5]"],
+  [class~="border-[#d6c7ef]"]
+) { border-color: #414057 !important; }
+:root[data-theme="dark"] .app-shell-root :is(
+  [class~="text-[#262238]"], [class~="text-[#29243a]"],
+  [class~="text-[#393348]"]
+) { color: #f0edf8 !important; }
+:root[data-theme="dark"] .app-shell-root :is(
+  [class~="text-[#777187]"], [class~="text-[#716d80]"]
+) { color: #bdb7ce !important; }
+:root[data-theme="dark"] .app-shell-root :is(
+  [class~="text-[#7043c5]"], [class~="text-[#6840bd]"]
+) { color: #cbb5ff !important; }
+:root[data-theme="dark"] .app-shell-root [class~="bg-[#fff4d6]"] {
+  background-color: #493a20 !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="text-[#936b12]"] {
+  color: #ffdc83 !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="bg-[#f0e9ff]"] {
+  background-color: #34294b !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="text-[#7043c5]"] {
+  color: #d0baff !important;
+}
+:root[data-theme="dark"] .app-shell-root :is(
+  [class~="bg-emerald-50"], [class~="bg-emerald-50/70"]
+) { background-color: #17372d !important; }
+:root[data-theme="dark"] .app-shell-root [class~="text-emerald-700"],
+:root[data-theme="dark"] .app-shell-root [class~="text-emerald-800"] {
+  color: #91e0b8 !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="bg-blue-50"] {
+  background-color: #1d304e !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="text-blue-700"] {
+  color: #9bc5ff !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="bg-amber-50"] {
+  background-color: #44351e !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="text-amber-700"] {
+  color: #ffda85 !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="bg-red-50"] {
+  background-color: #401f2a !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="text-red-700"] {
+  color: #ffb8c2 !important;
+}
+:root[data-theme="dark"] .app-shell-root [class~="divide-[#f1eef5]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #414057 !important;
+}
+
+/* Match the device's automatic dark palette with the explicit dark theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .app-shell-root :is(
+    [class~="bg-[#fcfbfe]"], [class~="bg-[#f8f5ff]"],
+    [class~="bg-[#f5f3f8]"], [class~="bg-[#f5f0ff]"],
+    [class~="bg-[#f3edff]"], [class~="bg-[#f0e9ff]"]
+  ) { background-color: #252337 !important; }
+  :root:not([data-theme]) .app-shell-root :is(
+    [class~="border-[#e9e4f1]"], [class~="border-[#eeeaf4]"],
+    [class~="border-[#f0edf4]"], [class~="border-[#f1eef5]"],
+    [class~="border-[#d6c7ef]"]
+  ) { border-color: #414057 !important; }
+  :root:not([data-theme]) .app-shell-root :is(
+    [class~="text-[#262238]"], [class~="text-[#29243a]"],
+    [class~="text-[#393348]"]
+  ) { color: #f0edf8 !important; }
+  :root:not([data-theme]) .app-shell-root :is(
+    [class~="text-[#777187]"], [class~="text-[#716d80]"]
+  ) { color: #bdb7ce !important; }
+  :root:not([data-theme]) .app-shell-root :is(
+    [class~="text-[#7043c5]"], [class~="text-[#6840bd]"]
+  ) { color: #cbb5ff !important; }
+  :root:not([data-theme]) .app-shell-root [class~="bg-[#fff4d6]"] { background-color: #493a20 !important; }
+  :root:not([data-theme]) .app-shell-root [class~="text-[#936b12]"] { color: #ffdc83 !important; }
+  :root:not([data-theme]) .app-shell-root [class~="bg-emerald-50"],
+  :root:not([data-theme]) .app-shell-root [class~="bg-emerald-50/70"] { background-color: #17372d !important; }
+  :root:not([data-theme]) .app-shell-root [class~="text-emerald-700"],
+  :root:not([data-theme]) .app-shell-root [class~="text-emerald-800"] { color: #91e0b8 !important; }
+  :root:not([data-theme]) .app-shell-root [class~="bg-blue-50"] { background-color: #1d304e !important; }
+  :root:not([data-theme]) .app-shell-root [class~="text-blue-700"] { color: #9bc5ff !important; }
+  :root:not([data-theme]) .app-shell-root [class~="bg-amber-50"] { background-color: #44351e !important; }
+  :root:not([data-theme]) .app-shell-root [class~="text-amber-700"] { color: #ffda85 !important; }
+  :root:not([data-theme]) .app-shell-root [class~="bg-red-50"] { background-color: #401f2a !important; }
+  :root:not([data-theme]) .app-shell-root [class~="text-red-700"] { color: #ffb8c2 !important; }
+  :root:not([data-theme]) .app-shell-root [class~="divide-[#f1eef5]"] > :not([hidden]) ~ :not([hidden]) {
+    border-color: #414057 !important;
+  }
+}
