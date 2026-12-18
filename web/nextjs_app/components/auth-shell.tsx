@@ -10,7 +10,7 @@ export function AuthShell({ title, description, children }: {
   children: ReactNode;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+    <main className="kidsloc-auth-light flex min-h-screen items-center justify-center bg-[#f8f7fc] px-4 py-10 text-[#29243a]">
       <section className="w-full max-w-md rounded-3xl border border-purple-100 bg-white p-7 shadow-sm sm:p-9">
         <Link href="/" aria-label="Voltar para a página inicial do KidsLoc" className="mx-auto flex w-fit items-center justify-center">
           <Image src={logoSrc} alt="KidsLoc App — Locação de Brinquedos Mais Fácil e Organizada" width={100} height={100} priority className="size-[72px] rounded-2xl object-contain" />
