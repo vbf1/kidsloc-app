@@ -62,8 +62,8 @@ export default function MaintenancePage() {
     if (!premiumAccess) setAttachments({});
   }, []);
 
-  const loadRecordAttachments = useCallback(async (companyId: string, recordId: string) => {
-    if (!supabase || attachmentsLoaded.includes(recordId) || attachmentsLoading.includes(recordId)) return;
+  const loadRecordAttachments = useCallback(async (companyId: string, recordId: string, force = false) => {
+    if (!supabase || (!force && attachmentsLoaded.includes(recordId)) || attachmentsLoading.includes(recordId)) return;
     setAttachmentsLoading((current) => [...current, recordId]);
     try {
       const { data, error: attachmentError } = await supabase.from('maintenance_attachments')
@@ -158,7 +158,7 @@ export default function MaintenancePage() {
     } else {
       setNotice('Foto anexada ao histórico de manutenção.');
       setAttachmentsLoaded((current) => current.filter((id) => id !== record.id));
-      await loadRecordAttachments(workspace.companyId, record.id);
+      await loadRecordAttachments(workspace.companyId, record.id, true);
     }
     setUploadingRecordId(null);
   }
