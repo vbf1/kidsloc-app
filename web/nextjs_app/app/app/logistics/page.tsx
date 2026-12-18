@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
+import { hasModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -25,14 +26,20 @@ const statusLabel: Record<Run['status'], string> = { planned: 'Planejada', in_pr
 
 export default function LogisticsPage() {
   const router = useRouter();
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedWorkspace = getWorkspaceSessionCache();
+  const initialWorkspace: Workspace | null = cachedWorkspace?.companyId ? {
+    userId: cachedWorkspace.userId, email: cachedWorkspace.email, companyName: cachedWorkspace.companyName,
+    companyId: cachedWorkspace.companyId, role: cachedWorkspace.role as Role,
+  } : null;
+  const [workspace, setWorkspace] = useState<Workspace | null>(initialWorkspace);
+  const workspaceScope = workspace ? `${workspace.userId}:${workspace.companyId}` : '';
+  const [loading, setLoading] = useState(!hasModuleData('logistics', workspaceScope));
   const [premium, setPremium] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [runs, setRuns] = useState<Run[]>([]);
-  const [rentals, setRentals] = useState<Rental[]>([]);
-  const [customers, setCustomers] = useState<Record<string, Customer>>({});
+  const [runs, setRuns] = useModuleData<Run[]>('logistics', 'runs', workspaceScope, []);
+  const [rentals, setRentals] = useModuleData<Rental[]>('logistics', 'rentals', workspaceScope, []);
+  const [customers, setCustomers] = useModuleData<Record<string, Customer>>('logistics', 'customers', workspaceScope, {});
   const [serviceDate, setServiceDate] = useState(today());
   const [title, setTitle] = useState('Rota do dia');
   const [selectedRentalId, setSelectedRentalId] = useState('');
@@ -78,6 +85,7 @@ export default function LogisticsPage() {
       }
       if (!active) return;
       setWorkspace(next);
+      setLoading(!hasModuleData('logistics', `${next.userId}:${next.companyId}`));
       const { data: status, error: statusError } = await supabase.rpc('get_company_subscription_status', { p_company_id: next.companyId });
       if (statusError) throw statusError;
       const subscription = Array.isArray(status) ? status[0] : status;
