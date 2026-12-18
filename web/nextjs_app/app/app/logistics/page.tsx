@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
-import { hasModuleData, useModuleData } from '../../../lib/module-data-cache';
+import { hasModuleData, setModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -57,9 +57,17 @@ export default function LogisticsPage() {
     if (runResult.error) throw runResult.error;
     if (rentalResult.error) throw rentalResult.error;
     if (customerResult.error) throw customerResult.error;
-    setRuns((runResult.data ?? []).map((row) => ({ ...row, delivery_run_stops: [...(row.delivery_run_stops ?? [])].sort((a, b) => a.position - b.position) })) as Run[]);
-    setRentals((rentalResult.data ?? []) as Rental[]);
-    setCustomers(Object.fromEntries(((customerResult.data ?? []) as Customer[]).map((customer) => [customer.id, customer])));
+    const runRows = (runResult.data ?? []).map((row) => ({ ...row, delivery_run_stops: [...(row.delivery_run_stops ?? [])].sort((a, b) => a.position - b.position) })) as Run[];
+    const rentalRows = (rentalResult.data ?? []) as Rental[];
+    const customerMap = Object.fromEntries(((customerResult.data ?? []) as Customer[]).map((customer) => [customer.id, customer]));
+    const currentWorkspace = getWorkspaceSessionCache();
+    const scope = currentWorkspace?.companyId === companyId ? `${currentWorkspace.userId}:${currentWorkspace.companyId}` : '';
+    setModuleData('logistics', 'runs', scope, runRows);
+    setModuleData('logistics', 'rentals', scope, rentalRows);
+    setModuleData('logistics', 'customers', scope, customerMap);
+    setRuns(runRows);
+    setRentals(rentalRows);
+    setCustomers(customerMap);
   }, []);
 
   useCompanyRealtimeRefresh(workspace?.companyId, ['delivery_runs', 'delivery_run_stops', 'rentals', 'customers'], () => {
