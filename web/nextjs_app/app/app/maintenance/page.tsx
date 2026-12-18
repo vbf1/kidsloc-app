@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
-import { hasModuleData, useModuleData } from '../../../lib/module-data-cache';
+import { hasModuleData, setModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -56,8 +56,13 @@ export default function MaintenancePage() {
       setError('Não foi possível carregar os dados de manutenção. Confira sua conexão e tente novamente.');
       return;
     }
-    setProducts((productResult.data ?? []) as Product[]);
+    const productRows = (productResult.data ?? []) as Product[];
     const maintenanceRows = (maintenanceResult.data ?? []) as unknown as Maintenance[];
+    const currentWorkspace = getWorkspaceSessionCache();
+    const scope = currentWorkspace?.companyId === companyId ? `${currentWorkspace.userId}:${currentWorkspace.companyId}` : '';
+    setModuleData('maintenance', 'products', scope, productRows);
+    setModuleData('maintenance', 'records', scope, maintenanceRows);
+    setProducts(productRows);
     setRecords(maintenanceRows);
     if (!premiumAccess) setAttachments({});
   }, []);
