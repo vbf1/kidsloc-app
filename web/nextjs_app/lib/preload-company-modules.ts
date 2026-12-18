@@ -25,7 +25,7 @@ async function fetchAll<T>(query: any): Promise<T[]> {
  * never hold up the cache for another module. The signed-in client keeps RLS
  * enforcement intact; cache keys remain isolated by user + company.
  */
-async function preloadCoreData(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
+async function preloadCoreData(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<{ customers: any[]; products: any[] }> {
   const [customers, products] = await Promise.all([
     fetchAll<any>(client.from('customers')
       .select('id,company_id,name,phone,email,address,notes,created_at,updated_at,cpf,rg,zip,neighborhood,city_state')
@@ -38,24 +38,25 @@ async function preloadCoreData(client: NonNullable<typeof supabase>, companyId: 
   setModuleData('customers', 'totalCount', scope, customers.length);
   setModuleData('products', 'records', scope, products);
   setModuleData('products', 'totalCount', scope, products.length);
+  return { customers, products };
 }
 
-async function preloadCalendar(client: NonNullable<typeof supabase>, companyId: string, scope: string): Promise<void> {
+async function preloadCalendar(
+  client: NonNullable<typeof supabase>,
+  companyId: string,
+  scope: string,
+  coreDataPromise: Promise<{ customers: any[]; products: any[] }>,
+  calendarRentalsPromise: Promise<any[]>,
+): Promise<void> {
   const now = new Date();
   const firstDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), '01'].join('-');
   const lastDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const lastDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(lastDate).padStart(2, '0')].join('-');
-  const [calendarRentals, calendarCustomers, calendarProducts] = await Promise.all([
-    fetchAll<any>(client.from('rentals')
-      .select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount')
-      .eq('company_id', companyId).neq('status', 'cancelled')
-      .lte('start_date', lastDay).gte('end_date', firstDay).order('start_date').order('id')),
-    fetchAll<any>(client.from('customers').select('id,name')
-      .eq('company_id', companyId).order('id')),
-    fetchAll<any>(client.from('products').select('id,name,total_quantity')
-      .eq('company_id', companyId).eq('active', true)
-      .in('item_type', ['toy', 'machine']).order('name').order('id')),
-  ]);
+  const [calendarRentals, coreData] = await Promise.all([calendarRentalsPromise, coreDataPromise]);
+  const calendarCustomers = coreData.customers.map((customer: any) => ({ id: customer.id, name: customer.name }));
+  const calendarProducts = coreData.products
+    .filter((product: any) => product.active === true && ['toy', 'machine'].includes(product.item_type))
+    .map((product: any) => ({ id: product.id, name: product.name, total_quantity: product.total_quantity }));
   const rentalIds = calendarRentals.map((r: any) => r.id);
   const batches = Array.from({ length: Math.ceil(rentalIds.length / 300) }, (_, index) => rentalIds.slice(index * 300, (index + 1) * 300));
   const itemParts = await Promise.all(batches.map(ids => fetchAll<any>(client.from('rental_items')
@@ -79,10 +80,19 @@ export async function preloadCompanyModules(userId: string, companyId: string, _
   const client = supabase;
   const scope = `${userId}:${companyId}`;
 
-  // These are the most reusable datasets across forms and the first calendar view.
-  // Both tasks are independent and continue to enforce Supabase RLS.
+  // Start the shared lookups and current-month rentals together. Calendar reuses
+  // the customer/product results instead of scanning those same tables twice.
+  const coreDataPromise = preloadCoreData(client, companyId, scope);
+  const now = new Date();
+  const firstDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), '01'].join('-');
+  const lastDate = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const lastDay = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(lastDate).padStart(2, '0')].join('-');
+  const calendarRentalsPromise = fetchAll<any>(client.from('rentals')
+    .select('id,rental_number,customer_id,start_date,end_date,start_time,end_time,status,total_amount')
+    .eq('company_id', companyId).neq('status', 'cancelled')
+    .lte('start_date', lastDay).gte('end_date', firstDay).order('start_date').order('id'));
   await Promise.allSettled([
-    preloadCoreData(client, companyId, scope),
-    preloadCalendar(client, companyId, scope),
+    coreDataPromise,
+    preloadCalendar(client, companyId, scope, coreDataPromise, calendarRentalsPromise),
   ]);
 }
