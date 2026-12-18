@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 const mockRpc = vi.hoisted(() => vi.fn());
@@ -46,6 +46,13 @@ describe('AppNavigation active route state', () => {
     mockPathname.value = '/app/calendar/';
     render(<AppNavigation basePath="" role="admin" companyId="company-1" />);
     expect(new Set(activeLabels())).toEqual(new Set(['Agenda']));
+  });
+
+
+  it('uses the dynamic viewport height for the mobile more menu', () => {
+    render(<AppNavigation basePath="" role="admin" companyId="company-1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir mais opções' }));
+    expect(screen.getByRole('region', { name: 'Mais opções de navegação' }).className).toContain('max-h-[86dvh]');
   });
 
   it('does not fall back to Início on a secondary route without a primary menu item', () => {

@@ -170,7 +170,7 @@ export function AppNavigation({ basePath, role, companyId }: AppNavigationProps)
         {moreOpen && <>
           <button type="button" aria-label="Fechar menu Mais" onClick={() => setMoreOpen(false)}
             className="fixed inset-0 z-40 bg-slate-950/20" />
-          <section id="mobile-more-menu" aria-label="Mais opções de navegação" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-h-[86vh] max-w-md flex-col overflow-hidden rounded-2xl border border-purple-100 bg-white p-2 shadow-[0_12px_40px_rgba(37,20,70,0.18)]">
+          <section id="mobile-more-menu" aria-label="Mais opções de navegação" className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] mx-auto flex max-h-[86dvh] max-w-md flex-col overflow-hidden rounded-2xl border border-purple-100 bg-white p-2 shadow-[0_12px_40px_rgba(37,20,70,0.18)]">
             <div className="px-3 pb-2 pt-2">
               <p className="text-sm font-bold text-gray-900">Mais opções</p>
               <p className="mt-0.5 text-xs text-gray-500">Acesse os outros módulos do KidsLoc</p>
