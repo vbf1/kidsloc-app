@@ -7,6 +7,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 export const metadata: Metadata = {
   title: 'KidsLoc App | Gestão de locações',
   description: 'Gestão inteligente para locadoras de brinquedos e eventos.',
+  manifest: `${basePath}/manifest.webmanifest`,
   referrer: 'no-referrer',
   icons: {
     icon: `${basePath}/kidsloc-logo.jpg`,

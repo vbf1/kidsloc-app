@@ -103,6 +103,7 @@ class PushNotifications {
           _channel.id,
           _channel.name,
           channelDescription: _channel.description,
+          icon: 'ic_stat_kidsloc',
           importance: Importance.high,
           priority: Priority.high,
           playSound: true,
