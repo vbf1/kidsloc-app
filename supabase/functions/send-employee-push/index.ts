@@ -85,6 +85,7 @@ let firebaseAccessTokenCache: { token: string; expiresAt: number } | null = null
 
 const APP_URL = "https://vbf1.github.io/kidsloc-app/";
 const DEFAULT_LOGO_URL = APP_URL + "kidsloc-logo.jpg";
+const DEFAULT_BADGE_URL = APP_URL + "kidsloc-notification-badge.svg";
 
 async function getCompanyBranding(admin: PushAdminClient, companyId: string) {
   const { data: company, error } = await admin.from("companies")
@@ -200,6 +201,8 @@ async function sendFcmNotifications(
                 priority: "HIGH",
                 notification: {
                   channel_id: "kidsloc_notifications",
+                  icon: "ic_stat_kidsloc",
+                  color: "#8054D8",
                   sound: "default",
                   image: branding.logoUrl,
                 },
@@ -243,7 +246,10 @@ async function sendWebPushNotifications(
     title,
     body,
     companyName: branding.name,
-    icon: branding.logoUrl,
+    // Notification identity belongs to the KidsLoc app; company branding may
+    // still be shown as the expanded image, but never replaces the app icon.
+    icon: DEFAULT_LOGO_URL,
+    badge: DEFAULT_BADGE_URL,
     image: branding.logoUrl,
     url: targetUrl,
     tag: "kidsloc-notification",
