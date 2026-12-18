@@ -82,6 +82,8 @@ export default function MaintenancePage() {
   }, [attachmentsLoaded, attachmentsLoading]);
 
   useCompanyRealtimeRefresh(workspace?.companyId, ['products', 'maintenance_records', 'maintenance_attachments'], () => {
+    setAttachmentsLoaded([]);
+    setAttachments({});
     if (workspace?.companyId) void load(workspace.companyId, premium);
   });
 
@@ -152,6 +154,7 @@ export default function MaintenancePage() {
       setError('A foto foi enviada, mas não foi possível registrar sua evidência.');
     } else {
       setNotice('Foto anexada ao histórico de manutenção.');
+      setAttachmentsLoaded((current) => current.filter((id) => id !== record.id));
       await loadRecordAttachments(workspace.companyId, record.id);
     }
     setUploadingRecordId(null);
