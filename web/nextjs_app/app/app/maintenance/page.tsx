@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { AppShell } from '../../../components/app-shell';
 import { SelectField } from '../../../components/ui/select-field';
 import { supabase } from '../../../lib/supabase';
+import { hasModuleData, useModuleData } from '../../../lib/module-data-cache';
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { clearWorkspaceSessionCache, getWorkspaceSessionCache, setWorkspaceSessionCache } from '../../../lib/workspace-session-cache';
 
@@ -26,14 +27,15 @@ export default function MaintenancePage() {
   const router = useRouter();
   const cached = getWorkspaceSessionCache();
   const [workspace, setWorkspace] = useState(cached);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [records, setRecords] = useState<Maintenance[]>([]);
+  const workspaceScope = workspace ? `${workspace.userId}:${workspace.companyId}` : '';
+  const [products, setProducts] = useModuleData<Product[]>('maintenance', 'products', workspaceScope, []);
+  const [records, setRecords] = useModuleData<Maintenance[]>('maintenance', 'records', workspaceScope, []);
   const [attachments, setAttachments] = useState<Record<string, MaintenanceAttachment[]>>({});
   const [attachmentsLoaded, setAttachmentsLoaded] = useState<string[]>([]);
   const [attachmentsLoading, setAttachmentsLoading] = useState<string[]>([]);
   const [premium, setPremium] = useState(false);
   const [uploadingRecordId, setUploadingRecordId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasModuleData('maintenance', workspaceScope));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -104,6 +106,7 @@ export default function MaintenancePage() {
       if (role !== 'admin' && role !== 'staff') { setError('Seu perfil não possui acesso a este módulo.'); setLoading(false); return; }
       const next = { userId: user.id, email: user.email ?? '', companyName: typeof name === 'string' ? name : 'Empresa', companyId: membership.company_id, role };
       setWorkspace(next); setWorkspaceSessionCache(next);
+      setLoading(!hasModuleData('maintenance', `${next.userId}:${next.companyId}`));
       const { data: subscription } = await supabase.rpc('get_company_subscription_status', { p_company_id: next.companyId });
       const subscriptionRow = Array.isArray(subscription) ? subscription[0] : subscription;
       const hasPremium = subscriptionRow?.premium_access === true;
