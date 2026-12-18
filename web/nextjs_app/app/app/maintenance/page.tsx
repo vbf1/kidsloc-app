@@ -29,6 +29,8 @@ export default function MaintenancePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [records, setRecords] = useState<Maintenance[]>([]);
   const [attachments, setAttachments] = useState<Record<string, MaintenanceAttachment[]>>({});
+  const [attachmentsLoaded, setAttachmentsLoaded] = useState<string[]>([]);
+  const [attachmentsLoading, setAttachmentsLoading] = useState<string[]>([]);
   const [premium, setPremium] = useState(false);
   const [uploadingRecordId, setUploadingRecordId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,20 +57,29 @@ export default function MaintenancePage() {
     setProducts((productResult.data ?? []) as Product[]);
     const maintenanceRows = (maintenanceResult.data ?? []) as unknown as Maintenance[];
     setRecords(maintenanceRows);
-    if (premiumAccess) {
-      const { data: attachmentRows, error: attachmentError } = await supabase.from('maintenance_attachments')
-        .select('id,maintenance_record_id,storage_path,file_name,mime_type,size_bytes')
-        .eq('company_id', companyId).order('created_at', { ascending: false });
-      if (attachmentError) { setError('Não foi possível carregar as fotos das manutenções.'); return; }
-      const rows = (attachmentRows ?? []) as MaintenanceAttachment[];
-      const signed = rows.length ? await supabase.storage.from('maintenance-evidence').createSignedUrls(rows.map((row) => row.storage_path), 3600) : { data: [], error: null };
-      if (signed.error) { setError('Não foi possível abrir as fotos das manutenções.'); return; }
-      const urls = new Map((signed.data ?? []).map((row) => [row.path, row.signedUrl]));
-      const grouped: Record<string, MaintenanceAttachment[]> = {};
-      for (const row of rows) (grouped[row.maintenance_record_id] ??= []).push({ ...row, signedUrl: urls.get(row.storage_path) ?? undefined });
-      setAttachments(grouped);
-    } else setAttachments({});
+    if (!premiumAccess) setAttachments({});
   }, []);
+
+  const loadRecordAttachments = useCallback(async (companyId: string, recordId: string) => {
+    if (!supabase || attachmentsLoaded.includes(recordId) || attachmentsLoading.includes(recordId)) return;
+    setAttachmentsLoading((current) => [...current, recordId]);
+    try {
+      const { data, error: attachmentError } = await supabase.from('maintenance_attachments')
+        .select('id,maintenance_record_id,storage_path,file_name,mime_type,size_bytes')
+        .eq('company_id', companyId).eq('maintenance_record_id', recordId).order('created_at', { ascending: false });
+      if (attachmentError) throw attachmentError;
+      const rows = (data ?? []) as MaintenanceAttachment[];
+      const signed = rows.length ? await supabase.storage.from('maintenance-evidence').createSignedUrls(rows.map((row) => row.storage_path), 3600) : { data: [], error: null };
+      if (signed.error) throw signed.error;
+      const urls = new Map((signed.data ?? []).map((row) => [row.path, row.signedUrl]));
+      setAttachments((current) => ({ ...current, [recordId]: rows.map((row) => ({ ...row, signedUrl: urls.get(row.storage_path) ?? undefined })) }));
+      setAttachmentsLoaded((current) => current.includes(recordId) ? current : [...current, recordId]);
+    } catch {
+      setError('Não foi possível carregar as fotos desta manutenção. Tente novamente.');
+    } finally {
+      setAttachmentsLoading((current) => current.filter((id) => id !== recordId));
+    }
+  }, [attachmentsLoaded, attachmentsLoading]);
 
   useCompanyRealtimeRefresh(workspace?.companyId, ['products', 'maintenance_records', 'maintenance_attachments'], () => {
     if (workspace?.companyId) void load(workspace.companyId, premium);
@@ -141,7 +152,7 @@ export default function MaintenancePage() {
       setError('A foto foi enviada, mas não foi possível registrar sua evidência.');
     } else {
       setNotice('Foto anexada ao histórico de manutenção.');
-      await load(workspace.companyId, premium);
+      await loadRecordAttachments(workspace.companyId, record.id);
     }
     setUploadingRecordId(null);
   }
@@ -220,10 +231,11 @@ export default function MaintenancePage() {
                   </div>
                   <span className={record.status !== 'completed' && record.status !== 'cancelled' ? 'rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800' : 'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800'}>{record.status === 'open' ? 'Aguardando' : record.status === 'in_progress' ? 'Em manutenção' : record.status === 'completed' ? 'Concluída' : 'Cancelada'}</span>
                 </div>
-                <details className="mt-2 text-xs"><summary className="cursor-pointer font-semibold text-[#6840bd]">Ver detalhes, observações e evidências</summary>
+                <details className="mt-2 text-xs" onToggle={(event) => { if (event.currentTarget.open && premium) void loadRecordAttachments(workspace.companyId, record.id); }}><summary className="cursor-pointer font-semibold text-[#6840bd]">Ver detalhes, observações e evidências</summary>
                   <p className="mt-2 whitespace-pre-wrap break-words leading-5 text-[#514b60]">{record.description}</p>
                   {record.notes && <p className="mt-1 whitespace-pre-wrap break-words text-[#777187]">Observações: {record.notes}</p>}
                 {premium ? <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {attachmentsLoading.includes(record.id) && <span className="text-xs text-slate-500">Carregando evidências...</span>}
                   {(attachments[record.id] ?? []).map((attachment) => attachment.signedUrl ? <a key={attachment.id} href={attachment.signedUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-purple-100 bg-purple-50 px-3 py-2 text-xs font-semibold text-[#6840bd]">Ver foto · {attachment.file_name}</a> : null)}
                   <label className="inline-flex cursor-pointer items-center rounded-lg border border-dashed border-purple-300 px-3 py-2 text-xs font-semibold text-[#6840bd] hover:bg-purple-50">{uploadingRecordId === record.id ? 'Enviando foto...' : '＋ Anexar foto'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingRecordId !== null} onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void uploadEvidence(record, file); event.currentTarget.value = ''; }} /></label>
                 </div> : <Link href="/app/plans/" className="mt-3 inline-block text-xs font-semibold text-[#6840bd]">Fotos e evidências no Premium →</Link>}
