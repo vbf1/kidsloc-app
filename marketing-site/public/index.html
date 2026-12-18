@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#6d42c2">
+  <meta name="description" content="Conheça o KidsLoc: gestão de locações, clientes, brinquedos, agenda, contratos, financeiro e logística para locadoras de brinquedos e eventos.">
+  <meta property="og:title" content="KidsLoc — Sua locadora em outro nível">
+  <meta property="og:description" content="Organize clientes, brinquedos, reservas, contratos e financeiro em um só lugar. Comece gratuitamente.">
+  <meta property="og:type" content="website">
+  <title>KidsLoc | Gestão inteligente para locadoras</title>
+  <link rel="icon" href="https://vbf1.github.io/kidsloc-app/kidsloc-logo.jpg">
+  <style>
+    :root{--purple:#7043c5;--purple2:#8c63dc;--ink:#241d35;--muted:#716b7e;--line:#ebe6f3;--soft:#f8f6fc;--green:#20b86a;--yellow:#ffd15c}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}a{color:inherit;text-decoration:none}.wrap{width:min(1160px,calc(100% - 40px));margin:auto}
+    .nav{height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:1.15rem;letter-spacing:-.04em}.brand img{width:48px;height:48px;object-fit:contain;border-radius:13px}.navlinks{display:flex;align-items:center;gap:27px;color:#625b70;font-size:.9rem;font-weight:650}.navcta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:13px;padding:13px 19px;font-size:.92rem;font-weight:800;transition:.2s}.navcta,.btn.primary{background:var(--purple);color:white;box-shadow:0 8px 20px #7043c52b}.navcta:hover,.btn.primary:hover{background:#5933a9;transform:translateY(-1px)}.btn.white{background:#fff;color:var(--purple)}.btn.outline{border:1px solid #d9ccef;color:var(--purple);background:#fff}.btn.whatsapp{background:#25d366;color:#073b22}.hero{position:relative;overflow:hidden;border-radius:30px;background:radial-gradient(circle at 82% 20%,#a98bea 0,transparent 34%),linear-gradient(125deg,#271449 0%,#54308e 52%,#8054d8 100%);color:white;padding:72px 64px;display:grid;grid-template-columns:1.08fr .92fr;gap:45px;align-items:center;min-height:510px}.hero:after{content:"";position:absolute;width:380px;height:380px;border:1px solid #ffffff20;border-radius:50%;right:-100px;bottom:-210px}.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff35;background:#ffffff12;border-radius:99px;padding:7px 12px;font-size:.75rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#e8dcff}.dot{width:7px;height:7px;border-radius:50%;background:#8bf0b8}.hero h1{font-size:clamp(2.55rem,5vw,4.35rem);line-height:1.03;letter-spacing:-.065em;margin:22px 0 18px;max-width:650px}.hero h1 em{font-style:normal;color:#ffe08a}.hero p{color:#e4d9f7;font-size:1.08rem;max-width:550px;line-height:1.75}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:29px}.hero-note{font-size:.78rem!important;color:#d4c4ed!important;margin-top:18px}
+    .dashboard{position:relative;z-index:1;background:#fff;color:var(--ink);border:1px solid #ffffff70;border-radius:22px;padding:18px;box-shadow:0 28px 75px #14092e70;transform:rotate(1.2deg)}.dash-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}.dash-brand{font-weight:850;font-size:.9rem}.dash-pill{background:#f0eafa;color:var(--purple);border-radius:99px;padding:5px 9px;font-size:.65rem;font-weight:800}.dash-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.metric{border:1px solid var(--line);border-radius:12px;padding:11px}.metric small{display:block;color:#827b8e;font-size:.62rem}.metric strong{display:block;font-size:1.1rem;margin-top:4px}.dash-body{display:grid;grid-template-columns:1fr .75fr;gap:10px}.dash-card{border:1px solid var(--line);border-radius:12px;padding:12px;min-height:150px}.dash-card h4{font-size:.72rem;margin:0 0 10px}.event{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #f0edf5;font-size:.64rem}.event b{display:block}.event small{color:#81798f}.event i{width:6px;height:27px;border-radius:5px;background:#8c63dc}.bars{display:flex;align-items:end;gap:7px;height:88px;padding:5px 4px 0}.bars span{flex:1;background:linear-gradient(#a68be3,#7043c5);border-radius:5px 5px 2px 2px}.dash-foot{font-size:.59rem;color:#9b94a6;margin-top:9px;text-align:right}
+    .trust{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:26px 0 50px}.trust div{display:flex;align-items:center;justify-content:center;gap:10px;color:#615a6e;font-size:.83rem;font-weight:750}.trust b{display:grid;place-items:center;width:30px;height:30px;background:#f2ecfb;border-radius:9px;color:var(--purple)}
+    section.block{padding:72px 0}.section-head{text-align:center;max-width:720px;margin:0 auto 38px}.kicker{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;font-weight:900;color:var(--purple)}h2{font-size:clamp(2rem,3.5vw,3rem);line-height:1.1;letter-spacing:-.05em;margin:12px 0}.section-head p{color:var(--muted);font-size:1rem;line-height:1.75;margin:14px 0 0}
+    .module-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.module{padding:22px;border:1px solid var(--line);border-radius:18px;background:#fff;min-height:175px;transition:.2s}.module:hover{border-color:#d4c2f0;box-shadow:0 14px 32px #34205b0d;transform:translateY(-2px)}.module .ico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#f1ebfb;color:var(--purple);font-size:1.25rem}.module h3{font-size:1rem;margin:15px 0 6px}.module p{font-size:.82rem;color:var(--muted);line-height:1.6;margin:0}
+    .plans{background:var(--soft)}.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch}.plan{border:1px solid var(--line);background:white;border-radius:22px;padding:30px}.plan.featured{border:2px solid var(--purple);box-shadow:0 16px 44px #7043c51c;position:relative}.plan-label{font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--purple);font-weight:900}.plan h3{font-size:1.7rem;letter-spacing:-.04em;margin:7px 0}.price{font-size:2.4rem;font-weight:900;letter-spacing:-.06em}.price small{font-size:.9rem;color:var(--muted);font-weight:600;letter-spacing:0}.plan-desc{font-size:.9rem;color:var(--muted);margin:8px 0 20px}.feature-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}.feature-list li{display:flex;gap:10px;font-size:.88rem;color:#514b5e;align-items:flex-start}.check{color:#15985a;font-weight:900}.premium-list{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:22px}.premium-item{display:flex;gap:9px;font-size:.84rem;color:#514b5e}.spark{color:var(--purple);font-weight:900}.status{font-size:.65rem;font-weight:850;border-radius:99px;padding:3px 7px;background:#e9f8ef;color:#16804b;white-space:nowrap}.status.dev{background:#fff5dd;color:#9a6500}.plan-actions{margin-top:25px;display:flex;flex-wrap:wrap;gap:10px}.plan .btn{flex:1}
+    .how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{border-radius:18px;background:#fff;border:1px solid var(--line);padding:24px}.step span{display:grid;place-items:center;width:34px;height:34px;background:var(--purple);color:#fff;border-radius:11px;font-weight:900}.step h3{margin:14px 0 5px}.step p{font-size:.86rem;color:var(--muted);margin:0;line-height:1.65}
+    .development{background:#2a174b;color:white;border-radius:24px;padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}.development h2{font-size:2rem}.development p{color:#d8cceb}.dev-tags{display:flex;gap:10px;flex-wrap:wrap}.dev-tags span{border:1px solid #ffffff35;background:#ffffff10;padding:10px 13px;border-radius:12px;font-size:.85rem;font-weight:750}
+    .faq{max-width:850px;margin:auto;display:grid;gap:10px}.faq details{border:1px solid var(--line);border-radius:15px;padding:17px 20px;background:white}.faq summary{cursor:pointer;font-weight:800}.faq p{color:var(--muted);font-size:.9rem;line-height:1.7;margin:12px 0 0}
+    .final-cta{background:linear-gradient(120deg,#f2ebfc,#fff7e6);border:1px solid #e9ddf7;border-radius:25px;padding:48px 30px;text-align:center}.final-cta h2{max-width:650px;margin:10px auto}.final-cta p{color:var(--muted);max-width:650px;margin:12px auto 22px}.footer{padding:30px 0;color:#81798f;font-size:.78rem}.footer-inner{display:flex;justify-content:space-between;gap:20px;align-items:center;border-top:1px solid var(--line);padding-top:23px}
+    @media(max-width:900px){.hero{padding:48px 34px;grid-template-columns:1fr;gap:30px}.dashboard{max-width:570px;width:100%;margin:auto}.module-grid{grid-template-columns:repeat(2,1fr)}.premium-list{grid-template-columns:1fr}.trust{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:620px){.wrap{width:min(100% - 28px,1160px)}.nav{height:70px}.navlinks{display:none}.brand img{width:42px;height:42px}.navcta{padding:10px 12px;font-size:.8rem}.hero{border-radius:22px;padding:36px 22px;min-height:0}.hero h1{font-size:2.7rem}.hero p{font-size:.95rem}.actions .btn{width:100%}.dashboard{padding:12px;transform:none}.dash-grid{gap:6px}.metric{padding:8px}.metric strong{font-size:.95rem}.dash-body{grid-template-columns:1fr}.dash-card{min-height:0}.trust{gap:12px;padding:24px 0 34px}.trust div{justify-content:flex-start;font-size:.73rem}.trust b{width:27px;height:27px;flex:0 0 27px}.block{padding:54px 0!important}.module-grid{gap:10px}.module{padding:16px;min-height:160px}.module h3{font-size:.9rem}.module p{font-size:.77rem}.plan-grid,.how,.development{grid-template-columns:1fr}.plan{padding:23px}.price{font-size:2.1rem}.plan-actions .btn{width:100%;flex:auto}.development{padding:24px}.final-cta{padding:35px 20px}.footer-inner{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav" aria-label="Navegação principal">
+      <a class="brand" href="#" aria-label="KidsLoc início"><img src="https://vbf1.github.io/kidsloc-app/kidsloc-logo.jpg" alt="Logo KidsLoc"><span>KidsLoc</span></a>
+      <div class="navlinks"><a href="#recursos">Recursos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
+      <a class="navcta" href="https://wa.me/5531999857343?text=Ol%C3%A1%21%20Quero%20conhecer%20o%20KidsLoc." target="_blank" rel="noopener">Falar com a equipe <span aria-hidden="true">↗</span></a>
+    </nav>
+    <main>
+      <section class="hero">
+        <div>
+          <span class="eyebrow"><i class="dot"></i> Gestão feita para locadoras</span>
+          <h1>Sua locadora organizada. <em>Seu tempo de volta.</em></h1>
+          <p>Clientes, brinquedos, reservas, contratos e financeiro em um só lugar. O KidsLoc ajuda você a cuidar da operação com mais clareza, do primeiro orçamento à devolução.</p>
+          <div class="actions">
+            <a class="btn white" href="https://vbf1.github.io/kidsloc-app/signup/">Começar grátis <span aria-hidden="true">→</span></a>
+            <a class="btn outline" href="#planos">Comparar planos</a>
+          </div>
+          <p class="hero-note">Plano gratuito disponível · Sem precisar cadastrar cartão para começar.</p>
+        </div>
+        <div class="dashboard" aria-label="Prévia ilustrativa da organização do KidsLoc">
+          <div class="dash-top"><span class="dash-brand">Visão da sua operação</span><span class="dash-pill">KIDSLOC</span></div>
+          <div class="dash-grid"><div class="metric"><small>Agenda</small><strong>Reservas</strong></div><div class="metric"><small>Gestão</small><strong>Clientes</strong></div><div class="metric"><small>Controle</small><strong>Financeiro</strong></div></div>
+          <div class="dash-body">
+            <div class="dash-card"><h4>Rotina de locações</h4><div class="event"><i></i><span><b>Orçamentos</b><small>Crie e acompanhe propostas</small></span></div><div class="event"><i style="background:#ffc95a"></i><span><b>Contratos</b><small>Documentos e assinaturas</small></span></div><div class="event"><i style="background:#42bf8a"></i><span><b>Disponibilidade</b><small>Consulte sua agenda</small></span></div></div>
+            <div class="dash-card"><h4>Gestão em um só lugar</h4><div class="bars"><span style="height:38%"></span><span style="height:62%"></span><span style="height:48%"></span><span style="height:83%"></span><span style="height:69%"></span><span style="height:96%"></span></div><div class="dash-foot">Ilustração demonstrativa</div></div>
+          </div>
+        </div>
+      </section>
+      <div class="trust" aria-label="Benefícios"><div><b>✓</b> Comece gratuitamente</div><div><b>⌂</b> Acesse pela web e celular</div><div><b>▣</b> Dados separados por empresa</div><div><b>↗</b> Cresça no seu ritmo</div></div>
+
+      <section class="block" id="recursos">
+        <div class="section-head"><span class="kicker">Tudo conectado</span><h2>Da primeira conversa à última entrega.</h2><p>Centralize as tarefas do dia a dia e acompanhe a operação sem depender de planilhas espalhadas ou anotações soltas.</p></div>
+        <div class="module-grid">
+          <article class="module"><div class="ico">▦</div><h3>Painel e indicadores</h3><p>Tenha uma visão geral da operação e acompanhe os principais números da empresa.</p></article>
+          <article class="module"><div class="ico">♙</div><h3>Clientes</h3><p>Organize contatos e consulte o histórico de relacionamento e locações.</p></article>
+          <article class="module"><div class="ico">✦</div><h3>Brinquedos e serviços</h3><p>Cadastre itens, máquinas, serviços, quantidades e disponibilidade.</p></article>
+          <article class="module"><div class="ico">▣</div><h3>Locações e reservas</h3><p>Registre períodos, itens contratados, valores e andamento das locações.</p></article>
+          <article class="module"><div class="ico">▤</div><h3>Agenda</h3><p>Visualize compromissos e consulte a disponibilidade dos seus itens.</p></article>
+          <article class="module"><div class="ico">✉</div><h3>Orçamentos</h3><p>Prepare propostas e acompanhe o caminho até a contratação.</p></article>
+          <article class="module"><div class="ico">▧</div><h3>Contratos e recibos</h3><p>Gere documentos para formalizar e registrar suas locações.</p></article>
+          <article class="module"><div class="ico">R$</div><h3>Financeiro</h3><p>Registre receitas, despesas, pagamentos, sinais e saldos.</p></article>
+          <article class="module"><div class="ico">⚙</div><h3>Manutenção</h3><p>Registre cuidados, ocorrências e histórico dos equipamentos.</p></article>
+          <article class="module"><div class="ico">♧</div><h3>Notificações</h3><p>Receba alertas e avisos relacionados à rotina da empresa.</p></article>
+          <article class="module"><div class="ico">◷</div><h3>Portal do cliente · Premium</h3><p>Compartilhe um link para o cliente acompanhar os detalhes da locação.</p></article>
+          <article class="module"><div class="ico">⇢</div><h3>Logística e rotas · Premium</h3><p>Organize entregas e retiradas, ordene paradas e abra o trajeto no Maps.</p></article>
+        </div>
+      </section>
+
+      <section class="block plans" id="planos">
+        <div class="section-head"><span class="kicker">Escolha como começar</span><h2>O essencial para começar. Mais recursos para evoluir.</h2><p>Use o plano gratuito e conheça o KidsLoc. Quando quiser ampliar sua gestão, converse com nossa equipe sobre o Premium.</p></div>
+        <div class="plan-grid">
+          <article class="plan">
+            <span class="plan-label">Para começar</span><h3>Gratuito</h3><div class="price">R$ 0 <small>/ sempre</small></div>
+            <p class="plan-desc">Ferramentas essenciais para organizar a rotina da locadora.</p>
+            <ul class="feature-list">
+              <li><span class="check">✓</span> Cadastro de clientes, brinquedos e serviços</li>
+              <li><span class="check">✓</span> Agenda, reservas e controle de disponibilidade</li>
+              <li><span class="check">✓</span> Orçamentos, contratos e recibos</li>
+              <li><span class="check">✓</span> Controle financeiro essencial</li>
+              <li><span class="check">✓</span> Notificações e alertas básicos do aplicativo</li>
+              <li><span class="check">✓</span> Avisos de reservas, pagamentos e manutenção</li>
+            </ul>
+            <div class="plan-actions"><a class="btn primary" href="https://vbf1.github.io/kidsloc-app/signup/">Criar conta grátis</a></div>
+          </article>
+          <article class="plan featured">
+            <span class="plan-label">Para profissionalizar</span><h3>Premium</h3><div class="price">Consulte <small>condições com a equipe</small></div>
+            <p class="plan-desc">Tudo do Gratuito, mais ferramentas para aprimorar o atendimento e a gestão.</p>
+            <div class="premium-list">
+              <div class="premium-item"><span class="spark">✦</span><span><b>Portal exclusivo do cliente</b><br>Link individual para acompanhar a locação.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Galeria dos itens</b><br>Fotos e detalhes dos brinquedos contratados.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Acompanhamento da reserva</b><br>Datas, horários, endereço, contrato e valores.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Relatórios avançados</b><br>Indicadores por período e por brinquedo, com CSV.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Personalização da empresa</b><br>Logo e dados nos documentos, cores e boas-vindas no portal.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Gestão avançada da equipe</b><br>Permissões por módulo e ação e histórico de alterações.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Tarefas da equipe</b><br>Responsáveis, prazos, prioridades e acompanhamento.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Logística e rotas</b><br>Entregas, retiradas e trajetos no Google Maps.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Agenda inteligente</b><br>Visões mensal, semanal e diária e alertas.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Recuperação de orçamentos</b><br>Organize retornos e mensagens pelo WhatsApp.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Mensagens programadas</b><br>Prepare lembretes e abra o WhatsApp para confirmar o envio.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Manutenção com evidências</b><br>Fotos privadas, custos e histórico de avarias.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Inteligência gerencial</b><br>Indicadores e recomendações para a operação.</span></div>
+              <div class="premium-item"><span class="spark">✦</span><span><b>Mais controle e visibilidade</b><br>Uma visão mais completa da empresa e da equipe.</span></div>
+            </div>
+            <div class="plan-actions"><a class="btn primary whatsapp" href="https://wa.me/5531999857343?text=Ol%C3%A1%21%20Quero%20conhecer%20os%20valores%20e%20condi%C3%A7%C3%B5es%20do%20KidsLoc%20Premium." target="_blank" rel="noopener">Consultar Premium pelo WhatsApp ↗</a></div>
+            <p style="font-size:.75rem;color:#81798f;margin:12px 0 0">A ativação atual é orientada pela equipe e realizada após confirmação do Pix.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="section-head"><span class="kicker">Comece sem complicação</span><h2>Em poucos passos, sua rotina fica mais organizada.</h2><p>Experimente o plano gratuito e conheça as ferramentas no seu ritmo.</p></div>
+        <div class="how"><article class="step"><span>1</span><h3>Crie sua conta</h3><p>Faça seu cadastro e vincule os dados da sua empresa.</p></article><article class="step"><span>2</span><h3>Cadastre sua operação</h3><p>Adicione clientes, brinquedos, serviços e organize a agenda.</p></article><article class="step"><span>3</span><h3>Gerencie em um só lugar</h3><p>Monte orçamentos, acompanhe locações e controle seus recebimentos.</p></article></div>
+      </section>
+
+      <section class="block" aria-label="Recursos em desenvolvimento">
+        <div class="development"><div><span class="eyebrow">Evolução contínua</span><h2>Novas possibilidades estão a caminho.</h2><p>Algumas funcionalidades avançadas estão em desenvolvimento e ainda não fazem parte dos recursos disponíveis para contratação.</p></div><div class="dev-tags"><span>Envio automático pelo WhatsApp <small>Em desenvolvimento</small></span><span>Assistente de IA KidsLoc <small>Em desenvolvimento</small></span></div></div>
+      </section>
+
+      <section class="block" id="duvidas">
+        <div class="section-head"><span class="kicker">Perguntas frequentes</span><h2>Quer saber mais?</h2><p>Veja algumas respostas antes de começar.</p></div>
+        <div class="faq">
+          <details><summary>Posso usar o KidsLoc gratuitamente?</summary><p>Sim. O plano Gratuito custa R$ 0 e inclui os recursos essenciais descritos nesta página. Você pode começar pelo cadastro.</p></details>
+          <details><summary>O que muda no Premium?</summary><p>O Premium acrescenta portal do cliente, relatórios avançados, personalização, permissões avançadas de equipe, tarefas, logística e rotas, recursos de agenda, recuperação de orçamentos, mensagens programadas, evidências de manutenção e inteligência gerencial.</p></details>
+          <details><summary>O WhatsApp envia mensagens automaticamente?</summary><p>A recuperação de orçamentos e as mensagens programadas ajudam a preparar contatos e abrir o WhatsApp. O envio automático oficial ainda está em desenvolvimento e depende de integração específica.</p></details>
+          <details><summary>O assistente de IA já está disponível?</summary><p>O Assistente de IA KidsLoc está em desenvolvimento e não deve ser considerado um recurso liberado neste momento.</p></details>
+          <details><summary>Como contratar o Premium?</summary><p>Fale com nossa equipe pelo WhatsApp para consultar valores e condições. A ativação atual é manual, após confirmação do Pix.</p></details>
+          <details><summary>Funciona no celular?</summary><p>Sim. O KidsLoc pode ser acessado pela web em telas de celular e computador. Também existe uma versão Android.</p></details>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="final-cta"><span class="kicker">Sua locadora merece mais organização</span><h2>Comece grátis. Evolua quando estiver pronto.</h2><p>Conheça o KidsLoc e veja como reunir a gestão da sua locadora em uma experiência simples e organizada.</p><div class="actions" style="justify-content:center"><a class="btn primary" href="https://vbf1.github.io/kidsloc-app/signup/">Começar gratuitamente</a><a class="btn whatsapp" href="https://wa.me/5531999857343?text=Ol%C3%A1%21%20Quero%20conhecer%20o%20KidsLoc." target="_blank" rel="noopener">Conversar com a equipe ↗</a></div></div>
+      </section>
+    </main>
+    <footer class="footer"><div class="footer-inner"><a class="brand" href="#"><img src="https://vbf1.github.io/kidsloc-app/kidsloc-logo.jpg" alt=""><span>KidsLoc</span></a><span>Gestão inteligente para locadoras de brinquedos, equipamentos e eventos.</span><span>© <span id="year"></span> KidsLoc App</span></div></footer>
+  </div>
+  <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body>
+</html>
