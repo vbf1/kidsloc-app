@@ -1116,3 +1116,26 @@ html[data-theme="dark"] .app-shell-root .kl-modal-close:hover { background: #302
     [class~="border-slate-100"], [class~="border-slate-200"]
   ) { border-color: #414057 !important; }
 }
+
+
+/* Login: força contraste do texto digitado mesmo com modo escuro do navegador/Android. */
+.kidsloc-auth-light input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  color: #211b32 !important;
+  -webkit-text-fill-color: #211b32 !important;
+  caret-color: #7043c5 !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
+  color-scheme: light !important;
+}
+.kidsloc-auth-light input:not([type="checkbox"]):not([type="radio"]):not([type="file"])::placeholder {
+  color: #777187 !important;
+  -webkit-text-fill-color: #777187 !important;
+  opacity: 1 !important;
+}
+.kidsloc-auth-light input:-webkit-autofill,
+.kidsloc-auth-light input:-webkit-autofill:hover,
+.kidsloc-auth-light input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #211b32 !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  caret-color: #7043c5 !important;
+}
