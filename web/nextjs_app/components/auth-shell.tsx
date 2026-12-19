@@ -24,5 +24,5 @@ export function AuthShell({ title, description, children }: {
   );
 }
 
-export const fieldClass = 'mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100';
+export const fieldClass = 'mt-2 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#211b32] caret-[#7043c5] placeholder:text-[#777187] placeholder:opacity-100 outline-none transition focus:border-[#8054d8] focus:ring-2 focus:ring-purple-100';
 export const primaryButtonClass = 'w-full rounded-xl bg-[#8054d8] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#6d43c2] disabled:cursor-not-allowed disabled:opacity-50';
