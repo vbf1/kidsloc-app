@@ -57,7 +57,9 @@ export default function AppHomePage() {
   const [recentRentals, setRecentRentals] = useModuleData<RecentRental[]>('dashboard','recentRentals',workspaceScope,[]);
   const [statsLoading, setStatsLoading] = useState(!hasModuleData('dashboard', workspaceScope));
   const [statsError, setStatsError] = useState('');
-  const [preparationPreview, setPreparationPreview] = useState<string[]>([]);
+  const [preparationPreview, setPreparationPreview] = useState<Array<{ id: string; item_name: string; quantity: number; unit: string }>>([]);
+  const [preparationUpdatingId, setPreparationUpdatingId] = useState<string | null>(null);
+  const [preparationNotice, setPreparationNotice] = useState('');
   const [realtimeRefresh, setRealtimeRefresh] = useState(0);
 
   const loadWorkspace = useCallback(async (showLoading = true) => {
@@ -197,7 +199,7 @@ export default function AppHomePage() {
           pendingReceivables,
           pendingPreparationItems: preparationResult.count ?? 0,
         };
-        setPreparationPreview((preparationResult.data ?? []).map((item) => `${item.item_name} · ${item.quantity} ${item.unit}`));
+        setPreparationPreview((preparationResult.data ?? []) as Array<{ id: string; item_name: string; quantity: number; unit: string }>);
         const recentRows = recentResult.data ?? [];
         const recentCustomerIds = [...new Set(recentRows.map((rental) => rental.customer_id).filter((id) => Boolean(id)))];
         const recentCustomersResult = recentCustomerIds.length
@@ -266,12 +268,28 @@ export default function AppHomePage() {
     } finally { setSigningOut(false); }
   }
 
+  async function markPreparationItemReady(itemId: string) {
+    if (!supabase || !companyId || preparationUpdatingId) return;
+    setPreparationUpdatingId(itemId);
+    setPreparationNotice('');
+    const { error } = await supabase.from('rental_preparation_items')
+      .update({ status: 'ready', updated_at: new Date().toISOString() })
+      .eq('id', itemId).eq('company_id', companyId).eq('status', 'pending');
+    if (error) {
+      setPreparationNotice('Não foi possível confirmar a compra. Tente novamente.');
+    } else {
+      setPreparationPreview((current) => current.filter((item) => item.id !== itemId));
+      setPreparationNotice('Compra confirmada. A pendência foi retirada da tela inicial.');
+      setRealtimeRefresh((value) => value + 1);
+    }
+    setPreparationUpdatingId(null);
+  }
+
   const attentionItems = stats ? [
     { label: 'Locações previstas para hoje', value: stats.rentalsToday, detail: 'Confira horários e organização dos eventos.', href: '/app/calendar/', action: 'Abrir agenda', amount: String(stats.rentalsToday) },
     { label: 'Orçamentos em aberto', value: stats.pendingQuotes, detail: 'Acompanhe propostas em rascunho ou enviadas.', href: '/app/quotes/', action: 'Acompanhar orçamentos', amount: String(stats.pendingQuotes) },
     ...(workspace?.role === 'admin' ? [
-      { label: 'Recebimentos pendentes', value: stats.pendingReceivables, detail: 'Existem valores de locações que ainda não foram recebidos.', href: '/app/finance/', action: 'Conferir financeiro', amount: formatCurrency(stats.pendingReceivables) },
-      { label: 'Compras e providências pendentes', value: stats.pendingPreparationItems ?? 0, detail: preparationPreview.length ? `Confira: ${preparationPreview.join('; ')}${(stats.pendingPreparationItems ?? 0) > preparationPreview.length ? '; e outros itens.' : '.'}` : 'Há itens que ainda precisam ser comprados ou providenciados.', href: '/app/preparation/', action: 'Ver compras e preparação', amount: String(stats.pendingPreparationItems ?? 0) },
+      { label: 'Compras e providências pendentes', value: stats.pendingPreparationItems ?? 0, detail: preparationPreview.length ? `Confira: ${preparationPreview.map((item) => `${item.item_name} · ${item.quantity} ${item.unit}`).join('; ')}${(stats.pendingPreparationItems ?? 0) > preparationPreview.length ? '; e outros itens.' : '.'}` : 'Há itens que ainda precisam ser comprados ou providenciados.', href: '/app/preparation/', action: 'Ver compras e preparação', amount: String(stats.pendingPreparationItems ?? 0) },
     ] : []),
   ].filter((item) => item.value > 0) : [];
 
@@ -323,22 +341,31 @@ export default function AppHomePage() {
             <div className="h-[88px] animate-pulse rounded-xl bg-[#f5f3f8]" />
             <div className="h-[88px] animate-pulse rounded-xl bg-[#f5f3f8]" />
           </div> : attentionItems.length > 0 ? <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-            {attentionItems.map((item) => <Link key={item.label} href={item.href} className="group flex min-w-0 items-start gap-3 rounded-xl border border-[#eeeaf4] bg-[#fcfbfe] p-3.5 transition hover:border-[#d6c7ef] hover:bg-[#f8f5ff]">
+            {attentionItems.map((item) => <div key={item.label} className="flex min-w-0 items-start gap-3 rounded-xl border border-[#eeeaf4] bg-[#fcfbfe] p-3.5 transition hover:border-[#d6c7ef] hover:bg-[#f8f5ff]">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#fff4d6] text-sm font-black text-[#936b12]" aria-hidden="true">!</span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#393348]">{item.label}</span>
-                  <span className="text-sm font-extrabold text-[#7043c5]">{item.amount}</span>
-                </span>
-                <span className="mt-1 block text-[11px] leading-4 text-[#777187]">{item.detail}</span>
-                <span className="mt-2 inline-flex text-[10px] font-extrabold text-[#7043c5]">{item.action} <span aria-hidden="true" className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
-              </span>
-            </Link>)}
+              <div className="min-w-0 flex-1">
+                <Link href={item.href} className="group block">
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-[#393348]">{item.label}</span>
+                    <span className="text-sm font-extrabold text-[#7043c5]">{item.amount}</span>
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-4 text-[#777187]">{item.detail}</span>
+                  <span className="mt-2 inline-flex text-[10px] font-extrabold text-[#7043c5]">{item.action} <span aria-hidden="true" className="ml-1 transition-transform group-hover:translate-x-1">→</span></span>
+                </Link>
+                {item.label === 'Compras e providências pendentes' && preparationPreview.length > 0 && <div className="mt-3 space-y-2 border-t border-[#eeeaf4] pt-3">
+                  {preparationPreview.map((prepItem) => <div key={prepItem.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 text-[11px] font-semibold text-[#514b60]">{prepItem.item_name} · {prepItem.quantity} {prepItem.unit}</span>
+                    <button type="button" disabled={preparationUpdatingId === prepItem.id} onClick={() => void markPreparationItemReady(prepItem.id)} className="min-h-9 rounded-lg bg-emerald-50 px-3 py-1.5 text-[10px] font-extrabold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50">{preparationUpdatingId === prepItem.id ? 'Salvando...' : 'Marcar como comprado'}</button>
+                  </div>)}
+                </div>}
+              </div>
+            </div>)}
+          {preparationNotice && <p role="status" className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">{preparationNotice}</p>}
           </div> : <div className="mt-4 flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg font-black text-emerald-700" aria-hidden="true">✓</span>
             <div>
               <p className="text-xs font-extrabold text-emerald-800">Nenhum alerta nesses indicadores</p>
-              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto, recebimentos ou itens de preparação pendentes nos dados carregados.</p>
+              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto ou itens de preparação pendentes nos dados carregados.</p>
             </div>
           </div>}
         </section>}
@@ -356,12 +383,13 @@ export default function AppHomePage() {
               {label:'Locações hoje',value:stats?.rentalsToday,href:'/app/calendar/',hint:'Agenda do dia',symbol:'◷',tone:'bg-emerald-50 text-emerald-700',number:'text-emerald-700'},
               {label:'Próximos 7 dias',value:stats?.rentalsNext7Days,href:'/app/calendar/',hint:'Eventos próximos',symbol:'▦',tone:'bg-blue-50 text-blue-700',number:'text-blue-700'},
               {label:'Orçamentos abertos',value:stats?.pendingQuotes,href:'/app/quotes/',hint:'Propostas pendentes',symbol:'▤',tone:'bg-amber-50 text-amber-700',number:'text-amber-700'},
+              ...(workspace?.role === 'admin' ? [{label:'A receber',value:stats?.pendingReceivables,href:'/app/finance/',hint:'Conferir financeiro',symbol:'R$',tone:'bg-violet-50 text-violet-700',number:'text-violet-700',currency:true}] : []),
             ].map(item=><Link key={item.label} href={item.href} className="group min-w-0 rounded-2xl border border-[#e9e4f1] bg-white p-3.5 shadow-[0_4px_16px_rgba(39,24,70,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d6c7ef] hover:shadow-[0_9px_24px_rgba(39,24,70,0.08)] sm:p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 text-[11px] font-bold leading-4 text-[#777187] sm:text-xs">{item.label}</p>
                 <span className={`grid size-8 shrink-0 place-items-center rounded-xl text-xs font-black ${item.tone}`}>{item.symbol}</span>
               </div>
-              <p className={`mt-3 truncate text-[25px] font-extrabold leading-none tracking-tight ${item.number}`}>{statsLoading||item.value===undefined?'…':item.value}</p>
+              <p className={`mt-3 truncate text-[25px] font-extrabold leading-none tracking-tight ${item.number}`}>{statsLoading||item.value===undefined?'…':('currency' in item && item.currency ? formatCurrency(Number(item.value) || 0) : item.value)}</p>
               <p className="mt-2 flex items-center gap-1 text-[10px] font-bold text-[#7043c5] sm:text-[11px]"><span>{item.hint}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></p>
             </Link>)}
           </div>
