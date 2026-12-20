@@ -289,7 +289,6 @@ export default function AppHomePage() {
     { label: 'Locações previstas para hoje', value: stats.rentalsToday, detail: 'Confira horários e organização dos eventos.', href: '/app/calendar/', action: 'Abrir agenda', amount: String(stats.rentalsToday) },
     { label: 'Orçamentos em aberto', value: stats.pendingQuotes, detail: 'Acompanhe propostas em rascunho ou enviadas.', href: '/app/quotes/', action: 'Acompanhar orçamentos', amount: String(stats.pendingQuotes) },
     ...(workspace?.role === 'admin' ? [
-      { label: 'Recebimentos pendentes', value: stats.pendingReceivables, detail: 'Existem valores de locações que ainda não foram recebidos.', href: '/app/finance/', action: 'Conferir financeiro', amount: formatCurrency(stats.pendingReceivables) },
       { label: 'Compras e providências pendentes', value: stats.pendingPreparationItems ?? 0, detail: preparationPreview.length ? `Confira: ${preparationPreview.map((item) => `${item.item_name} · ${item.quantity} ${item.unit}`).join('; ')}${(stats.pendingPreparationItems ?? 0) > preparationPreview.length ? '; e outros itens.' : '.'}` : 'Há itens que ainda precisam ser comprados ou providenciados.', href: '/app/preparation/', action: 'Ver compras e preparação', amount: String(stats.pendingPreparationItems ?? 0) },
     ] : []),
   ].filter((item) => item.value > 0) : [];
@@ -366,7 +365,7 @@ export default function AppHomePage() {
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-lg font-black text-emerald-700" aria-hidden="true">✓</span>
             <div>
               <p className="text-xs font-extrabold text-emerald-800">Nenhum alerta nesses indicadores</p>
-              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto, recebimentos ou itens de preparação pendentes nos dados carregados.</p>
+              <p className="mt-1 text-[11px] leading-4 text-emerald-700">Não há locações previstas para hoje, orçamentos em aberto ou itens de preparação pendentes nos dados carregados.</p>
             </div>
           </div>}
         </section>}
@@ -384,6 +383,70 @@ export default function AppHomePage() {
               {label:'Locações hoje',value:stats?.rentalsToday,href:'/app/calendar/',hint:'Agenda do dia',symbol:'◷',tone:'bg-emerald-50 text-emerald-700',number:'text-emerald-700'},
               {label:'Próximos 7 dias',value:stats?.rentalsNext7Days,href:'/app/calendar/',hint:'Eventos próximos',symbol:'▦',tone:'bg-blue-50 text-blue-700',number:'text-blue-700'},
               {label:'Orçamentos abertos',value:stats?.pendingQuotes,href:'/app/quotes/',hint:'Propostas pendentes',symbol:'▤',tone:'bg-amber-50 text-amber-700',number:'text-amber-700'},
+              ...(workspace?.role === 'admin' ? [{label:'A receber',value:stats?.pendingReceivables,href:'/app/finance/',hint:'Conferir financeiro',symbol:'R<Link key={item.label} href={item.href} className="group min-w-0 rounded-2xl border border-[#e9e4f1] bg-white p-3.5 shadow-[0_4px_16px_rgba(39,24,70,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d6c7ef] hover:shadow-[0_9px_24px_rgba(39,24,70,0.08)] sm:p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-[11px] font-bold leading-4 text-[#777187] sm:text-xs">{item.label}</p>
+                <span className={`grid size-8 shrink-0 place-items-center rounded-xl text-xs font-black ${item.tone}`}>{item.symbol}</span>
+              </div>
+              <p className={`mt-3 truncate text-[25px] font-extrabold leading-none tracking-tight ${item.number}`}>{statsLoading||item.value===undefined?'…':('currency' in item && item.currency ? formatCurrency(Number(item.value) || 0) : item.value)}</p>
+              <p className="mt-2 flex items-center gap-1 text-[10px] font-bold text-[#7043c5] sm:text-[11px]"><span>{item.hint}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></p>
+            </Link>)}
+          </div>
+        </div>
+
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(270px,0.85fr)]">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e4f1] bg-white shadow-[0_4px_16px_rgba(39,24,70,0.035)]" aria-labelledby="upcoming-title">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0edf4] px-4 py-4 sm:px-5">
+              <div>
+                <h2 id="upcoming-title" className="text-base font-extrabold tracking-tight text-[#262238]">Próximos eventos</h2>
+                <p className="mt-1 text-xs text-[#777187]">Suas próximas locações em ordem de data.</p>
+              </div>
+              <Link href="/app/calendar/" className="rounded-xl px-3 py-2 text-xs font-extrabold text-[#7043c5] transition hover:bg-[#f3edff]">Ver agenda <span aria-hidden="true">→</span></Link>
+            </div>
+            {statsLoading?<div className="space-y-3 p-5" aria-label="Carregando agenda"><div className="h-14 animate-pulse rounded-xl bg-[#f5f3f8]" /><div className="h-14 animate-pulse rounded-xl bg-[#f5f3f8]" /></div>:recentRentals.length?<ul className="divide-y divide-[#f1eef5] px-4 sm:px-5">
+              {recentRentals.map(rental=><li key={rental.id} className="flex min-w-0 items-center gap-3 py-3.5">
+                <div className="grid size-12 shrink-0 content-center justify-items-center rounded-xl bg-[#f5f0ff] text-[#7043c5]">
+                  <span className="text-lg font-extrabold leading-none">{new Date(`${rental.start_date}T00:00:00`).toLocaleDateString('pt-BR',{day:'2-digit'})}</span>
+                  <span className="mt-1 text-[9px] font-extrabold uppercase tracking-wider">{new Date(`${rental.start_date}T00:00:00`).toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-[#262238]">Locação · {rental.customer_name}</p>
+                  <p className="mt-1 text-xs text-[#777187]">#{rental.rental_number} · {formatDate(rental.start_date)}</p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1.5">
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${rental.status==='confirmed'?'bg-emerald-50 text-emerald-700':rental.status==='in_progress'?'bg-blue-50 text-blue-700':'bg-amber-50 text-amber-700'}`}>{rentalStatus(rental.status)}</span>
+                  <span className="text-xs font-extrabold text-[#393348]">{formatCurrency(Number(rental.total_amount)||0)}</span>
+                  <span className="text-[10px] font-semibold text-emerald-700">Sinal pago: {formatCurrency(Number(rental.deposit_paid)||0)}</span>
+                </div>
+              </li>)}
+            </ul>:<div className="px-5 py-9 text-center">
+              <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-[#f3edff] text-xl text-[#7043c5]" aria-hidden="true">▦</span>
+              <p className="mt-3 text-sm font-bold text-[#393348]">Agenda livre por enquanto</p>
+              <p className="mt-1 text-xs text-[#777187]">Quando houver novas locações, elas aparecerão aqui.</p>
+              <Link href="/app/rentals/" className="mt-4 inline-flex rounded-xl bg-[#7043c5] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#5931a8]">Cadastrar locação</Link>
+            </div>}
+          </section>
+
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-[#e9e4f1] bg-white p-4 shadow-[0_4px_16px_rgba(39,24,70,0.035)] sm:p-5" aria-labelledby="quick-title">
+              <h2 id="quick-title" className="text-base font-extrabold tracking-tight text-[#262238]">Acesso rápido</h2>
+              <p className="mt-1 text-xs text-[#777187]">Atalhos para tarefas frequentes.</p>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                {[{label:'Nova locação',href:'/app/rentals/',symbol:'＋',desc:'Registrar evento'},{label:'Novo orçamento',href:'/app/quotes/',symbol:'▤',desc:'Enviar proposta'},{label:'Novo cliente',href:'/app/customers/',symbol:'♙',desc:'Adicionar contato'},{label:'Abrir agenda',href:'/app/calendar/',symbol:'▦',desc:'Ver calendário'}].map(item=><Link key={item.label} href={item.href} className="group min-w-0 rounded-xl border border-[#eeeaf4] bg-[#fcfbfe] p-3 transition hover:border-[#d6c7ef] hover:bg-[#f8f5ff]">
+                  <span className="grid size-8 place-items-center rounded-lg bg-[#f0e9ff] text-lg font-bold text-[#7043c5]">{item.symbol}</span>
+                  <span className="mt-2 block text-xs font-extrabold text-[#393348]">{item.label}</span>
+                  <span className="mt-0.5 block text-[10px] text-[#777187]">{item.desc}</span>
+                </Link>)}
+              </div>
+            </section>
+
+          </div>
+        </div>
+      </section>
+    </AppShell>
+  );
+}
+,tone:'bg-violet-50 text-violet-700',number:'text-violet-700',currency:true}] : []),
             ].map(item=><Link key={item.label} href={item.href} className="group min-w-0 rounded-2xl border border-[#e9e4f1] bg-white p-3.5 shadow-[0_4px_16px_rgba(39,24,70,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d6c7ef] hover:shadow-[0_9px_24px_rgba(39,24,70,0.08)] sm:p-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 text-[11px] font-bold leading-4 text-[#777187] sm:text-xs">{item.label}</p>
