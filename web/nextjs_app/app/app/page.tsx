@@ -447,17 +447,6 @@ export default function AppHomePage() {
     </AppShell>
   );
 }
-,tone:'bg-violet-50 text-violet-700',number:'text-violet-700',currency:true}] : []),
-            ].map(item=><Link key={item.label} href={item.href} className="group min-w-0 rounded-2xl border border-[#e9e4f1] bg-white p-3.5 shadow-[0_4px_16px_rgba(39,24,70,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-[#d6c7ef] hover:shadow-[0_9px_24px_rgba(39,24,70,0.08)] sm:p-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="min-w-0 text-[11px] font-bold leading-4 text-[#777187] sm:text-xs">{item.label}</p>
-                <span className={`grid size-8 shrink-0 place-items-center rounded-xl text-xs font-black ${item.tone}`}>{item.symbol}</span>
-              </div>
-              <p className={`mt-3 truncate text-[25px] font-extrabold leading-none tracking-tight ${item.number}`}>{statsLoading||item.value===undefined?'…':item.value}</p>
-              <p className="mt-2 flex items-center gap-1 text-[10px] font-bold text-[#7043c5] sm:text-[11px]"><span>{item.hint}</span><span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span></p>
-            </Link>)}
-          </div>
-        </div>
 
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(270px,0.85fr)]">
           <section className="min-w-0 overflow-hidden rounded-2xl border border-[#e9e4f1] bg-white shadow-[0_4px_16px_rgba(39,24,70,0.035)]" aria-labelledby="upcoming-title">
