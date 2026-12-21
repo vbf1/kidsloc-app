@@ -53,7 +53,7 @@ export default function FinancePage(){
    // Update React state as well as the shared cache so the current screen rerenders immediately.
    setTransactions(txRows);setPayments(paymentRows);
    const rentalIds=[...new Set([...txRows.map(x=>x.rental_id),...paymentRows.map(x=>x.rental_id)].filter((x):x is string=>Boolean(x)))];
-   let nextRentalInfo:Record<string,{rentalNumber:number;customerName:string;depositAmount:number}>={};
+   let nextRentalInfo:Record<string,{rentalNumber:number;customerName:string;depositAmount:number;depositPercentage:number|null}>={};
    if(rentalIds.length){
     const rentalBatches=Array.from({length:Math.ceil(rentalIds.length/300)},(_,index)=>rentalIds.slice(index*300,(index+1)*300));
     const rentalParts=await Promise.all(rentalBatches.map(ids=>supabase!.from('rentals').select('id,rental_number,customer_id,deposit_amount,deposit_percentage').eq('company_id',workspaceCompanyId).in('id',ids).order('id')));
