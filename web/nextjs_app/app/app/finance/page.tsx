@@ -50,6 +50,8 @@ export default function FinancePage(){
   ]);
   if(tr.error||pr.error)setError('Não foi possível carregar o financeiro.');else{
    const txRows=(tr.data??[]) as Tx[];const paymentRows=(pr.data??[]) as Payment[];setModuleData('finance','transactions',`${user.id}:${workspaceCompanyId}`,txRows);setModuleData('finance','payments',`${user.id}:${workspaceCompanyId}`,paymentRows);
+   // Update React state as well as the shared cache so the current screen rerenders immediately.
+   setTransactions(txRows);setPayments(paymentRows);
    const rentalIds=[...new Set([...txRows.map(x=>x.rental_id),...paymentRows.map(x=>x.rental_id)].filter((x):x is string=>Boolean(x)))];
    let nextRentalInfo:Record<string,{rentalNumber:number;customerName:string;depositAmount:number}>={};
    if(rentalIds.length){
@@ -64,6 +66,7 @@ export default function FinancePage(){
     nextRentalInfo=Object.fromEntries(rentals.map(x=>[x.id,{rentalNumber:x.rental_number,customerName:names[x.customer_id??'']??'Cliente não identificado',depositAmount:Number(x.deposit_amount??0),depositPercentage:x.deposit_percentage==null?null:Number(x.deposit_percentage)}]));
    }
    setModuleData('finance','rentalInfo',`${user.id}:${workspaceCompanyId}`,nextRentalInfo);
+   setRentalInfo(nextRentalInfo);
   }
   setLoading(false);
  }
