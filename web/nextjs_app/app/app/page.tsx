@@ -3,6 +3,7 @@ import { hasModuleData, setModuleData, useModuleData } from '../../lib/module-da
 import { useCompanyRealtimeRefresh } from '../../lib/use-company-realtime';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { formatDateBR } from '../../lib/formatting';
@@ -68,8 +69,24 @@ export default function AppHomePage() {
     setMessage('');
     try {
       if (!supabase) { setMessage('O acesso ainda não está configurado. Tente novamente mais tarde.'); return; }
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError) { setMessage('Não foi possível validar sua sessão agora. Confira sua conexão e tente novamente.'); return; }
+      let user: User | null = null;
+      const { data: verifiedData, error: authError } = await supabase.auth.getUser();
+      if (!authError) {
+        user = verifiedData.user;
+      } else {
+        // Some iOS in-app browsers (including links opened inside messaging apps)
+        // can temporarily fail the Auth /user network check even while the
+        // persisted Supabase session is available in local storage.
+        // Use the locally persisted session as a temporary fallback; database
+        // access remains protected by Supabase RLS and the access token.
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (!sessionError && sessionData.session?.user) {
+          user = sessionData.session.user;
+        } else {
+          setMessage('Não foi possível validar sua sessão. Abra o KidsLoc no Safari ou tente novamente com uma conexão estável.');
+          return;
+        }
+      }
       if (!user) { router.replace('/login/'); return; }
       const { data: isPlatformOwner, error: ownerError } = await supabase.rpc('is_platform_owner_for_company');
       if (ownerError) { setMessage('Não foi possível confirmar as permissões da conta. Tente novamente.'); return; }
