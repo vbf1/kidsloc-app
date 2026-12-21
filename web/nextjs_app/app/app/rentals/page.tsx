@@ -4,7 +4,7 @@ import { hasModuleData, setModuleData, useModuleData } from '../../../lib/module
 import { useCompanyRealtimeRefresh } from '../../../lib/use-company-realtime';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AppShell } from '../../../components/app-shell';
 import { RentalForm } from '../../../components/rental-form';
 import { RentalList } from '../../../components/rental-list';
@@ -60,6 +60,7 @@ function formatSaveError(message: string | undefined): string {
 }
 export default function RentalsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const cachedWorkspace = getWorkspaceSessionCache();
   const workspaceScope = cachedWorkspace ? `${cachedWorkspace.userId}:${cachedWorkspace.companyId}` : '';
   const [email, setEmail] = useState(cachedWorkspace?.email ?? '');
@@ -111,6 +112,13 @@ export default function RentalsPage() {
   }
   const [formOpen, setFormOpen] = useState(false);
   const [viewingRental, setViewingRental] = useState<RentalRecord | null>(null);
+  useEffect(() => {
+    const rentalId = searchParams.get('rentalId');
+    if (!rentalId || !rentals.length) return;
+    const selected = rentals.find((rental) => rental.id === rentalId);
+    if (selected) setViewingRental(selected);
+  }, [searchParams, rentals]);
+
   const [editingRental, setEditingRental] = useState<RentalRecord | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
@@ -643,7 +651,7 @@ export default function RentalsPage() {
             customers={customers} products={products} members={members} currentUserId={currentUserId} draftStorageKey={activeRentalDraftKey}
             onCancel={closeForm} onSubmit={saveRental} />
         </WorkspaceModal>
-        <WorkspaceModal open={Boolean(viewingRental)} title={viewingRental ? 'Locação #' + viewingRental.rental_number : 'Detalhes da locação'} description="Resumo completo do registro selecionado." onClose={() => { setViewingRental(null); setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(false); }} size="lg">
+        <WorkspaceModal open={Boolean(viewingRental)} title={viewingRental ? 'Locação #' + viewingRental.rental_number : 'Detalhes da locação'} description="Resumo completo do registro selecionado." onClose={() => { setViewingRental(null); setRentalPaymentSummary(null); setRentalPaymentError(''); setRentalPaymentLoading(false); if (searchParams.has('rentalId')) router.replace('/app/rentals/'); }} size="lg">
           {viewingRental && <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-purple-50 p-4">
               <div><p className="text-xs font-semibold uppercase tracking-wide text-purple-600">Cliente</p><h3 className="mt-1 text-xl font-bold text-gray-900">{viewingRental.customer_name}</h3></div>

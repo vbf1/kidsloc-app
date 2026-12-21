@@ -405,7 +405,7 @@ export default function AppHomePage() {
               <Link href="/app/calendar/" className="rounded-xl px-3 py-2 text-xs font-extrabold text-[#7043c5] transition hover:bg-[#f3edff]">Ver agenda <span aria-hidden="true">→</span></Link>
             </div>
             {statsLoading?<div className="space-y-3 p-5" aria-label="Carregando agenda"><div className="h-14 animate-pulse rounded-xl bg-[#f5f3f8]" /><div className="h-14 animate-pulse rounded-xl bg-[#f5f3f8]" /></div>:recentRentals.length?<ul className="divide-y divide-[#f1eef5] px-4 sm:px-5">
-              {recentRentals.map(rental=><li key={rental.id} className="flex min-w-0 items-center gap-3 py-3.5">
+              {recentRentals.map(rental=><Link key={rental.id} href={`/app/rentals/?rentalId=${encodeURIComponent(rental.id)}`} className="group flex min-w-0 items-center gap-3 py-3.5 transition hover:bg-[#faf8ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#8054d8]">
                 <div className="grid size-12 shrink-0 content-center justify-items-center rounded-xl bg-[#f5f0ff] text-[#7043c5]">
                   <span className="text-lg font-extrabold leading-none">{new Date(`${rental.start_date}T00:00:00`).toLocaleDateString('pt-BR',{day:'2-digit'})}</span>
                   <span className="mt-1 text-[9px] font-extrabold uppercase tracking-wider">{new Date(`${rental.start_date}T00:00:00`).toLocaleDateString('pt-BR',{month:'short'}).replace('.','')}</span>
