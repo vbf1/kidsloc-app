@@ -244,7 +244,7 @@ export default function PlatformAdminPage() {
   const selectedCompany = companies.find((company) => company.id === selectedCompanyId);
   const selectedConversation = conversations.find((conversation) => conversation.id === selectedConversationId);
   return (
-    <main className="min-h-screen bg-[#f8f7fc] text-gray-900">
+    <main className="kl-admin-root min-h-screen bg-[#f8f7fc] text-gray-900">
       <header className="border-b border-purple-100 bg-white">
         <div className="kl-admin-header-inner mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-4 lg:px-8">
           <div className="kl-admin-brand"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#8054d8] text-lg font-black text-white sm:size-11 sm:rounded-2xl sm:text-xl">K</span><div className="kl-admin-brand-copy"><p className="whitespace-nowrap text-base font-bold sm:text-xl">KidsLoc <span className="text-[#8054d8]">Admin</span></p><p className="text-[11px] text-gray-500 sm:text-xs">Proprietário da plataforma</p></div></div>

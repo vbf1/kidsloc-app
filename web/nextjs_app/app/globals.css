@@ -1139,3 +1139,94 @@ html[data-theme="dark"] .app-shell-root .kl-modal-close:hover { background: #302
   box-shadow: 0 0 0 1000px #ffffff inset !important;
   caret-color: #7043c5 !important;
 }
+
+
+/* Painel do proprietário: tema escuro fora do AppShell operacional. */
+:root[data-theme="dark"] .kl-admin-root {
+  background: #11121c !important;
+  color: #f4f1fb !important;
+}
+:root[data-theme="dark"] .kl-admin-root > header {
+  background: #1b1d2a !important;
+  border-color: #38364b !important;
+}
+:root[data-theme="dark"] .kl-admin-root > header .kl-admin-brand-copy p:last-child {
+  color: #b8b2c8 !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin {
+  color: #f4f1fb !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin :is(section:not(.kl-admin-hero), .kl-admin-stat, .kl-admin-module-link, [class*="rounded-"][class*="border"][class*="bg-white"]) {
+  background-color: #1c1d2b !important;
+  border-color: #414057 !important;
+  color: #f4f1fb !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin :is(h2, h3, strong, label, th, td, .text-\\[\\#30264a\\]) {
+  color: #f4f1fb !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin :is(p, small, time, .text-gray-500, .text-gray-600, .text-\\[\\#777187\\]) {
+  color: #c1bbd0 !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  background: #222536 !important;
+  color: #f4f1fb !important;
+  -webkit-text-fill-color: #f4f1fb !important;
+  border-color: #514d68 !important;
+  caret-color: #c4a8ff !important;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin :is(input, textarea)::placeholder {
+  color: #aaa4bc !important;
+  -webkit-text-fill-color: #aaa4bc !important;
+  opacity: 1 !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin select option {
+  background: #222536 !important;
+  color: #f4f1fb !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin table :is(th, td),
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin tbody tr {
+  border-color: #414057 !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin tbody tr:hover {
+  background: #262338 !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin .kl-admin-module-action,
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin .kl-admin-section-kicker {
+  color: #c4a8ff !important;
+}
+:root[data-theme="dark"] .kl-admin-root .kl-platform-admin .kl-admin-stat strong {
+  color: #f4f1fb !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .kl-admin-root {
+    background: #11121c !important;
+    color: #f4f1fb !important;
+  }
+  :root:not([data-theme]) .kl-admin-root > header {
+    background: #1b1d2a !important;
+    border-color: #38364b !important;
+  }
+  :root:not([data-theme]) .kl-admin-root > header .kl-admin-brand-copy p:last-child {
+    color: #b8b2c8 !important;
+  }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin {
+    color: #f4f1fb !important;
+  }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin :is(section:not(.kl-admin-hero), .kl-admin-stat, .kl-admin-module-link, [class*="rounded-"][class*="border"][class*="bg-white"]) {
+    background-color: #1c1d2b !important;
+    border-color: #414057 !important;
+    color: #f4f1fb !important;
+  }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin :is(h2, h3, strong, label, th, td) { color: #f4f1fb !important; }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin :is(p, small, time, .text-gray-500, .text-gray-600) { color: #c1bbd0 !important; }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    background: #222536 !important; color: #f4f1fb !important; -webkit-text-fill-color: #f4f1fb !important;
+    border-color: #514d68 !important; caret-color: #c4a8ff !important; color-scheme: dark;
+  }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin :is(input, textarea)::placeholder { color: #aaa4bc !important; opacity: 1 !important; }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin select option { background: #222536 !important; color: #f4f1fb !important; }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin tbody tr:hover { background: #262338 !important; }
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin .kl-admin-module-action,
+  :root:not([data-theme]) .kl-admin-root .kl-platform-admin .kl-admin-section-kicker { color: #c4a8ff !important; }
+}

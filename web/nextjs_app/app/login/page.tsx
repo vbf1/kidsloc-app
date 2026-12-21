@@ -12,6 +12,7 @@ import { supabase } from '../../lib/supabase';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -82,7 +83,12 @@ export default function LoginPage() {
           {fieldErrors.email && <FieldFeedback id="login-email-error">{fieldErrors.email}</FieldFeedback>}
         </label>
         <label className="block text-sm font-medium">Senha
-          <input id="login-password" className={fieldClass} type="password" autoComplete="current-password" aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? 'login-password-error' : undefined} value={password} onChange={e => setPassword(e.target.value)} placeholder="Sua senha" />
+          <span className="relative mt-2 block">
+            <input id="login-password" className={`${fieldClass} mt-0 pr-20 text-base tracking-[0.02em]`} type={showPassword ? 'text' : 'password'} autoComplete="current-password" aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? 'login-password-error' : undefined} value={password} onChange={e => setPassword(e.target.value)} placeholder="Sua senha" />
+            <button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={showPassword} className="absolute inset-y-0 right-2 my-auto rounded-lg px-3 text-xs font-bold text-[#7043c5] hover:bg-purple-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7043c5]">
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </span>
           {fieldErrors.password && <FieldFeedback id="login-password-error">{fieldErrors.password}</FieldFeedback>}
         </label>
         {message && <FormFeedback>{message}</FormFeedback>}
