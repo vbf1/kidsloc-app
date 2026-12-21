@@ -3,6 +3,7 @@ import { hasModuleData, setModuleData, useModuleData } from '../../lib/module-da
 import { useCompanyRealtimeRefresh } from '../../lib/use-company-realtime';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { formatDateBR } from '../../lib/formatting';
@@ -68,7 +69,7 @@ export default function AppHomePage() {
     setMessage('');
     try {
       if (!supabase) { setMessage('O acesso ainda não está configurado. Tente novamente mais tarde.'); return; }
-      let user = null;
+      let user: User | null = null;
       const { data: verifiedData, error: authError } = await supabase.auth.getUser();
       if (!authError) {
         user = verifiedData.user;
